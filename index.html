@@ -1219,6 +1219,7 @@ function draw(){
     let t=String(Math.round(d.L));wallLbl.push({w,x:mx,y:my,hw:g.measureText(t).width/2+4*px,hh:9*px});if((w.h2>0&&w.h2!==w.h)||w.ph>0)t+='  ('+w.h+'→'+(w.ph>0?w.ph+'↑':'')+(w.h2>0?w.h2:w.h)+')';g.fillStyle='rgba(255,255,255,.8)';g.fillRect(mx-g.measureText(t).width/2-2*px,my-8*px,g.measureText(t).width+4*px,16*px);g.fillStyle='#1f2430';g.fillText(t,mx,my);}
   drawChains(g,px);
   drawHLine(g,px);
+  drawRoomAreas(g,px);
   // möbler
   let topsDone=false;
   for(const f of curFurn().slice().sort((a,b)=>(a.z||0)-(b.z||0))){
@@ -1720,6 +1721,73 @@ function drawHLine(g,px){
     const w2=g.measureText(t).width;g.fillStyle='rgba(255,255,255,.9)';g.fillRect(best.x-w2/2-3*px,best.y-8*px,w2+6*px,16*px);g.fillStyle='#d6336c';g.fillText(t,best.x,best.y);}
   g.restore();
 }
+/* ---------- area per rum (m²) i planen ----------
+   Rum = slutna ytor mellan väggarnas insidor (rutnät 25 mm, öppningar räknas som vägg).
+   Under snedtak räknas golvet där takhöjden är minst linjens höjd (S.hLineH, 1,9 m) plus en remsa S.areaExt mm (standard 500, enligt Filip) utanför den linjen.
+   Rum utan tak på planet räknas fullt. Trapphål dras inte av. */
+let areaCache={k:null,r:[]};
+function roomAreas(){
+  const ws=curWalls();if(!ws.length)return[];
+  const rs=[];for(const R of curRoofs())for(const p of roofPlanes(R))rs.push(p);
+  const H=(S.hLineH||1900)+(S.hLineOff||0),E=S.areaExt==null?500:+S.areaExt;
+  const key=JSON.stringify([ws,curRoofs(),H,E,S.cur]);if(areaCache.k===key)return areaCache.r;
+  let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;
+  for(const w of ws)for(const p of [w.a,w.b]){x0=Math.min(x0,p.x-w.t);y0=Math.min(y0,p.y-w.t);x1=Math.max(x1,p.x+w.t);y1=Math.max(y1,p.y+w.t);}
+  const cs=25;x0-=100;y0-=100;x1+=100;y1+=100;
+  const nx=Math.ceil((x1-x0)/cs),ny=Math.ceil((y1-y0)/cs);if(nx*ny>6e6)return[];
+  const B=new Uint8Array(nx*ny);
+  for(const w of ws){const d=wdir(w),n={x:-d.y,y:d.x},h=w.t/2,xs=[],ys=[];
+    for(const s of [-h,d.L+h])for(const q of [-h,h]){xs.push(w.a.x+d.x*s+n.x*q);ys.push(w.a.y+d.y*s+n.y*q);}
+    const ia=Math.max(0,Math.floor((Math.min(...xs)-x0)/cs)),ib=Math.min(nx-1,Math.floor((Math.max(...xs)-x0)/cs));
+    const ja=Math.max(0,Math.floor((Math.min(...ys)-y0)/cs)),jb=Math.min(ny-1,Math.floor((Math.max(...ys)-y0)/cs));
+    for(let j=ja;j<=jb;j++)for(let i=ia;i<=ib;i++){const rx=x0+(i+.5)*cs-w.a.x,ry=y0+(j+.5)*cs-w.a.y,s=rx*d.x+ry*d.y,q=rx*n.x+ry*n.y;
+      if(s>=-h&&s<=d.L+h&&Math.abs(q)<=h)B[j*nx+i]=1;}}
+  // 0 = ej besökt, 1 = vägg, 2 = utomhus, 3.. = rum-id
+  const L=new Int32Array(nx*ny);for(let c=0;c<L.length;c++)if(B[c])L[c]=1;
+  const fill=(st,id)=>{const s=[st];L[st]=id;let n=0,open=false;while(s.length){const c=s.pop(),i=c%nx,j=(c-i)/nx;n++;
+    if(i===0||j===0||i===nx-1||j===ny-1)open=true;
+    for(const nb of [i>0?c-1:-1,i<nx-1?c+1:-1,j>0?c-nx:-1,j<ny-1?c+nx:-1])if(nb>=0&&!L[nb]){L[nb]=id;s.push(nb);}}return{n,open};};
+  fill(0,2);
+  const rooms=[];let id=3;
+  for(let c=0;c<L.length;c++)if(!L[c]){const r=fill(c,id);if(!r.open&&r.n*cs*cs>=0.5e6)rooms.push({id,n:r.n});id++;}
+  if(!rooms.length){areaCache={k:key,r:[]};return[];}
+  // full höjd (eller inget tak) = källa; avstånd (chamfer 5/7 ≈ euklidiskt) inom rummet
+  const INF=1e9,D=new Float32Array(nx*ny).fill(INF),byId=new Map(rooms.map(r=>[r.id,r]));
+  for(const r of rooms){r.full=0;r.sx=0;r.sy=0;}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=j*nx+i,r=byId.get(L[c]);if(!r)continue;
+    r.sx+=i;r.sy+=j;
+    const m=rs.length?roofTopAt({x:x0+(i+.5)*cs,y:y0+(j+.5)*cs},rs):null;
+    if(m==null||m>=H){D[c]=0;r.full++;}}
+  const a=cs,b=cs*Math.SQRT2;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=j*nx+i;if(!byId.has(L[c])||!D[c])continue;let v=D[c];
+    if(i>0&&L[c-1]===L[c])v=Math.min(v,D[c-1]+a);if(j>0&&L[c-nx]===L[c])v=Math.min(v,D[c-nx]+a);
+    if(i>0&&j>0&&L[c-nx-1]===L[c])v=Math.min(v,D[c-nx-1]+b);if(i<nx-1&&j>0&&L[c-nx+1]===L[c])v=Math.min(v,D[c-nx+1]+b);D[c]=v;}
+  for(let j=ny-1;j>=0;j--)for(let i=nx-1;i>=0;i--){const c=j*nx+i;if(!byId.has(L[c])||!D[c])continue;let v=D[c];
+    if(i<nx-1&&L[c+1]===L[c])v=Math.min(v,D[c+1]+a);if(j<ny-1&&L[c+nx]===L[c])v=Math.min(v,D[c+nx]+a);
+    if(i<nx-1&&j<ny-1&&L[c+nx+1]===L[c])v=Math.min(v,D[c+nx+1]+b);if(i>0&&j<ny-1&&L[c+nx-1]===L[c])v=Math.min(v,D[c+nx-1]+b);D[c]=v;}
+  for(const r of rooms){r.cnt=0;r.best=null;r.cx=r.sx/r.n;r.cy=r.sy/r.n;}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=j*nx+i,r=byId.get(L[c]);if(!r)continue;
+    if(D[c]<=E+cs/2)r.cnt++;
+    // textens plats: rumscellen närmast tyngdpunkten, med marginal till väggarna
+    const ok=i>3&&j>3&&L[c-4]===L[c]&&L[c+4]===L[c]&&L[c-4*nx]===L[c]&&L[c+4*nx]===L[c];
+    const dd=(i-r.cx)**2+(j-r.cy)**2+(ok?0:1e9);if(!r.best||dd<r.best.d)r.best={d:dd,i,j};}
+  const out=rooms.map(r=>({area:r.cnt*cs*cs/1e6,floor:r.n*cs*cs/1e6,slope:r.full<r.n,x:x0+(r.best.i+.5)*cs,y:y0+(r.best.j+.5)*cs}));
+  areaCache={k:key,r:out};return out;
+}
+const m2=v=>v.toFixed(1).replace('.',',')+' m²';
+function drawRoomAreas(g,px){
+  if(S.areaShow===false)return;
+  g.save();g.textAlign='center';g.textBaseline='middle';
+  for(const r of roomAreas()){
+    g.font='600 '+(13*px)+'px system-ui,sans-serif';const t=m2(r.area),w=g.measureText(t).width;
+    g.fillStyle='rgba(30,30,30,.55)';g.fillRect(r.x-w/2-4*px,r.y-9*px,w+8*px,18*px);
+    g.fillStyle='#e8f3e9';g.fillText(t,r.x,r.y);
+    if(r.slope&&r.floor-r.area>0.05){g.font=(10*px)+'px system-ui,sans-serif';const t2='golv '+m2(r.floor);
+      const w2=g.measureText(t2).width;g.fillStyle='rgba(30,30,30,.4)';g.fillRect(r.x-w2/2-3*px,r.y+9*px,w2+6*px,13*px);
+      g.fillStyle='#f0f0f0';g.fillText(t2,r.x,r.y+15.5*px);}
+  }
+  g.restore();
+}
 /* ---------- kedjemått: visas för markerad vägg och de väggar den ansluter till ----------
    Punkter längs väggens mittlinje: ändar, anslutande väggar (T-skarvar) och öppningarnas kanter. Klicka på ett mått för att skriva in ett nytt värde.
    Låset (pilen) väljer vilken sida som ligger kvar: punkten på andra sidan flyttas (vägg, öppning eller vaggens ände). */
@@ -1963,6 +2031,10 @@ function renderProps(){
     P.append(mkRow('Takhöjd: linjens höjd (mm)',mkNum('hlh',S.hLineH||1900,v=>{S.hLineH=Math.max(500,v);changed();})));
     P.append(mkRow('Avdrag takkonstruktion under yttertaket (mm, lodrätt)',mkNum('hlo',S.hLineOff||0,v=>{S.hLineOff=Math.max(0,v);changed();})));
     const hn=document.createElement('div');hn.className='note';hn.textContent='Linjen följer takets yta (från takfotens höjd och lutning). Ange avdraget för isolering/inklädnad om du mäter invändig takhöjd. Linjen visas för planets tak och inte där ett högre tak (t.ex. kupa) tar över.';P.append(hn);
+    const arI=document.createElement('input');arI.type='checkbox';arI.checked=S.areaShow!==false;arI.onchange=()=>{S.areaShow=arI.checked;changed();};
+    P.append(mkRow('Visa m² i varje rum',arI));
+    P.append(mkRow('Snedtak: räkna med (mm) utanför takhöjdslinjen',mkNum('arE',S.areaExt==null?500:S.areaExt,v=>{S.areaExt=Math.max(0,v);changed();})));
+    const an=document.createElement('div');an.className='note';an.textContent='Rumsarean räknas innanför väggarna. Under snedtak räknas golvet där takhöjden är minst linjens höjd plus den angivna remsan utanför linjen. Står "golv" under siffran är det hela golvytan. Kontrollera mätregeln mot SS 21054 innan arean används i avtal eller annons.';P.append(an);
     const e=document.createElement('div');e.className='empty';e.textContent='Inget markerat. Klicka på en vägg, ett tak, ett golv eller en möbel för att få dess egenskaper här.';P.append(e);
     if(S.levels.length>1){const b=document.createElement('div');b.className='btns';b.append(mkBtn('Ta bort detta plan',removeLevel,'danger'));P.append(b);}
     return;
