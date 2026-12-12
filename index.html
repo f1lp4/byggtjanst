@@ -1723,13 +1723,13 @@ function drawHLine(g,px){
 }
 /* ---------- area per rum (m²) i planen ----------
    Rum = slutna ytor mellan väggarnas insidor (rutnät 25 mm, öppningar räknas som vägg).
-   Under snedtak räknas golvet där takhöjden är minst linjens höjd (S.hLineH, 1,9 m) plus en remsa S.areaExt mm (standard 500, enligt Filip) utanför den linjen.
+   Under snedtak räknas golvet där takhöjden är minst linjens höjd (S.hLineH, 1,9 m) plus en remsa S.areaExt mm (standard 600 = 0,6 m enligt SS 21054, Filip 2026-12-12) utanför den linjen.
    Rum utan tak på planet räknas fullt. Trapphål dras inte av. */
 let areaCache={k:null,r:[]};
 function roomAreas(){
   const ws=curWalls();if(!ws.length)return[];
   const rs=[];for(const R of curRoofs())for(const p of roofPlanes(R))rs.push(p);
-  const H=(S.hLineH||1900)+(S.hLineOff||0),E=S.areaExt==null?500:+S.areaExt;
+  const H=(S.hLineH||1900)+(S.hLineOff||0),E=S.areaExt==null?600:+S.areaExt;
   const key=JSON.stringify([ws,curRoofs(),H,E,S.cur]);if(areaCache.k===key)return areaCache.r;
   let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;
   for(const w of ws)for(const p of [w.a,w.b]){x0=Math.min(x0,p.x-w.t);y0=Math.min(y0,p.y-w.t);x1=Math.max(x1,p.x+w.t);y1=Math.max(y1,p.y+w.t);}
@@ -2033,8 +2033,8 @@ function renderProps(){
     const hn=document.createElement('div');hn.className='note';hn.textContent='Linjen följer takets yta (från takfotens höjd och lutning). Ange avdraget för isolering/inklädnad om du mäter invändig takhöjd. Linjen visas för planets tak och inte där ett högre tak (t.ex. kupa) tar över.';P.append(hn);
     const arI=document.createElement('input');arI.type='checkbox';arI.checked=S.areaShow!==false;arI.onchange=()=>{S.areaShow=arI.checked;changed();};
     P.append(mkRow('Visa m² i varje rum',arI));
-    P.append(mkRow('Snedtak: räkna med (mm) utanför takhöjdslinjen',mkNum('arE',S.areaExt==null?500:S.areaExt,v=>{S.areaExt=Math.max(0,v);changed();})));
-    const an=document.createElement('div');an.className='note';an.textContent='Rumsarean räknas innanför väggarna. Under snedtak räknas golvet där takhöjden är minst linjens höjd plus den angivna remsan utanför linjen. Står "golv" under siffran är det hela golvytan. Kontrollera mätregeln mot SS 21054 innan arean används i avtal eller annons.';P.append(an);
+    P.append(mkRow('Snedtak: räkna med (mm) utanför takhöjdslinjen',mkNum('arE',S.areaExt==null?600:S.areaExt,v=>{S.areaExt=Math.max(0,v);changed();})));
+    const an=document.createElement('div');an.className='note';an.textContent='Rumsarean räknas innanför väggarna. Under snedtak räknas golvet där takhöjden är minst linjens höjd plus den angivna remsan utanför linjen. Står "golv" under siffran är det hela golvytan. Standard 600 mm (0,6 m enligt SS 21054).';P.append(an);
     const e=document.createElement('div');e.className='empty';e.textContent='Inget markerat. Klicka på en vägg, ett tak, ett golv eller en möbel för att få dess egenskaper här.';P.append(e);
     if(S.levels.length>1){const b=document.createElement('div');b.className='btns';b.append(mkBtn('Ta bort detta plan',removeLevel,'danger'));P.append(b);}
     return;
