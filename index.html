@@ -1327,6 +1327,7 @@ function draw(){
     g.lineWidth=(isSel?3:1.5)*px;g.strokeStyle=isSel?'#e0a000':(iss==='fel'?'#c0392b':(iss==='varning'?'#d98a00':'#222'));
     g.strokeRect(-f.w/2,-f.d/2,f.w,f.d);
     g.beginPath();g.moveTo(-f.w/2,-f.d/2+f.d*.12);g.lineTo(f.w/2,-f.d/2+f.d*.12);g.lineWidth=px;g.stroke(); // rygg
+    if(f.mir){g.fillStyle='#555';g.font=(10*px)+'px system-ui,sans-serif';g.textAlign='right';g.fillText('⇄',f.w/2-4*px,-f.d/2+f.d*.12+12*px);} // speglad (g.restore återställer textAlign)
     g.restore();
     g.fillStyle='#111';g.font=(11*px)+'px system-ui,sans-serif';g.fillText(f.name,f.x,f.y);
   }
@@ -2072,7 +2073,11 @@ document.addEventListener('keydown',e=>{
   else if(k==='a'){setTool('select');setNav3('align');}
   else if(k==='k')setTool('calib');else if(k==='w')setTool('wall');else if(k==='d')setTool('door');else if(k==='f')setTool('window');
   else if(k==='r'){if(sel&&sel.kind==='furn'){const f=S.furn.find(x=>x.id===sel.id);if(f){f.rot=((f.rot||0)+90)%360;changed({furnOnly:true});renderPropsValues();}}else setNav3('rot');}
+  else if(k==='s'){const L=multi.length>1?multi:(sel?[sel]:[]);if(mirrorFurn(L))e.preventDefault();}
 });
+// Spegla möbler vänster–höger (i möbelns egen riktning). Sparas som f.mir och visas i 3D. Kortkommando S.
+function mirrorFurn(L){let n=0;for(const s of L)if(s&&s.kind==='furn'){const f=S.furn.find(x=>x.id===s.id);if(f){f.mir=!f.mir;n++;}}
+  if(n){changed({furnOnly:true});renderPropsValues();}return n;}
 // Mellanslag: kort tryck = Markera (som M). Håll ner och dra = panorera som förut.
 document.addEventListener('keyup',e=>{if(e.code!=='Space')return;const was=spaceDown;spaceDown=false;
   const tag=(e.target.tagName||'').toLowerCase();if(!was||window.__spacePan||/^(input|select|textarea|button)$/.test(tag))return;
@@ -2383,6 +2388,7 @@ function renderProps(){
     P.append(mkRow('Färg',col));
     const b=document.createElement('div');b.className='btns';
     b.append(mkBtn('Rotera 90°',()=>{f.rot=((f.rot||0)+90)%360;changed({furnOnly:true});renderPropsValues();}),
+             Object.assign(mkBtn('Spegla',()=>mirrorFurn([{kind:'furn',id:f.id}])),{title:'Spegla vänster–höger, t.ex. stegen eller soffans divan på andra sidan · S'}),
              mkBtn('Snäpp mot vägg',()=>snapToWall(f)),
              mkBtn('Kopiera',()=>{const n={...f,id:uid(),x:f.x+300,y:f.y+300};S.furn.push(n);changed({furnOnly:true});select({kind:'furn',id:n.id});}),
              mkBtn('Ta bort',removeSel,'danger'));P.append(b);
@@ -3147,7 +3153,7 @@ function buildFurn(){
   disposeGroup(furnGroup);
   for(const f of S.furn){
     const grp=new THREE.Group();grp.userData.id=f.id;
-    grp.position.set(f.x*M,(lvBase(lvOf(f))+(f.z||0))*M,f.y*M);grp.rotation.y=-rad(f.rot||0);
+    grp.position.set(f.x*M,(lvBase(lvOf(f))+(f.z||0))*M,f.y*M);grp.rotation.y=-rad(f.rot||0);if(f.mir)grp.scale.x=-1; // spegling i möbelns egen x-led
     const def=CAT[f.type]||CAT.box;
     if(f.ik)grp.add(ikMesh(f));
     else if(F3[f.type]){const G=new THREE.Group();G.scale.setScalar(M);
