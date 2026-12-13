@@ -552,6 +552,13 @@ const CAT={
  shower:{n:'Dusch',w:900,d:900,h:2000,c:'#e8e8e8',p:[[0,0,0,1,.02,1],[0,0,0,1,1,1,'#99ccdd',.2]]},
  box:{n:'Låda',w:500,d:500,h:500,c:'#999999',p:[[0,0,0,1,1,1]]}
 };
+/* Väggmonterad tv, vit ram och svart skärm. Bildytan räknas ur diagonalen för 16:9: bredd = tum × 25,4 × 0,8716, höjd = tum × 25,4 × 0,4903.
+   ANTAGANDEN (inte en viss modell): ram 10 mm runt bilden, djup 60 mm inkl. väggfäste, tv:ns mitt 1100 mm över golv. Ändra under Egenskaper. */
+for(const tum of [32,40,43,50,55,65,75]){
+  const bw=tum*25.4*.8716,bh=tum*25.4*.4903,w=Math.round(bw+20),h=Math.round(bh+20);
+  CAT['tv'+tum]={n:'Tv '+tum+'" (väggmonterad)',w,d:60,h,z:Math.round(1100-h/2),c:'#f4f4f2',wall:true,
+    p:[[0,0,.17,1,1,.66],[0,10/h,.5,(w-20)/w,(h-20)/h,.04,'#0d0d0f'],[0,.3,-.33,.3,.4,.34,'#555555']]};
+}
 /* ---------- Kök och garderob (IKEA METOD och PAX) ----------
    Källa: IKEA Sverige, ikea.com/se/sv (produktsök och produktsidor), hämtat 2026-12-07. Stommar i vitt.
    Mått (cm), artikelnummer och pris per artikel. Priser ändras, kontrollera via länken.
@@ -1526,6 +1533,7 @@ function addFurn(type){
   if(t.z)f.z=t.z;
   if(t.ik){f.ik={...t.ik};const g=t.ik.g;S.ikFront=S.ikFront||{};if(S.ikFront[g]&&t.ik.typ!=='skiva'){f.front=S.ikFront[g];const x=ikFronts(f).find(q=>q.namn===f.front);if(x)f.fcol=ikCol(x.farg);}ikPlace(f,t);ikLast[ikRow(t.ik.typ)]=f.id;}
   S.furn.push(f);changed({furnOnly:true});select({kind:'furn',id:f.id});
+  if(t.wall&&S.walls.length)snapToWall(f); // tv: hängs direkt på närmaste vägg
 }
 function bbox(){
   if(!S.walls.length)return{x0:0,y0:0,x1:5000,y1:4000};
