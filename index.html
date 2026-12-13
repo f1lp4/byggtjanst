@@ -95,6 +95,7 @@ html.ro #p2{box-shadow:inset 0 0 0 3px var(--warn)}
 .tools{display:flex;flex-wrap:wrap;gap:6px}
 .cat{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .cat button{text-align:left;padding:4px 8px;font-size:13px}
+#catSub{margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#444)}#catSub[hidden]{display:none}
 .anaCard{background:#fff;color:#222;border-radius:6px;padding:14px 18px;margin:0 0 16px;max-width:1000px}.anaCard h2{font-size:16px;margin:0 0 8px}.anaCard .note{color:#444}.anaCard table{width:100%;background:#fff;color:#222;border-collapse:collapse}.anaCard th{background:#eef1f4;color:#222}.anaCard td,.anaCard th{border:1px solid #d5d9de;padding:3px 6px}.anaCard td input,.anaCard td select{background:#fff;color:#222;border:1px solid #bbb}.anaCard details{margin-top:8px}.anaCard summary{cursor:pointer;color:#2f6f9f}
 .kalkT .kin{width:80px;padding:2px 4px}.kalkT .num{text-align:right;white-space:nowrap}.kalkT tr.sum td{border-top:2px solid #999}
 .gcat button{display:flex;align-items:center;gap:6px}.gsw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:none}
@@ -538,6 +539,8 @@ const CAT={
  table:{n:'Bord',w:1400,d:800,h:740,c:'#b58b5a',p:[[0,.94,0,1,.06,1],[-.46,0,-.44,.05,.94,.08],[.46,0,-.44,.05,.94,.08],[-.46,0,.44,.05,.94,.08],[.46,0,.44,.05,.94,.08]]},
  // Skrivbord: 120x60x74 cm är ett vanligt standardmått (antagande, inte en viss modell). Ändra mått under Egenskaper.
  desk:{n:'Skrivbord',w:1200,d:600,h:740,c:'#f1efe9',p:[[0,.96,0,1,.04,1],[-.47,0,-.45,.05,.96,.08,'#9a9a9a'],[-.47,0,.45,.05,.96,.08,'#9a9a9a'],[.3,0,0,.36,.96,.96,'#e6e2d8'],[.3,.66,.485,.32,.02,.01,'#bdb8ad'],[.3,.34,.485,.32,.02,.01,'#bdb8ad']]},
+ // Skrivbordsstol: 64x64x105 cm är ett vanligt mått för kontorsstol med armstöd (antagande, inte en viss modell).
+ officechair:{n:'Skrivbordsstol',w:640,d:640,h:1050,c:'#3a3d42',p:[[0,.43,0,.8,.07,.75],[0,.55,-.42,.7,.45,.08],[0,0,0,.9,.08,.9,'#2e2e30']]},
  chair:{n:'Stol',w:450,d:450,h:900,c:'#8b6b45',p:[[0,.5,0,1,.07,1],[0,.5,-.45,1,.5,.1],[-.42,0,-.42,.1,.5,.1],[.42,0,-.42,.1,.5,.1],[-.42,0,.42,.1,.5,.1],[.42,0,.42,.1,.5,.1]]},
  ward:{n:'Garderob',w:1000,d:600,h:2000,c:'#cfc7b8',p:[[0,0,0,1,1,1]]},
  shelf:{n:'Bokhylla',w:800,d:300,h:2000,c:'#b9a88c',p:[[0,0,0,1,1,1]]},
@@ -1534,7 +1537,14 @@ function addFurn(type){
   if(t.ik){f.ik={...t.ik};const g=t.ik.g;S.ikFront=S.ikFront||{};if(S.ikFront[g]&&t.ik.typ!=='skiva'){f.front=S.ikFront[g];const x=ikFronts(f).find(q=>q.namn===f.front);if(x)f.fcol=ikCol(x.farg);}ikPlace(f,t);ikLast[ikRow(t.ik.typ)]=f.id;}
   S.furn.push(f);changed({furnOnly:true});select({kind:'furn',id:f.id});
   if(t.wall&&S.walls.length)snapToWall(f); // tv: hängs direkt på närmaste vägg
+  if(type==='desk')deskChair(f,true); // skrivbord kommer med skrivbordsstol
 }
+/* Skrivbordsstol vid skrivbord: framför skrivbordets framsida (lådornas sida), i knäutrymmet bredvid lådhurtsen,
+   vänd mot skrivbordet och inskjuten 150 mm under skivan. Följer skrivbordets spegling. */
+function deskChair(d,keepSel){const t=CAT.officechair,a=rad(d.rot||0),ux={x:Math.cos(a),y:Math.sin(a)},uy={x:-Math.sin(a),y:Math.cos(a)};
+  const dw=Math.min(420,d.w*.36),ox=(d.mir?1:-1)*dw/2,oy=d.d/2+t.d/2-150;
+  const c={id:uid(),lv:d.lv,type:'officechair',name:t.n,w:t.w,d:t.d,h:t.h,x:Math.round(d.x+ux.x*ox+uy.x*oy),y:Math.round(d.y+ux.y*ox+uy.y*oy),rot:((d.rot||0)+180)%360,color:t.c};
+  if(d.z)c.z=d.z;S.furn.push(c);changed({furnOnly:true});if(!keepSel)select({kind:'furn',id:c.id});else draw();return c;}
 function bbox(){
   if(!S.walls.length)return{x0:0,y0:0,x1:5000,y1:4000};
   let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;
@@ -2398,6 +2408,7 @@ function renderProps(){
     b.append(mkBtn('Rotera 90°',()=>{f.rot=((f.rot||0)+90)%360;changed({furnOnly:true});renderPropsValues();}),
              Object.assign(mkBtn('Spegla',()=>mirrorFurn([{kind:'furn',id:f.id}])),{title:'Spegla vänster–höger, t.ex. stegen eller soffans divan på andra sidan · S'}),
              mkBtn('Snäpp mot vägg',()=>snapToWall(f)),
+             ...(f.type==='desk'?[Object.assign(mkBtn('Lägg till stol',()=>deskChair(f)),{title:'Ställer en skrivbordsstol framför skrivbordet'})]:[]),
              mkBtn('Kopiera',()=>{const n={...f,id:uid(),x:f.x+300,y:f.y+300};S.furn.push(n);changed({furnOnly:true});select({kind:'furn',id:n.id});}),
              mkBtn('Ta bort',removeSel,'danger'));P.append(b);
   }
@@ -2563,7 +2574,33 @@ document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>{
   document.body.className='v-'+b.dataset.v;document.querySelectorAll('#viewSeg button').forEach(x=>x.classList.toggle('on',x===b));
   setTimeout(()=>{resize2();resize3();},0);
 });
-const catBox=$('#cat');for(const k in CAT){if(/^(base|fridge|stove|ward)$/.test(k)||k.startsWith('ik_'))continue;const b=document.createElement('button');b.textContent=CAT[k].n;b.title=CAT[k].w+' × '+CAT[k].d+' × '+CAT[k].h+' mm';b.onclick=()=>addFurn(k);catBox.append(b);}
+/* Möbelpanelen i grupper: klicka på en grupp så visas dess varianter under, som verktygens inställningar.
+   Grupper med en enda möbel läggs till direkt. Möbler som inte finns i någon grupp hamnar under Övrigt. */
+const CAT_GRP=[
+ ['Soffa och fåtölj',['sofa','arm']],
+ ['Säng',['bed','bed90','kura','modulo']],
+ ['Bord',['table','desk']],
+ ['Stol',['chair','officechair']],
+ ['Förvaring',['shelf','blast','eket','tvb']],
+ ['Tv',['tv32','tv40','tv43','tv50','tv55','tv65','tv75']],
+ ['Badrum och tvätt',['wc','sink','tub','shower','wash']]];
+{const skip=k=>/^(base|fridge|stove|ward)$/.test(k)||k.startsWith('ik_');
+ const used=new Set(CAT_GRP.flatMap(g=>g[1]));const rest=Object.keys(CAT).filter(k=>!skip(k)&&!used.has(k));
+ const G=CAT_GRP.map(([n,ks])=>[n,ks.filter(k=>CAT[k])]).filter(g=>g[1].length);if(rest.length)G.push(['Övrigt',rest]);
+ const catBox=$('#cat'),sub=document.createElement('div');sub.id='catSub';sub.className='cat';sub.hidden=true;catBox.after(sub);
+ const short=(g,k)=>{const n=CAT[k].n;return g==='Tv'?n.replace(/^Tv\s*/,'').replace(/\s*\(väggmonterad\)/,''):n;};
+ let open=null;
+ const showSub=(g,ks,btn)=>{
+   if(open===g){open=null;sub.hidden=true;btn.classList.remove('on');return;}
+   open=g;catBox.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
+   sub.innerHTML='';const h=document.createElement('div');h.className='hint';h.style.gridColumn='1/-1';
+   h.textContent=g==='Tv'?'Tv på väggen, vit ram. Mitten 1100 mm över golv (ändras under Egenskaper).':g+': välj variant';sub.append(h);
+   for(const k of ks){const b=document.createElement('button');b.textContent=short(g,k);b.title=CAT[k].n+'\n'+CAT[k].w+' × '+CAT[k].d+' × '+CAT[k].h+' mm';b.onclick=()=>addFurn(k);sub.append(b);}
+   sub.hidden=false;};
+ for(const [g,ks] of G){const b=document.createElement('button');
+   if(ks.length===1){b.textContent=CAT[ks[0]].n;b.title=CAT[ks[0]].w+' × '+CAT[ks[0]].d+' × '+CAT[ks[0]].h+' mm';b.onclick=()=>addFurn(ks[0]);}
+   else{b.textContent=g+' ▾';b.title=ks.map(k=>CAT[k].n).join('\n');b.onclick=()=>showSub(g,ks,b);}
+   catBox.append(b);}}
 buildIkPanel('kok');buildIkPanel('garderob');
 
 /* =========================================================
@@ -3109,6 +3146,14 @@ const F3=(()=>{
       for(const sx of[-1,1])for(const sz of[-1,1])C(G,16,13,sh-40,sx*(w/2-35),0,sz*(d/2-35),m,10);
       for(const sx of[-1,1])C(G,15,15,h-sh,sx*(w/2-35),sh,-d/2+35,m,10);
       const bk=B(G,w-20,h*.28,28,0,h-h*.3,-d/2+30,m,12);bk.rotation.x=-.08;},
+    officechair(G,f,c){const{w,d,h}=f,m=mat(c,{roughness:.85}),bm=mat(dark,{metalness:.3,roughness:.5}),ch=mat(chrome.color,chrome),sh=Math.min(480,h*.45),R=Math.min(w,d)/2-30;
+      for(let i=0;i<5;i++){const a=i*Math.PI*2/5+Math.PI/2,o=add(G,rgeo(R,26,40,8),bm,Math.cos(a)*R/2,60,Math.sin(a)*R/2);o.rotation.y=-a;
+        C(G,22,22,40,Math.cos(a)*(R-15),0,Math.sin(a)*(R-15),bm,12);}
+      C(G,40,40,40,0,45,0,bm,16);C(G,22,22,sh-130,0,85,0,ch,14);B(G,180,40,180,0,sh-75,0,bm,10);
+      B(G,w*.78,70,d*.74,0,sh-30,d*.04,m,28);
+      const bk=B(G,w*.7,h-sh-140,55,0,sh+120,-d/2+75,m,26);bk.rotation.x=-.1;
+      B(G,90,180,40,0,sh-20,-d/2+60,bm,8);
+      for(const s of[-1,1]){B(G,24,200,24,s*(w*.39+10),sh-10,0,bm,6);B(G,55,24,d*.42,s*(w*.39+10),sh+190,0,bm,10);}},
     ward(G,f,c){const{w,d,h}=f,m=mat(c),dm=mat(c,{roughness:.6}),hm=mat(metal,{metalness:.5,roughness:.35}),pl=80;
       B(G,w,pl,d-40,0,0,-20,mat('#bdb6a8'));B(G,w,h-pl,d-20,0,pl,-10,m,4);
       const nd=w>=800?2:1,dw=(w-12)/nd;for(let i=0;i<nd;i++){const x=-w/2+6+dw*(i+.5);B(G,dw-6,h-pl-12,18,x,pl+6,d/2-9,dm,3);
