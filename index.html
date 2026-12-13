@@ -1017,6 +1017,20 @@ function relQuad(e){
   const P=(u,rr)=>({x:r.a.x+G.d.x*u+G.n.x*rr,y:r.a.y+G.d.y*u+G.n.y*rr});
   return[P(e.u-e.w/2,r0),P(e.u+e.w/2,r0),P(e.u+e.w/2,r1),P(e.u-e.w/2,r1)];
 }
+/* Flytta takfönster/kupa så att mitten hamnar i planpunkten c (mm). Räknar i rätt takfall och byter fall
+   på sadeltak när mitten passerar nocken. Används av dragningen i både plan och 3D. */
+const relCenter=e=>{const q=relQuad(e);return q.length?{x:(q[0].x+q[2].x)/2,y:(q[0].y+q[2].y)/2}:null;};
+function relMoveTo(el,c){
+  const R=roofById(el.roof);if(!R)return;const planes=roofPlanes(R);
+  const loc=q=>{const G=roofGeom(q);return{G,u:(c.x-q.a.x)*G.d.x+(c.y-q.a.y)*G.d.y,rr:(c.x-q.a.x)*G.n.x+(c.y-q.a.y)*G.n.y};};
+  let side=relSide(el);
+  if(planes.length>1){const L=loc(planes[side]);if(L.rr>planes[side].run)side=1-side;}
+  el.side=side;const r=planes[side],{G,u,rr}=loc(r);
+  el.u=Math.round(u/10)*10;
+  if(el.kind==='skylight')el.s=Math.round(rr/Math.max(Math.cos(G.al),0.05)/10)*10;
+  else{const rn=relRuns(el,r,G);el.r0=Math.round((rr-(rn[1]-rn[0])/2)/10)*10;}
+  fixRel();
+}
 function fixRel(){
   S.rel=S.rel.filter(e=>{
     const r=rplane(e);if(!r)return false;const G=roofGeom(r);
@@ -1638,7 +1652,7 @@ c2.addEventListener('pointerdown',e=>{
   for(const o of curOpen()){const G=openGeom(o);if(!G)continue;
     const dx=p.x-G.cx,dy=p.y-G.cy,al=dx*G.d.x+dy*G.d.y,pe=dx*G.n.x+dy*G.n.y;
     if(Math.abs(al)<=o.w/2&&Math.abs(pe)<=Math.max(G.w.t/2,8/view.z)){select({kind:'open',id:o.id});drag={t:'open',o};return;}}
-  for(const el of curRel()){if(inPoly(p,relQuad(el))){select({kind:'rel',id:el.id});drag={t:'rel',e:el};return;}}
+  for(const el of curRel()){if(inPoly(p,relQuad(el))){select({kind:'rel',id:el.id});const c=relCenter(el);drag={t:'rel',e:el,ox:c?c.x-p.x:0,oy:c?c.y-p.y:0};return;}}
   let hit=null;
   for(const w of curWalls()){const r=ptSeg(p,w.a,w.b);if(r.d<=w.t/2+4/view.z&&(!hit||r.d<hit.d))hit={w,d:r.d};}
   if(hit){const w=hit.w,d=wdir(w);select({kind:'wall',id:w.id});
@@ -1701,11 +1715,7 @@ c2.addEventListener('pointermove',e=>{
     }
     else if(drag.t==='rvert'){snapEx=drag.r[drag.k];drag.r[drag.k]=snapPt(mouse,null,false);snapEx=null;fixRel();changed();renderPropsValues();}
     else if(drag.t==='rel'){
-      const el=drag.e,r=roofById(el.roof);
-      if(r){const G=roofGeom(r),u=(mouse.x-r.a.x)*G.d.x+(mouse.y-r.a.y)*G.d.y,rr=(mouse.x-r.a.x)*G.n.x+(mouse.y-r.a.y)*G.n.y,rn=relRuns(el,r,G);
-        el.u=Math.round(u/10)*10;
-        if(el.kind==='skylight')el.s=Math.round(rr/Math.max(Math.cos(G.al),0.05)/10)*10;else el.r0=Math.round((rr-(rn[1]-rn[0])/2)/10)*10;
-        fixRel();changed();renderPropsValues();}
+      relMoveTo(drag.e,{x:mouse.x+(drag.ox||0),y:mouse.y+(drag.oy||0)});changed();renderPropsValues();
     }
     else if(drag.t==='open'){const w=wallById(drag.o.wall),d=wdir(w);const al=(mouse.x-w.a.x)*d.x+(mouse.y-w.a.y)*d.y;drag.o.c=Math.round(Math.max(drag.o.w/2,Math.min(d.L-drag.o.w/2,al))/10)*10;changed();renderPropsValues();}
   }
@@ -2647,7 +2657,7 @@ function buildRoofs(){
     }
     const roofMesh=new THREE.Mesh(mapGeo(new THREE.ShapeGeometry(shape)),rm);roofMesh.castShadow=true;roofMesh.receiveShadow=true;grp.add(roofMesh);
     for(const x of extras){
-      const e=x.e;
+      const e=x.e,n0=grp.children.length;
       if(e.kind==='skylight'){
         const gm=new THREE.Mesh(mapGeo(new THREE.ShapeGeometry(new THREE.Shape([new V2(x.u0,x.s0),new V2(x.u1,x.s0),new V2(x.u1,x.s1),new V2(x.u0,x.s1)]))),glass);grp.add(gm);
       }else{
@@ -2667,6 +2677,7 @@ function buildRoofs(){
         bx(u0,u1,ht,ht+T,r0,r1,dm);
         if(hr(r1)<ht-1)bx(u0,u1,hr(r1),ht,r1-T,r1,wm);
       }
+      for(let i=n0;i<grp.children.length;i++)grp.children[i].userData.rel=e.id; // går att dra i 3D
     }
     roofGroup.add(grp);
   });
@@ -2753,6 +2764,16 @@ function doConnect(){
     connectWall=null;changed();renderProps();$('#hint').textContent=HINTS[tool];return;
   }
 }
+/* Takfallets plan i 3D (världskoordinater) för takfönster/kupa el, takfall side. */
+function relPlane3(el,side){const R=roofById(el.roof);if(!R)return null;const r=roofPlanes(R)[side],G=roofGeom(r),b=lvBase(lvOf(r)),h0=roofH0(r);
+  const W=(u,rr)=>new THREE.Vector3((r.a.x+G.d.x*u+G.n.x*rr)*M,(b+h0+rr*G.tan)*M,(r.a.y+G.d.y*u+G.n.y*rr)*M);
+  return{r,G,pl:new THREE.Plane().setFromCoplanarPoints(W(0,0),W(0,1000),W(1000,0))};}
+/* Pekarens träffpunkt i planet (mm) på det takfall den faktiskt pekar på; på sadeltak väljs det fall där träffen ligger inom fallet. */
+function relRayPt(el){const R=roofById(el.roof);if(!R)return null;const n=roofPlanes(R).length;let best=null;
+  for(let s=0;s<n;s++){const P=relPlane3(el,s),v=new THREE.Vector3();if(!P||!ray.ray.intersectPlane(P.pl,v))continue;
+    const x=v.x/M,y=v.z/M,rr=(x-P.r.a.x)*P.G.n.x+(y-P.r.a.y)*P.G.n.y,inside=rr>=-50&&rr<=P.r.run+50,d=ray.ray.origin.distanceTo(v);
+    if(!best||(inside&&!best.inside)||(inside===best.inside&&d<best.d))best={x,y,inside,d};}
+  return best;}
 function pick3(e){
   if(e.button!==0)return;
   // Alt + vänsterdrag = rotera (vår lyssnare körs före OrbitControls, så den läser den tillfälliga knappen)
@@ -2769,6 +2790,12 @@ function pick3(e){
       let pl=null,ox=0,oy=0;
       if(el.wall==null){pl=new THREE.Plane(new THREE.Vector3(0,1,0),-(lvBase(lvOf(el))+(+el.z||0))*M);const v=new THREE.Vector3();if(ray.ray.intersectPlane(pl,v)){ox=el.x-v.x/M;oy=el.y-v.z/M;}}
       drag3={el,pl,ox,oy};return;}}}
+  // takfönster och takkupor: dra längs taket
+  {const hr=ray.intersectObjects(roofGroup.children,true);
+   if(hr.length&&(!hits.length||hr[0].distance<=hits[0].distance)){let q=hr[0].object;while(q&&q!==roofGroup&&q.userData.rel===undefined)q=q.parent;
+    const rel=q&&q!==roofGroup&&S.rel.find(x=>x.id===q.userData.rel),p=rel&&relRayPt(rel),c=rel&&relCenter(rel);
+    if(rel&&p&&c){controls.enabled=false;c3.setPointerCapture(e.pointerId);const R=roofById(rel.roof);if(R&&lvOf(R)!==S.cur)setLevel(lvOf(R));
+      select({kind:'rel',id:rel.id});drag3={rel,ox:c.x-p.x,oy:c.y-p.y};return;}}}
   if(!hits.length){pend3={x:e.clientX,y:e.clientY};return;} // markering först vid släpp, så att man kan panorera utan att tappa markeringen
   let o=hits[0].object;while(o&&o.userData.id===undefined)o=o.parent;if(!o)return;
   const f=S.furn.find(x=>x.id===o.userData.id);if(!f)return;
@@ -2780,6 +2807,7 @@ function pick3(e){
 }
 function move3(e){
   if(!drag3)return;pointer3(e);
+  if(drag3.rel){const p=relRayPt(drag3.rel);if(!p)return;relMoveTo(drag3.rel,{x:p.x+drag3.ox,y:p.y+drag3.oy});changed();renderPropsValues();return;}
   if(drag3.el){const el=drag3.el;
     if(drag3.pl){const v=new THREE.Vector3();if(!ray.ray.intersectPlane(drag3.pl,v))return;el.x=Math.round((v.x/M+drag3.ox)/10)*10;el.y=Math.round((v.z/M+drag3.oy)/10)*10;}
     else{let ok=false;
