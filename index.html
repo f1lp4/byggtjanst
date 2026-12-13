@@ -128,6 +128,8 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
 #lenWrap input{width:90px;padding:2px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
 .paneTitle{position:absolute;right:10px;top:8px;font-size:12px;color:var(--mute);pointer-events:none}
 .paneBtns{position:absolute;right:10px;top:26px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.row3{display:flex;gap:4px;align-items:center}#bMin3{width:28px;height:28px;padding:0;font-size:16px;line-height:1}
+.paneBtns.min>*:not(.row3){display:none}
 .nav3{display:flex;gap:2px}.nav3 button{width:30px;height:28px;padding:0;display:flex;align-items:center;justify-content:center}
 .nav3 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
 .nav3 button.on{background:#2f7d4f;color:#fff;border-color:#2f7d4f}
@@ -267,6 +269,11 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
     <button class="tb tbt" id="tVent" aria-pressed="true" title="Visa eller dölj ventilation (plan och 3D)"><svg viewBox="0 0 16 16"><path d="M1.5 5.5h8a2 2 0 1 0-2-2M1.5 8.5h11a2 2 0 1 1-2 2M1.5 11.5h5"/></svg>Vent</button>
     <button class="tb" id="bRoofs" title="Dölj eller visa alla tak (plan och 3D)">Dölj tak</button>
   </div>
+  <div class="grp" aria-label="Navigering"><span class="nav3" id="navT"><button data-m="pil" class="on" title="Markera: markera och dra (plan och 3D)">
+<svg viewBox="0 0 16 16"><path d="M3.5 2v11l3-3 2 4.5 2-1-2-4.5h4z"/></svg></button><button data-m="hand" title="Hand: dra med vänster musknapp för att flytta vyn (plan och 3D)">
+<svg viewBox="0 0 16 16"><path d="M5.5 8V3.5a1 1 0 0 1 2 0V7.5M7.5 7V2.5a1 1 0 0 1 2 0V7.5M9.5 7.5V3.5a1 1 0 0 1 2 0v5.5M5.5 8 4.6 6.9a1 1 0 0 0-1.6 1.2l2.4 4A4 4 0 0 0 8.8 14h.7a3 3 0 0 0 3-3V7.5a1 1 0 0 0-1-1"/></svg></button><button data-m="rot" title="Rotera 3D-vyn med vänster musknapp (i planen fungerar den som Markera)">
+<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M11.8 1.8l-.3 2.8-2.8-.3"/></svg></button><button data-m="mat" title="Linjal: klicka två punkter för att mäta avståndet (Esc rensar)">
+<svg viewBox="0 0 16 16"><path d="M1.8 11.2 11.2 1.8l3 3-9.4 9.4zM4.6 8.4l1.4 1.4M6.4 6.6l2 2M8.2 4.8l1.4 1.4M10 3l2 2"/></svg></button></span></div>
   <div class="grp" aria-label="Handlingar">
     <button class="tb" id="bBl" title="Bygglovsritningar per kommun">Bygglov…</button>
     <button class="tb" id="bInk" title="Befintligt tillstånd, rivning, nytt och inköpsspec">Inköp &amp; rivning…</button>
@@ -366,16 +373,14 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
     <div id="wallBar" hidden><b>Ny vägg</b> Tjocklek <input type="number" id="wbT" list="wbTl" step="5" min="20"> mm<datalist id="wbTl"><option value="70"><option value="95"><option value="120"><option value="145"><option value="170"><option value="195"><option value="250"><option value="300"></datalist> <span class="seg"><button data-j="L" title="Väggen byggs till vänster om linjen du klickar (sett i ritriktningen)">Vänster</button><button data-j="C" title="Linjen du klickar blir väggens mittlinje">Mitt</button><button data-j="R" title="Väggen byggs till höger om linjen du klickar">Höger</button></span></div>
     <div id="lvBar"></div>
     <div class="paneTitle">PLAN (mm)</div>
+    
     <div id="roBanner" hidden>Befintligt tillstånd – endast visning. Ändringar här sparas inte. Välj Ändringar eller Nytt för att rita.</div>
   </div>
   <div class="pane" id="p3">
     <canvas id="c3"></canvas>
     <div class="paneTitle">3D</div>
-    <div class="paneBtns">
-      <span class="nav3" id="nav3"><button data-m="pil" class="on" title="Pil: markera och dra möbler, uttag och lampor">
-<svg viewBox="0 0 16 16"><path d="M3.5 2v11l3-3 2 4.5 2-1-2-4.5h4z"/></svg></button><button data-m="hand" title="Hand: dra med vänster musknapp för att flytta vyn">
-<svg viewBox="0 0 16 16"><path d="M5.5 8V3.5a1 1 0 0 1 2 0V7.5M7.5 7V2.5a1 1 0 0 1 2 0V7.5M9.5 7.5V3.5a1 1 0 0 1 2 0v5.5M5.5 8 4.6 6.9a1 1 0 0 0-1.6 1.2l2.4 4A4 4 0 0 0 8.8 14h.7a3 3 0 0 0 3-3V7.5a1 1 0 0 0-1-1"/></svg></button><button data-m="rot" title="Rotera: dra med vänster musknapp för att rotera vyn">
-<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M11.8 1.8l-.3 2.8-2.8-.3"/></svg></button></span>
+    <div class="paneBtns" id="paneBtns3">
+      <div class="row3"><button id="bMin3" title="Minimera knapparna">–</button></div>
       <button id="bCenter">Centrera</button>
       <button id="bTop">Ovanifrån</button>
       <button id="bSketch" title="Skissläge: tuschkonturer och ljusa akvarellfärger, som en arkitektskiss">Skiss</button>
@@ -520,7 +525,7 @@ const CAT={
  bed90:{n:'Säng 90',w:900,d:2000,h:900,c:'#d9d2c3',p:[[0,0,0,1,.25,1,'#6b5a45'],[0,.25,.02,.95,.35,.96],[0,0,-.48,1,.95,.04,'#6b5a45']]},
  // IKEA: BLÄSTÅSEN nattduksbord 50x37x76 cm (låda + öppen hylla), EKET skåp 35x35x35 cm. Mått från ikea.com 2026-12-13, formen förenklad.
  blast:{n:'Nattduksbord BLÄSTÅSEN',w:500,d:370,h:760,c:'#f1efe9',p:[[0,.96,0,1,.04,1],[0,.7,0,.94,.26,.94],[0,.7,.475,.9,.24,.02,'#e6e2d8'],[0,.38,0,.94,.03,.94],[0,.16,0,.94,.03,.94],[-.45,0,-.43,.08,.96,.1],[.45,0,-.43,.08,.96,.1],[-.45,0,.43,.08,.96,.1],[.45,0,.43,.08,.96,.1]]},
- eket:{n:'EKET skåp 35',w:350,d:350,h:350,c:'#f1efe9',p:[[0,0,0,1,1,1],[0,.02,.5,.96,.96,.02,'#e6e2d8']]},
+ eket:{n:'EKET skåp 35 (väggmonterat)',w:350,d:350,h:350,z:500,c:'#f1efe9',p:[[0,0,0,1,1,1],[0,.02,.5,.96,.96,.02,'#e6e2d8']]},
  table:{n:'Bord',w:1400,d:800,h:740,c:'#b58b5a',p:[[0,.94,0,1,.06,1],[-.46,0,-.44,.05,.94,.08],[.46,0,-.44,.05,.94,.08],[-.46,0,.44,.05,.94,.08],[.46,0,.44,.05,.94,.08]]},
  chair:{n:'Stol',w:450,d:450,h:900,c:'#8b6b45',p:[[0,.5,0,1,.07,1],[0,.5,-.45,1,.5,.1],[-.42,0,-.42,.1,.5,.1],[.42,0,-.42,.1,.5,.1],[-.42,0,.42,.1,.5,.1],[.42,0,.42,.1,.5,.1]]},
  ward:{n:'Garderob',w:1000,d:600,h:2000,c:'#cfc7b8',p:[[0,0,0,1,1,1]]},
@@ -841,6 +846,7 @@ function patTex(kind,c,opt,rot){
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/szx,1/szy);t.rotation=(rot||0)*Math.PI/180;t.anisotropy=4;return _tex[key]=t;
 }
 function fresh(){return{name:'Projekt 1',hLine:true,hLineH:1900,hLineOff:0,img:null,imgScale:10,imgX:0,imgY:0,imgOp:.6,walls:[],open:[],furn:[],roofs:[],rel:[],slabs:[],levels:[{id:1,name:'Plan 1',h:2500,slab:300}],cur:1,showOther:true,wallH:2500,wallT:120,walkMin:600,north:0,lat:57.8,lon:14.2,date:new Date().toISOString().slice(0,10),time:12,sunOn:false,nid:1};}
+let nav2='pil';
 let S=fresh(), sel=null, tool='select', mouse={x:0,y:0}, last=null, rpts=[], fpts=[], calib=[], drag=null, spaceDown=false, sunDirty=true, playT=null, hist=[], hi=-1, histT=null, snapInfo=null, snapEx=null, shiftDown=false, multi=[], clip=null;
 let bgImg=null, issues=new Map(), wallLbl=[];
 const view={x:-500,y:-500,z:0.1};
@@ -1258,8 +1264,8 @@ function draw(){
   // väggmått
   g.font=(12*px)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
   wallLbl=[];
-  for(const w of curWalls()){const d=wdir(w),n={x:-d.y,y:d.x},off=w.t/2+14*px,mx=(w.a.x+w.b.x)/2+n.x*off,my=(w.a.y+w.b.y)/2+n.y*off;
-    let t=String(Math.round(d.L));wallLbl.push({w,x:mx,y:my,hw:g.measureText(t).width/2+4*px,hh:9*px});if((w.h2>0&&w.h2!==w.h)||w.ph>0)t+='  ('+w.h+'→'+(w.ph>0?w.ph+'↑':'')+(w.h2>0?w.h2:w.h)+')';g.fillStyle='rgba(255,255,255,.8)';g.fillRect(mx-g.measureText(t).width/2-2*px,my-8*px,g.measureText(t).width+4*px,16*px);g.fillStyle='#1f2430';g.fillText(t,mx,my);}
+  for(const w of curWalls()){const d=wdir(w),n={x:-d.y,y:d.x},F=wallFaceLen(w),off=(F?F.s:1)*(w.t/2+14*px),mx=(w.a.x+w.b.x)/2+n.x*off,my=(w.a.y+w.b.y)/2+n.y*off;
+    let t=String(Math.round(F?F.L:d.L));wallLbl.push({w,x:mx,y:my,hw:g.measureText(t).width/2+4*px,hh:9*px});if((w.h2>0&&w.h2!==w.h)||w.ph>0)t+='  ('+w.h+'→'+(w.ph>0?w.ph+'↑':'')+(w.h2>0?w.h2:w.h)+')';g.fillStyle='rgba(255,255,255,.8)';g.fillRect(mx-g.measureText(t).width/2-2*px,my-8*px,g.measureText(t).width+4*px,16*px);g.fillStyle='#1f2430';g.fillText(t,mx,my);}
   drawChains(g,px);
   drawHLine(g,px);
   drawRoomAreas(g,px);
@@ -1328,6 +1334,31 @@ function fixOpenings(){
 function moveVertex(old,nw){
   for(const w of curWalls()){if(Math.hypot(w.a.x-old.x,w.a.y-old.y)<1){w.a={x:nw.x,y:nw.y};}if(Math.hypot(w.b.x-old.x,w.b.y-old.y)<1){w.b={x:nw.x,y:nw.y};}}
   fixOpenings();
+}
+/* Väggens mått i livet (sidornas längd) i stället för mittlinjen.
+   Hörn: sidan på utsidan förlängs till den andra väggens yttersida, sidan på insidan kortas till dess insida.
+   T-anslutning (änden mot mitten av en annan vägg): båda sidorna slutar vid den väggens sida.
+   Fortsätter väggen rakt i en annan vägg förlängs inte yttersidan där. Returnerar den längsta sidan {L, s} (s = sida, +1 = vänster om a→b). */
+function wallFaceLen(w){
+  const d=wdir(w);if(d.L<1)return null;const n={x:-d.y,y:d.x};let best=null;
+  for(const s of [1,-1]){
+    const A={x:w.a.x+n.x*s*w.t/2,y:w.a.y+n.y*s*w.t/2};let t0=0,t1=d.L;
+    for(const end of [0,1]){
+      const P=end?w.b:w.a;let corners=[],tees=[],coll=false;
+      for(const v of S.walls){if(v===w||lvOf(v)!==lvOf(w))continue;
+        if(ptSeg(P,v.a,v.b).d>v.t/2+5)continue;
+        const e=wdir(v);if(e.L<1)continue;const cr=d.x*e.y-d.y*e.x;if(Math.abs(cr)<0.05){coll=true;continue;}
+        const m={x:-e.y,y:e.x},ts=[1,-1].map(k=>{const Q={x:v.a.x+m.x*k*v.t/2,y:v.a.y+m.y*k*v.t/2};return((Q.x-A.x)*e.y-(Q.y-A.y)*e.x)/cr;});
+        const tol=Math.max(w.t,v.t)/2+5,near=end?Math.min(...ts):Math.max(...ts),far=end?Math.max(...ts):Math.min(...ts);
+        if(len(P,v.a)<=tol||len(P,v.b)<=tol){const q=len(P,v.a)>len(P,v.b)?v.a:v.b,out=((q.x-P.x)*n.x+(q.y-P.y)*n.y)*s<0;corners.push({near,far,out});}
+        else tees.push(near);}
+      let t=end?d.L:0;
+      // ett hörn = vanligt hörn; flera väggar eller T-anslutning = sidan slutar vid den närmaste väggsidan
+      if(corners.length===1&&!tees.length){const c=corners[0];t=c.out?(coll?t:c.far):c.near;}
+      else if(corners.length||tees.length){const ns=[...tees,...corners.map(c=>c.near)];t=end?Math.min(...ns):Math.max(...ns);}
+      if(end)t1=t;else t0=t;}
+    const L=t1-t0;if(!best||L>best.L+0.5)best={L,s};}
+  return best;
 }
 function addWall(a,b){if(len(a,b)<10)return null;const w={id:uid(),a:{x:a.x,y:a.y},b:{x:b.x,y:b.y},t:S.wallT,h:curLv().h,lv:curLv().id};S.walls.push(w);return w;}
 /* placering vid ritning: L = väggen byggs till vänster om linjen du klickar (sett i ritriktningen), C = centrerad, R = till höger */
@@ -1444,7 +1475,7 @@ function fitView(){
 
 /* ---------- musinmatning 2D ---------- */
 const HINTS={
- select:'Markera: klicka på vägg, öppning eller möbel. Ctrl+klick markerar flera. Dra en ruta från tom yta: åt höger = det som ligger helt inom rutan, åt vänster = allt rutan rör. Dra för att flytta (väggar flyttas i sidled, anslutna väggar följer med). Dra väggens ändpunkter för att ändra. Dubbelklicka på ett mått och skriv ny längd + Enter. Entf/Delete tar bort, R roterar möbel 90°. Skåp och garderober snäpper mot vägg och grannskåp när du drar dem (håll Alt för att dra fritt).',
+ select:'Markera: klicka på vägg, öppning eller möbel. Ctrl+klick markerar flera. Dra en ruta från tom yta: åt höger = det som ligger helt inom rutan, åt vänster = allt rutan rör. Dra för att flytta (väggar flyttas i sidled, anslutna väggar följer med). Dra väggens ändpunkter för att ändra. Dubbelklicka på ett mått och skriv ny längd + Enter. Entf/Delete tar bort, R roterar möbel 90°. Ctrl+C / Ctrl+V duplicerar det markerade. Möbler snäpper mot väggar, hörn och varandra när du drar dem (håll Alt för att dra fritt).',
  calib:'Skala: klicka på två punkter i skissen med känt mått (t.ex. ett måttsatt streck) och ange måttet i mm.',
  wall:'Vägg: klicka för startpunkt och sedan nästa punkt. Håll Shift för exakt 90°. Röd markering visar snappning mot väggar, streckad linje visar att du är i linje med en annan punkt. Skriv en siffra för exakt längd i mm (Enter). Dubbelklick, högerklick eller Esc avslutar.',
  door:'Dörr: klicka på en vägg där dörren ska sitta. Justera mått i Egenskaper.',
@@ -1537,7 +1568,7 @@ c2.addEventListener('wheel',e=>{e.preventDefault();const r=c2.getBoundingClientR
   const wx=mx/view.z+view.x,wy=my/view.z+view.y,f=e.deltaY<0?1.15:1/1.15;view.z=Math.max(0.005,Math.min(2,view.z*f));view.x=wx-mx/view.z;view.y=wy-my/view.z;draw();},{passive:false});
 c2.addEventListener('pointerdown',e=>{
   window.__ev=e;c2.setPointerCapture(e.pointerId);mouse=toWorld(e);
-  if(e.button===1||e.button===2||spaceDown){drag={t:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:0,btn:e.button};return;}
+  if(e.button===1||e.button===2||spaceDown||(e.button===0&&nav2==='hand')){drag={t:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:0,btn:e.button};return;}
   if(e.button!==0)return;
   const p=mouse;
   if(tool==='select'){
@@ -2232,7 +2263,7 @@ function snapToWall(f){
 }
 /* automatisk snäpp vid dragning: skåp/garderober mot vägg (bak mot väggen) och sida mot sida mot närmsta skåp (bakkanter i linje). Alt = av */
 const SNAP_T=['base','fridge','stove','ward'];
-function snapAble(f){return !!f.ik||SNAP_T.includes(f.type);}
+function snapAble(f){return true;} // alla möbler snäpper (håll Alt för att flytta fritt). SNAP_T behålls för äldre kod.
 function autoSnap(f){
   const tol=Math.min(300,Math.max(80,25/view.z)),hint={};
   // 1) vägg: baksidan mot närmsta väggliv
@@ -2247,7 +2278,17 @@ function autoSnap(f){
     const sg=((f.x-px)*n.x+(f.y-py)*n.y)>=0?1:-1,fr={x:n.x*sg,y:n.y*sg},dist=w.t/2+f.d/2+1;
     f.rot=Math.round(((Math.atan2(-fr.x,fr.y)*180/Math.PI)+360)%360)%360;
     f.x=Math.round(px+fr.x*dist);f.y=Math.round(py+fr.y*dist);
-    hint.wall={a:{x:px-d.x*f.w/2+fr.x*(w.t/2),y:py-d.y*f.w/2+fr.y*(w.t/2)},b:{x:px+d.x*f.w/2+fr.x*(w.t/2),y:py+d.y*f.w/2+fr.y*(w.t/2)}};
+    // hörn: skjut längs väggen så att sidan ligger an mot en tvärgående vägg
+    const sc=(f.x-w.a.x)*d.x+(f.y-w.a.y)*d.y,fn=(f.x-w.a.x)*n.x+(f.y-w.a.y)*n.y;let bs=null;
+    for(const v of curWalls()){if(v===w)continue;const e2=wdir(v);if(e2.L<1||Math.abs(e2.x*d.x+e2.y*d.y)>0.2)continue;
+      const na=(v.a.x-w.a.x)*n.x+(v.a.y-w.a.y)*n.y,nb=(v.b.x-w.a.x)*n.x+(v.b.y-w.a.y)*n.y;
+      if(fn<Math.min(na,nb)-f.d/2||fn>Math.max(na,nb)+f.d/2)continue;
+      const s2=((v.a.x+v.b.x)/2-w.a.x)*d.x+((v.a.y+v.b.y)/2-w.a.y)*d.y;
+      const cand=s2>sc?[sc+f.w/2,s2-v.t/2]:[sc-f.w/2,s2+v.t/2],off=Math.abs(cand[0]-cand[1]);
+      if(off<tol&&(!bs||off<bs.off))bs={off,sh:cand[1]-cand[0]};}
+    const sh=bs?bs.sh:0;if(sh){f.x=Math.round(f.x+d.x*sh);f.y=Math.round(f.y+d.y*sh);}
+    const qx=px+d.x*sh,qy=py+d.y*sh;
+    hint.wall={a:{x:qx-d.x*f.w/2+fr.x*(w.t/2),y:qy-d.y*f.w/2+fr.y*(w.t/2)},b:{x:qx+d.x*f.w/2+fr.x*(w.t/2),y:qy+d.y*f.w/2+fr.y*(w.t/2)}};
   }
   // 2) granne: sida mot sida, samma höjdläge, bakkanter i linje
   const fz0=f.z||0,fz1=fz0+f.h;let bn=null;
@@ -2410,9 +2451,66 @@ function centerCam(top){
 /* 3D-navigering med vänster musknapp: pil (markera/dra), hand (flytta vyn) eller rotera. Höger = rotera och mitten = flytta gäller alltid. */
 let nav3='pil';
 const navLeft=()=>typeof THREE==='undefined'?-1:nav3==='hand'?THREE.MOUSE.PAN:nav3==='rot'?THREE.MOUSE.ROTATE:-1;
-function setNav3(m){nav3=m;document.querySelectorAll('#nav3 button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  if(controls){controls.mouseButtons.LEFT=navLeft();controls.touches.ONE=m==='hand'?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE;}c3.style.cursor=m==='hand'?'grab':m==='rot'?'move':'';}
-document.querySelectorAll('#nav3 button').forEach(b=>b.onclick=()=>setNav3(b.dataset.m));
+/* Verktygsfältets Markera/Hand/Rotera/Linjal gäller både plan och 3D (Rotera finns bara i 3D; i planen beter den sig som Markera). */
+function setNav3(m){nav3=m;nav2=m==='rot'?'pil':m;document.querySelectorAll('#navT button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  if(controls){controls.mouseButtons.LEFT=navLeft();controls.touches.ONE=m==='hand'?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE;}c3.style.cursor=m==='hand'?'grab':m==='rot'?'move':m==='mat'?'crosshair':'';
+  c2.style.cursor=nav2==='hand'?'grab':nav2==='mat'?'crosshair':'';
+  if(m==='mat')$('#hint').textContent='Linjal: klicka två punkter. Planen fäster mot hörn och kanter (Skift = rak linje), 3D mäter mellan ytor med vågrätt avstånd och höjdskillnad. Nästa klick börjar en ny mätning, Esc rensar.';
+  if(typeof draw==='function')draw();}
+document.querySelectorAll('#navT button').forEach(b=>b.onclick=()=>setNav3(b.dataset.m));
+// pil/hand i planvyn: hand = vänsterdrag panorerar
+// registreras före trädgårds-/räckesverktygens capture-lyssnare, så att handen alltid panorerar
+c2.addEventListener('pointerdown',e=>{if(nav2!=='hand'||e.button!==0)return;e.stopImmediatePropagation();
+  c2.setPointerCapture(e.pointerId);mouse=toWorld(e);drag={t:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:0,btn:0};c2.style.cursor='grabbing';},true);
+c2.addEventListener('pointerup',()=>{if(nav2==='hand')c2.style.cursor='grab';},true);
+/* ---------- Linjal: mät avstånd ----------
+   Plan: klicka start och slut. Fäster mot väggarnas hörn och kanter som vid ritning, Skift = rak linje. 3D: klicka två punkter på ytor.
+   Ny mätning börjar med nästa klick. Esc rensar. */
+const MEAS_HINT='Linjal: klicka startpunkt och slutpunkt. Fäster mot hörn och kanter, Skift = rak linje. Nästa klick börjar en ny mätning, Esc rensar.';
+let MEAS=null,MEAS3=null,meas3Grp=null;
+const fmtMM=v=>Math.round(v).toLocaleString('sv-SE')+' mm';
+c2.addEventListener('pointerdown',e=>{if(nav2!=='mat'||e.button!==0)return;e.stopImmediatePropagation();
+  const p=snapPt(toWorld(e),MEAS&&!MEAS.b?MEAS.a:null,e.shiftKey);
+  if(!MEAS||MEAS.b)MEAS={a:p,m:p,b:null};else{MEAS.b=p;const L=Math.hypot(p.x-MEAS.a.x,p.y-MEAS.a.y);$('#hint').textContent='Avstånd '+fmtMM(L)+'  (Δx '+fmtMM(Math.abs(p.x-MEAS.a.x))+', Δy '+fmtMM(Math.abs(p.y-MEAS.a.y))+'). Klicka för en ny mätning, Esc rensar.';}
+  draw();},true);
+c2.addEventListener('pointermove',e=>{if(nav2!=='mat'||!MEAS||MEAS.b)return;MEAS.m=snapPt(toWorld(e),MEAS.a,e.shiftKey);draw();});
+function drawMeas(){
+  if(!MEAS||nav2!=='mat')return;const a=MEAS.a,b=MEAS.b||MEAS.m;if(!a||!b)return;
+  g.setTransform(dpr,0,0,dpr,0,0);const P=q=>({x:(q.x-view.x)*view.z,y:(q.y-view.y)*view.z}),A=P(a),B=P(b);
+  g.strokeStyle='#d6336c';g.fillStyle='#d6336c';g.lineWidth=2;g.setLineDash([7,4]);g.beginPath();g.moveTo(A.x,A.y);g.lineTo(B.x,B.y);g.stroke();g.setLineDash([]);
+  for(const q of [A,B]){g.beginPath();g.arc(q.x,q.y,4,0,7);g.fill();}
+  const L=Math.hypot(b.x-a.x,b.y-a.y);if(L<1)return;
+  const t1=fmtMM(L),t2='Δx '+fmtMM(Math.abs(b.x-a.x))+' · Δy '+fmtMM(Math.abs(b.y-a.y));
+  g.font='600 13px system-ui,sans-serif';const w1=g.measureText(t1).width;g.font='11px system-ui,sans-serif';const w2=g.measureText(t2).width;
+  const bw=Math.max(w1,w2)+12,mx=(A.x+B.x)/2,my=(A.y+B.y)/2-26;
+  g.fillStyle='rgba(255,255,255,.93)';g.strokeStyle='#d6336c';g.lineWidth=1;g.beginPath();g.rect(mx-bw/2,my-13,bw,32);g.fill();g.stroke();
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#d6336c';g.font='600 13px system-ui,sans-serif';g.fillText(t1,mx,my-3);
+  g.fillStyle='#444';g.font='11px system-ui,sans-serif';g.fillText(t2,mx,my+11);
+}
+{const _d=draw;draw=function(){_d();drawMeas();};}
+function meas3Clear(){if(meas3Grp){scene.remove(meas3Grp);meas3Grp.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});meas3Grp=null;}}
+function meas3Click(){
+  const hits=ray.intersectObjects(scene.children,true).filter(h=>h.object.isMesh&&h.object.visible&&!(h.object.userData&&h.object.userData.meas));
+  if(!hits.length)return;const p=hits[0].point.clone();
+  if(!MEAS3||MEAS3.b){meas3Clear();MEAS3={a:p,b:null};}else MEAS3.b=p;
+  meas3Clear();meas3Grp=new THREE.Group();meas3Grp.userData.meas=1;scene.add(meas3Grp);
+  const col=0xd6336c,dot=q=>{const m=new THREE.Mesh(new THREE.SphereGeometry(0.04,12,8),new THREE.MeshBasicMaterial({color:col,depthTest:false}));m.position.copy(q);m.renderOrder=999;m.userData.meas=1;meas3Grp.add(m);};
+  dot(MEAS3.a);if(!MEAS3.b){$('#hint').textContent='Linjal: klicka slutpunkten.';return;}
+  dot(MEAS3.b);
+  const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([MEAS3.a,MEAS3.b]),new THREE.LineBasicMaterial({color:col,depthTest:false}));ln.renderOrder=999;meas3Grp.add(ln);
+  const d=MEAS3.b.clone().sub(MEAS3.a),L=d.length()/M,dh=Math.abs(d.y)/M,dv=Math.hypot(d.x,d.z)/M;
+  const t1=fmtMM(L),t2='vågrätt '+fmtMM(dv)+' · höjd '+fmtMM(dh);
+  const cv=document.createElement('canvas'),k=2;cv.width=300*k;cv.height=64*k;const x=cv.getContext('2d');x.scale(k,k);
+  x.fillStyle='rgba(255,255,255,.93)';x.strokeStyle='#d6336c';x.lineWidth=2;x.fillRect(1,1,298,62);x.strokeRect(1,1,298,62);
+  x.textAlign='center';x.textBaseline='middle';x.fillStyle='#d6336c';x.font='600 22px system-ui,sans-serif';x.fillText(t1,150,22);x.fillStyle='#444';x.font='15px system-ui,sans-serif';x.fillText(t2,150,47);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,sizeAttenuation:false}));
+  sp.scale.set(0.32,0.068,1);sp.center.set(0.5,-0.3);sp.position.copy(MEAS3.a.clone().add(MEAS3.b).multiplyScalar(.5));sp.renderOrder=1000;sp.userData.meas=1;meas3Grp.add(sp);
+  $('#hint').textContent='Avstånd '+t1+' ('+t2+'). Klicka för en ny mätning, Esc rensar.';
+}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&(MEAS||MEAS3)){MEAS=null;MEAS3=null;if(typeof scene!=='undefined'&&scene)meas3Clear();draw();}});
+// minimera 3D-knapparna (pilverktygen ligger kvar); läget sparas i webbläsaren
+(()=>{const box=$('#paneBtns3'),b=$('#bMin3'),set=m=>{box.classList.toggle('min',m);b.textContent=m?'+':'–';b.title=m?'Visa knapparna':'Minimera knapparna';localStorage.setItem('byggtjanst-min3',m?'1':'0');};
+  set(localStorage.getItem('byggtjanst-min3')==='1');b.onclick=()=>set(!box.classList.contains('min'));})();
 $('#bCenter').onclick=()=>centerCam(false);$('#bTop').onclick=()=>centerCam(true);
 $('#wallsT').onchange=()=>{dirty.walls=true;};
 function updRoofBtn(){const b=$('#bRoofs');if(b)b.textContent=S.hideRoofs?'Visa tak':'Dölj tak';}
@@ -2778,6 +2876,7 @@ function pick3(e){
   if(e.button!==0)return;
   // Alt + vänsterdrag = rotera (vår lyssnare körs före OrbitControls, så den läser den tillfälliga knappen)
   if(e.altKey){e.preventDefault();controls.mouseButtons.LEFT=THREE.MOUSE.ROTATE;setTimeout(()=>{controls.mouseButtons.LEFT=navLeft();},0);return;}
+  if(nav3==='mat'){pointer3(e);meas3Click();return;}
   if(nav3!=='pil')return; // hand/rotera: OrbitControls sköter vänsterdraget
   pointer3(e);
   if(connectWall!=null){doConnect();return;}
@@ -2819,6 +2918,8 @@ function move3(e){
     changed();renderPropsValues();return;}
   const hp=floorHit();if(!hp)return;
   drag3.f.x=Math.round((hp.x/M+drag3.ox)/10)*10;drag3.f.y=Math.round((hp.z/M+drag3.oy)/10)*10;
+  if(drag3.rot0===undefined)drag3.rot0=drag3.f.rot||0;
+  if(snapAble(drag3.f)&&!e.altKey){drag3.f.rot=drag3.rot0;autoSnap(drag3.f);}
   changed({furnOnly:true});renderPropsValues();
 }
 let pend3=null;
@@ -3479,14 +3580,24 @@ function selItems(){return multi.length>1?multi.slice():(sel?[sel]:[]);}
 function updClipBtns(){const has=selItems().length>0;$('#bCopy').disabled=!has;$('#bCut').disabled=!has;$('#bPaste').disabled=!clip;}
 function copySel(){
   const L=selItems();if(!L.length)return false;
-  const J=o=>JSON.parse(JSON.stringify(o)),c={lv:curLv().id,n:0,walls:[],open:[],furn:[],roofs:[],rel:[],slabs:[]};
+  const J=o=>JSON.parse(JSON.stringify(o)),c={lv:curLv().id,n:0,walls:[],open:[],furn:[],roofs:[],rel:[],slabs:[],open1:[],rel1:[],stairs:[],el:[],pipes:[],rails:[],gard:[]};
+  const has=(k,id)=>L.some(q=>q.kind===k&&q.id===id);
   for(const m of L){
+    if(m.kind==='open'){const o=S.open.find(x=>x.id===m.id);if(o&&!has('wall',o.wall))c.open1.push(J(o));continue;}
+    if(m.kind==='rel'){const e=S.rel.find(x=>x.id===m.id);if(e&&!has('roof',e.roof))c.rel1.push(J(e));continue;}
+    if(m.kind==='stair'){const s=(S.stairs||[]).find(x=>x.id===m.id);if(s)c.stairs.push(J(s));continue;}
+    if(m.kind==='el'){const e=els().find(x=>x.id===m.id);if(e)c.el.push(J(e));continue;}
+    if(m.kind==='pipe'){const p=pipes().find(x=>x.id===m.id);if(p)c.pipes.push(J(p));continue;}
+    if(m.kind==='rail'){const r=rails().find(x=>x.id===m.id);if(r)c.rails.push(J(r));continue;}
+    if(['gy','gv','gl','gh'].includes(m.kind)){const o=gObj(m);if(o)c.gard.push({k:m.kind,o:J(o)});continue;}
     if(m.kind==='wall'){const w=wallById(m.id);if(w){c.walls.push(J(w));for(const o of S.open)if(o.wall===w.id)c.open.push(J(o));}}
     else if(m.kind==='furn'){const f=S.furn.find(x=>x.id===m.id);if(f)c.furn.push(J(f));}
     else if(m.kind==='roof'){const r=roofById(m.id);if(r){c.roofs.push(J(r));for(const e of S.rel)if(e.roof===r.id)c.rel.push(J(e));}}
     else if(m.kind==='slab'){const s=S.slabs.find(x=>x.id===m.id);if(s)c.slabs.push(J(s));}
   }
-  if(!(c.walls.length+c.furn.length+c.roofs.length+c.slabs.length))return false;
+  if(!(c.walls.length+c.furn.length+c.roofs.length+c.slabs.length+c.open1.length+c.rel1.length+c.stairs.length+c.el.length+c.pipes.length+c.rails.length+c.gard.length))return false;
+  const nn=Object.entries(c).filter(([k,v])=>Array.isArray(v)&&!['open','rel'].includes(k)).reduce((s,[,v])=>s+v.length,0);
+  $('#hint').textContent='Kopierat: '+nn+' st. Ctrl+V klistrar in (förskjutet 300 mm, dörrar/fönster och takfönster flyttas längs väggen/taket).';
   clip=c;updClipBtns();return true;
 }
 function pasteClip(){
@@ -3501,6 +3612,19 @@ function pasteClip(){
   for(const r0 of clip.roofs){const r=J(r0);r.id=uid();rmap[r0.id]=r.id;r.lv=lv;r.a.x+=off;r.a.y+=off;r.b.x+=off;r.b.y+=off;S.roofs.push(r);ns.push({kind:'roof',id:r.id});}
   for(const e0 of clip.rel){if(!rmap[e0.roof])continue;const e=J(e0);e.id=uid();e.roof=rmap[e0.roof];S.rel.push(e);}
   for(const s0 of clip.slabs){const s=J(s0);s.id=uid();s.lv=lv;s.pts=s.pts.map(p=>({x:p.x+off,y:p.y+off}));S.slabs.push(s);ns.push({kind:'slab',id:s.id});}
+  // dörrar/fönster och takfönster utan sin vägg/sitt tak: på samma vägg/tak, en bredd längre bort per inklistring
+  const k1=n||1,mv=pts=>pts.map(p=>Object.assign({},p,{x:(+p.x)+off,y:(+p.y)+off}));
+  for(const o0 of clip.open1||[]){if(!wallById(o0.wall))continue;const o=J(o0);o.id=uid();o.c=o.c+(o.w+100)*k1;S.open.push(o);ns.push({kind:'open',id:o.id});}
+  for(const e0 of clip.rel1||[]){if(!roofById(e0.roof))continue;const e=J(e0);e.id=uid();e.u=e.u+(e.w+300)*k1;S.rel.push(e);ns.push({kind:'rel',id:e.id});}
+  for(const s0 of clip.stairs||[]){const s=J(s0);s.id=uid();s.lv=lv;s.x+=off;s.y+=off;(S.stairs||(S.stairs=[])).push(s);ns.push({kind:'stair',id:s.id});}
+  for(const e0 of clip.el||[]){const e=J(e0);e.id=uid();
+    if(e.wall!=null){if(wmap[e0.wall])e.wall=wmap[e0.wall];else{if(!wallById(e.wall))continue;e.c=(e.c||0)+300*k1;}}
+    else{e.x+=off;e.y+=off;e.lv=lv;}
+    els().push(e);ns.push({kind:'el',id:e.id});}
+  for(const p0 of clip.pipes||[]){const p=J(p0);p.id=uid();p.lv=lv;p.pts=mv(p.pts);pipes().push(p);ns.push({kind:'pipe',id:p.id});}
+  for(const r0 of clip.rails||[]){const r=J(r0);r.id=uid();r.lv=lv;r.pts=mv(r.pts);rails().push(r);ns.push({kind:'rail',id:r.id});}
+  if((clip.gard||[]).length){const G=gd(),arr={gy:G.ytor,gv:G.vx,gl:G.ln,gh:G.hp};const go=off||300*k1;
+    for(const {k,o:o0} of clip.gard){const o=J(o0);o.id=uid();if(o.pts)o.pts=o.pts.map(p=>({x:p.x+go,y:p.y+go}));else{o.x+=go;o.y+=go;}arr[k].push(o);ns.push({kind:k,id:o.id});}}
   fixOpenings();fixRel();changed();
   if(ns.length===1)select(ns[0]);else{multi=ns;sel=null;renderProps();draw();update3dSel();}
 }
