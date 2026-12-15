@@ -323,6 +323,7 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
   </div>
   <div class="row"><label><input type="checkbox" id="ortho"> Alltid rätvinkligt (håll Shift för 90° tillfälligt)</label></div>
   <div id="newOpen" hidden></div>
+  <div id="trimBox" style="margin-top:8px"></div>
   <div class="row" id="imgRow"><label>Skissbildens synlighet (bakgrund)</label><input type="range" id="imgOp" min="0" max="100" value="60"></div>
  </div>
  <div class="pnl" data-p="mobler">
@@ -1015,7 +1016,14 @@ function roofPlanes(r){
 }
 const relSide=e=>{const r=roofById(e.roof);return r&&r.type==='sadel'?(e.side||0):0;};
 const rplane=e=>{const r=roofById(e.roof);return r?roofPlanes(r)[relSide(e)]:null;};
-function planeQuadOH(p){const G=roofGeom(p),o=roofOH(p)*Math.cos(G.al),P=(u,rr)=>({x:p.a.x+G.d.x*u+G.n.x*rr,y:p.a.y+G.d.y*u+G.n.y*rr});return[P(0,-o),P(G.L,-o),P(G.L,p.run),P(0,p.run)];}
+/* Utsprång vid gavel [vid A, vid B]. Utan eget värde (r.ohg) täcker taket gavelväggens utsida + 30 mm, så att väggen inte sticker ut utanför takkanten. */
+function gavelUt(p){if(p.ohg!=null)return[Math.max(0,p.ohg),Math.max(0,p.ohg)];const G=roofGeom(p),o=[0,0];if(p.pen)return o;
+  for(const w of S.walls){const d=wdir(w);if(Math.abs(d.x*G.d.x+d.y*G.d.y)>.05)continue;const R=[w.a,w.b].map(q=>(q.x-p.a.x)*G.n.x+(q.y-p.a.y)*G.n.y),u=(w.a.x-p.a.x)*G.d.x+(w.a.y-p.a.y)*G.d.y;
+    const W=p.type==='sadel'?roofFull(p):p.run;if(Math.min(...R)<-w.t-50||Math.max(...R)>W+w.t+50)continue; // längre väggar hör till ett annat hus/annan del
+    if(Math.abs(u)<=w.t)o[0]=Math.max(o[0],w.t/2-u+30);if(Math.abs(u-G.L)<=w.t)o[1]=Math.max(o[1],u-G.L+w.t/2+30);}
+  return o;}
+const roofFull=p=>{const R=p.id!=null?roofById(p.id):null;return R?R.run:p.run;};
+function planeQuadOH(p){const G=roofGeom(p),o=roofOH(p)*Math.cos(G.al),[g0,g1]=gavelUt(p),P=(u,rr)=>({x:p.a.x+G.d.x*u+G.n.x*rr,y:p.a.y+G.d.y*u+G.n.y*rr});return[P(-g0,-o),P(G.L+g1,-o),P(G.L+g1,p.run),P(-g0,p.run)];}
 function profAt(P,s){if(s<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(s<=P[i][0]){const a=P[i-1],b=P[i];return a[1]+(b[1]-a[1])*(s-a[0])/((b[0]-a[0])||1);}return P[P.length-1][1];}
 /* Väggens överkant längs väggen [s från A, höjd över planets golv]. Gavelväggar (i linje med ett takfalls gavelkant) går upp till taket. */
 function wallProfile(w){
@@ -1047,11 +1055,11 @@ function wallProfile(w){
   const cps=[];
   if(!fns.length&&w.kap!==false){
     const d=wdir(w);
-    for(const R of S.roofs){if(lvOf(R)!==lvOf(w))continue;const h0=roofH0(R);
+    for(const R of S.roofs){const h0=roofH0(R)+lvBase(lvOf(R))-lvBase(lvOf(w));
       for(const p of roofPlanes(R)){const G=roofGeom(p);
         const u0=(w.a.x-p.a.x)*G.d.x+(w.a.y-p.a.y)*G.d.y,u1=(w.b.x-p.a.x)*G.d.x+(w.b.y-p.a.y)*G.d.y;
         const r0=(w.a.x-p.a.x)*G.n.x+(w.a.y-p.a.y)*G.n.y,r1=(w.b.x-p.a.x)*G.n.x+(w.b.y-p.a.y)*G.n.y;
-        if(Math.max(u0,u1)<-1||Math.min(u0,u1)>G.L+1||Math.max(r0,r1)<-1||Math.min(r0,r1)>p.run+1)continue;
+        if(Math.max(u0,u1)<-w.t||Math.min(u0,u1)>G.L+w.t||Math.max(r0,r1)<-w.t||Math.min(r0,r1)>p.run+1)continue;
         cps.push({u0,u1,r0,r1,L:G.L,run:p.run,h0,tan:G.tan});
         const cross=(c0,c1,k)=>{if((c0-k)*(c1-k)<0)ss.add(L*(k-c0)/(c1-c0));};
         cross(r0,r1,0);cross(r0,r1,p.run);cross(u0,u1,0);cross(u0,u1,G.L);
@@ -1063,7 +1071,7 @@ function wallProfile(w){
   const top=s=>{
     if(fns.length){let hh=null;for(const f of fns){const r=f.ra+(f.rb-f.ra)*s/L;if(r>=-1&&r<=f.run+1){const h=f.h0+Math.max(0,Math.min(f.run,r))*f.tan;hh=hh==null?h:Math.max(hh,h);}}return hh!=null?hh:base(s);}
     let hr=null;for(const c of cps){const t=s/L,u=c.u0+(c.u1-c.u0)*t,r=c.r0+(c.r1-c.r0)*t;
-      if(u>=-1&&u<=c.L+1&&r>=-1&&r<=c.run+1){const h=c.h0+Math.max(0,Math.min(c.run,r))*c.tan;hr=hr==null?h:Math.max(hr,h);}}
+      if(u>=-w.t&&u<=c.L+w.t&&r>=-w.t&&r<=c.run+1){const h=c.h0+Math.min(c.run,r)*c.tan;if(h>50)hr=hr==null?h:Math.max(hr,h);}}
     return hr!=null?Math.min(base(s),hr):base(s);};
   const P=[...ss].sort((a,b)=>a-b).map(s=>[s,top(s)]),out=[P[0]];
   for(let i=1;i<P.length-1;i++){const a=out[out.length-1],b=P[i],c=P[i+1],cr=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(Math.abs(cr)>0.5*Math.abs(c[0]-a[0]))out.push(b);}
@@ -1459,7 +1467,7 @@ function addWallRef(a,b){
 }
 /* Inställningar för det som ritas härnäst, visas under verktygsknapparna för det valda byggverktyget. Sparas i webbläsaren
    (väggens tjocklek, placering och väggtyp sparas i projektet). Nytt verktyg: lägg standardvärden i NEWO_DEF och fält i NEWF. */
-const NEWO_DEF={door:{kind:'door',w:900,h:2100,sill:0},window:{kind:'window',w:1200,h:1200,sill:900,sx:0,sy:0},
+const NEWO_DEF={door:{kind:'door',dm:'sp2',col:'#f7f7f4',w:900,h:2100,sill:0},window:{kind:'window',w:1200,h:1200,sill:900,sx:0,sy:0},
   wall:{h:0},floor:{name:'Golv',mat:'egen',color:'#cdb592',t:20,rot:0,tile:100,art:'',rec:null},slab:{name:'Bjälklag',color:'#9a9a9a',t:0,rec:null},
   roof:{cov:'auto',color:'',type:'pulpet',run:3000,slope:30,h0:0,oh:400,rec:null,pen:false},skylight:{w:780,l:980},dormer:{w:2000,fh:1400,ww:1200,wh:1200,sill:600,tak:'plant'},
   stair:{kind:'auto',edge:'auto',mir:false,rise:175,hole:true,hr:'bada',hrH:900},rail:{typ:'spjalor',h:1000}};
@@ -1527,7 +1535,7 @@ function renderNewOpen(){const B=$('#newOpen');if(!B)return;B.hidden=!(tool==='d
   const h=document.createElement('div');h.className='note';h.innerHTML='<b>'+(door?'Ny dörr':'Nytt fönster')+'</b> · klicka på en vägg för att sätta in';B.append(h);
   if(door){const t=document.createElement('select');t.innerHTML='<option value="door">Dörr</option><option value="fdoor">Fönsterdörr</option>';t.value=T.fd?'fdoor':'door';
     t.onchange=()=>{T.fd=t.value==='fdoor';if(T.fd)T.glass=T.glass||'full';sv();renderNewOpen();};B.append(mkRow('Typ',t));
-    if(T.fd){const gs=document.createElement('select');gs.innerHTML='<option value="full">Helglasad</option><option value="half">Halvglasad (glas överdel)</option>';gs.value=T.glass||'full';gs.onchange=()=>{T.glass=gs.value;sv();};B.append(mkRow('Glasning',gs));}}
+    if(T.fd){const gs=document.createElement('select');gs.innerHTML='<option value="full">Helglasad</option><option value="half">Halvglasad (glas överdel)</option>';gs.value=T.glass||'full';gs.onchange=()=>{T.glass=gs.value;sv();};B.append(mkRow('Glasning',gs));}else dorrFields(B,T,()=>{sv();renderNewOpen();});}
   B.append(mkRow('Bredd (mm)',mkNum('nw',T.w,v=>{if(v>100){T.w=v;sv();}})));
   B.append(mkRow('Höjd (mm)',mkNum('nh',T.h,v=>{if(v>100){T.h=v;sv();}})));
   B.append(mkRow('Parapet (mm)',mkNum('ns',T.sill,v=>{T.sill=Math.max(0,v);sv();})));
@@ -1537,7 +1545,7 @@ function renderNewOpen(){const B=$('#newOpen');if(!B)return;B.hidden=!(tool==='d
   const pre=door?[['Innerdörr 9M',900,2100],['Innerdörr 8M',800,2100],['Ytterdörr 10M',1000,2100]]:[['12×12',1200,1200],['10×12',1000,1200],['6×6',600,600]];
   for(const [n,w,hh] of pre)b.append(mkBtn(n,()=>{T.w=w;T.h=hh;sv();renderNewOpen();}));
   b.append(mkBtn('Standard',()=>{NEWO[door?'door':'window']=JSON.parse(JSON.stringify(NEWO_DEF[door?'door':'window']));sv();renderNewOpen();}));B.append(b);}
-{const _st=setTool;setTool=function(t){_st.apply(this,arguments);renderNewOpen();};}
+{const _st=setTool;setTool=function(t){_st.apply(this,arguments);renderNewOpen();renderTrim();};}
 function updWallBar(){const b=$('#wallBar');if(!b)return;b.hidden=tool!=='wall';$('#wbT').value=S.wallT;b.querySelectorAll('[data-j]').forEach(x=>x.classList.toggle('on',x.dataset.j===wallJ()));
   if(tool==='wall'&&!$('#newOpen').contains(document.activeElement))renderNewOpen();}
 function delItem(s){
@@ -2391,6 +2399,7 @@ function renderProps(){
     t.onchange=()=>{if(t.value==='fdoor'){o.kind='door';o.fd=true;o.glass=o.glass||'full';}else{o.kind=t.value;o.fd=false;}changed();renderProps();};
     P.append(mkRow('Typ',t));
     if(o.kind==='door'&&o.fd){const gs=document.createElement('select');gs.innerHTML='<option value="full">Helglasad</option><option value="half">Halvglasad (glas överdel)</option>';gs.value=o.glass||'full';gs.onchange=()=>{o.glass=gs.value;changed();};P.append(mkRow('Glasning',gs));}
+    if(o.kind==='door'&&!o.fd)dorrFields(P,o,()=>{changed();renderProps();});
     if(o.kind==='window'||o.fd){
       P.append(mkRow('Spröjs lodräta (antal)',mkNum('osx',o.sx|0,v=>{o.sx=Math.max(0,Math.min(8,Math.round(v)));changed();})));
       P.append(mkRow('Spröjs vågräta (antal)',mkNum('osy',o.sy|0,v=>{o.sy=Math.max(0,Math.min(8,Math.round(v)));changed();})));
@@ -2416,6 +2425,7 @@ function renderProps(){
     P.append(mkRow('Färdig konstruktion (recept)',recSel(s.kind==='floor'?'floor':'slab',s.rec,i=>{s.rec=i;changed();renderProps();})));
     if(s.rec!=null)recInfo(P,s.rec,v=>{s.t=v;if(s.kind==='slab'){const l=S.levels.find(x=>x.id===lvOf(s));if(l&&S.levels.indexOf(l)>0)l.slab=s.t;}changed();renderProps();},s.t);
     if(s.kind==='floor'){
+      trimRoomFields(P,s);
       const ms=document.createElement('select');for(const m of FLOORMATS){const o=document.createElement('option');o.value=m.id;o.textContent=m.n;ms.append(o);}
       ms.value=s.mat||'egen';ms.onchange=()=>{s.mat=ms.value;const m=FLOORMATS.find(x=>x.id===ms.value);if(m&&m.c)s.color=m.c;changed();renderProps();};
       P.append(mkRow('Golvmaterial (ungefärlig färg/mönster)',ms));
@@ -2449,6 +2459,7 @@ function renderProps(){
     P.append(mkRow('Färdig konstruktion (recept)',recSel('roof',r.rec,i=>{r.rec=i;changed();renderProps();})));if(r.rec!=null)recInfo(P,r.rec);
     P.append(mkRow('Takfotens höjd (mm, 0 = auto)',mkNum('rh0',roofH0(r),v=>{r.h0=v>0?v:0;fixRel();changed();renderProps();})));
     P.append(mkRow('Takutsprång längs takfallet (mm)',mkNum('roh',roofOH(r),v=>{r.oh=Math.max(0,v);changed();renderProps();})));
+    P.append(mkRow('Utsprång vid gavel (mm)'+(r.ohg==null?', automatiskt':''),mkNum('rohg',Math.round(Math.max(...gavelUt(r))),v=>{r.ohg=Math.max(0,v);changed();renderProps();})));
     const penI=document.createElement('input');penI.type='checkbox';penI.checked=!!r.pen;penI.onchange=()=>{r.pen=penI.checked;changed();};
     P.append(mkRow('Genomtränger andra tak (kupa): klipper hål i taken under',penI));
     const n=document.createElement('div');n.className='note';n.textContent='Nockhöjd: '+Math.round(roofH1(r))+' mm över planets golv (räknas ut av bredd och lutning). Takfotens höjd är planets våningshöjd om du inte skriver ett eget mått. Den gäller vid väggen (heldragen linje); utsprånget fortsätter snett nedåt utanför. Gavelväggar under taket går automatiskt upp till taket. Dra i de fyra hörnpunkterna eller flytta hela taket genom att dra i det.';P.append(n);
@@ -2998,9 +3009,7 @@ function open3D(grp,o,x0,x1,top,wt){
   const piv=new THREE.Group();piv.position.set((hs>0?ix0:ix1)*M,iy0*M,sd*(wt/2-8)*M);grp.add(piv);
   const lx=hs*lw/2,lz=-sd*LT/2;
   if(o.fd)sash(lx-lw/2,lx+lw/2,0,lh-2,lz,piv,o.sx,o.sy,o.glass==='half');
-  else{B(lx,lh/2-1,lz,lw-4,lh-2,LT,leafM,piv);
-    // två svaga fyllningar (spår) för att dörren inte ska se platt ut
-    for(const [a,b] of [[lh*0.08,lh*0.46],[lh*0.54,lh*0.92]]){for(const s of [1,-1]){{const q=B(lx,(a+b)/2,lz+s*(LT/2+1.5),lw-160,b-a,1,MS('#ececE8',.5),piv);q.castShadow=q.receiveShadow=false;}}}}
+  else dorrBlad(o,lx,lz,lw,lh,LT,leafM,glass,m=>tag(m,piv));
   // trycke båda sidor, 1000 mm över golv (antagande), 70 mm från låskanten
   const hx=hs*(lw-75),hy=1000-iy0;
   for(const s of [1,-1]){B(hx,hy,lz+s*(LT/2+5),52,52,8,hdl,piv);B(hx-hs*55,hy,lz+s*(LT/2+28),130,18,18,hdl,piv);B(hx,hy,lz+s*(LT/2+16),16,16,24,hdl,piv);}
@@ -3019,6 +3028,213 @@ function ikProps3d(P,f){
   if(IK_APP[t]){const a=document.createElement('select');for(const [k,n] of IK_APP[t]){const o=document.createElement('option');o.value=k;o.textContent=n;a.append(o);}a.value=D.app;a.onchange=()=>{f.app=a.value;changed({furnOnly:true});};
     P.append(mkRow('Inbyggt (3D)',a));}
 }
+/* ===LISTER-START=== */
+/* ---------- takets höjd i en punkt (absolut höjd, mm), över alla plan. lo = tak lägre än så räknas inte ----------
+   Punkten räknas som täckt även under takutsprånget och en väggtjocklek utanför gaveln. Flera tak: det översta gäller. */
+function roofUnder(x,y,tol,lo){
+  let real=null,eave=null;
+  for(const R of S.roofs){const b0=lvBase(lvOf(R))+roofH0(R);
+    for(const p of roofPlanes(R)){const G=roofGeom(p),dx=x-p.a.x,dy=y-p.a.y,u=dx*G.d.x+dy*G.d.y,r=dx*G.n.x+dy*G.n.y;
+      if(u<-tol||u>G.L+tol||r>p.run+(R.type==='sadel'?1:tol)||r<-Math.max(tol,roofOH(p)*Math.cos(G.al)))continue;
+      const z=b0+Math.min(r,p.run)*G.tan;if(lo!=null&&z<lo)continue;
+      if(r>=-tol)real=real==null?z:Math.max(real,z);else eave=eave==null?z:Math.max(eave,z);}}
+  return real!=null?real:eave;
+}
+/* Väggens överkant i en punkt på eller bredvid mittlinjen (s från A, q tvärs väggen). Där taket är lägre stannar väggen 8 mm under takytan. */
+const TAKSPEL=8;
+function wallTopQ(w,prof,s,q){
+  const d=wdir(w),L=d.L,sc=Math.max(0,Math.min(L,s)),T=profAt(prof,sc);if(!S.roofs.length||(w.kap===false&&w.toRoof===false))return T;
+  const b=lvBase(lvOf(w)),P=(a,c)=>roofUnder(w.a.x+d.x*a-d.y*c,w.a.y+d.y*a+d.x*c,w.t,b+50),z=P(s,q);if(z==null)return T;
+  const c=P(sc,0);return c!=null&&T>=c-b-2?z-b-TAKSPEL:Math.min(T,z-b-TAKSPEL);
+}
+
+/* ---------- golvlister, taklister och foder ----------
+   S.trim = projektets val. Ett golv (rum) kan ha egna val: f.lGolv / f.lTak ('' = som projektet). Måtten är förslag som kan ändras. */
+const LISTN={'':'Ingen',modern:'Modern (slät, rak)',allmoge:'Allmoge (profilerad)'};
+const TRIMH={golv:{modern:70,allmoge:145},tak:{modern:45,allmoge:70},foder:{modern:56,allmoge:95}};
+const trim=()=>Object.assign({golv:'',tak:'',foder:'',golvH:0,takH:0,foderB:0,col:'#f7f6f1',utv:true,sned:false},S.trim||{});
+const trimH=(T,k,st)=>(st===T[k]&&+T[k==='foder'?'foderB':k+'H'])||(TRIMH[k][st]||0);
+/* tvärsnitt [djup ut från väggen, höjd]. Golvlist nedifrån och upp, taklist från taket och ned (negativ höjd), foder från öppningen och ut. */
+function trimProf(k,st,h){
+  if(k==='golv')return st==='modern'?[[0,0],[12,0],[12,h-3],[9,h],[0,h]]:
+    [[0,0],[21,0],[21,h*.58],[18,h*.61],[18,h*.66],[14,h*.7],[15,h*.76],[15,h*.82],[11,h*.87],[8,h*.93],[8,h*.97],[5,h],[0,h]];
+  if(k==='tak')return st==='modern'?[[0,0],[15,0],[15,-h+3],[12,-h],[0,-h]]:
+    [[0,0],[h,0],[h,-h*.1],[h*.88,-h*.14],[h*.82,-h*.24],[h*.66,-h*.4],[h*.48,-h*.52],[h*.34,-h*.62],[h*.26,-h*.74],[h*.26,-h*.8],[h*.16,-h*.84],[h*.16,-h],[0,-h]];
+  if(st==='modern')return[[0,0],[13,0],[15,2],[15,h-2],[13,h],[0,h]];
+  const o=[[0,0],[12,0],[16,h*.06],[16,h*.14]];for(let i=0;i<4;i++){const a=h*(.18+i*.16);o.push([16,a],[9,a+h*.04],[9,a+h*.1],[16,a+h*.14]);}
+  o.push([16,h*.86],[21,h*.9],[21,h*.97],[18,h],[0,h]);return o;
+}
+/* Väggsidornas fria sträckor per plan: {w,k,s0,s1,m0,m1,inne,f}. m = 1 där listen går runt ett utåtgående hörn. inne = sidan vetter mot ett rum. */
+function trimRuns(){
+  const out=[];
+  for(const l of S.levels){const ws=S.walls.filter(w=>lvOf(w)===l.id&&wdir(w).L>1);if(!ws.length)continue;
+    const fl=S.slabs.filter(s=>s.kind==='floor'&&s.pts.length>2&&lvOf(s)===l.id);
+    const R=ws.map(w=>{const d=wdir(w),sh=p=>sharedEnd(w,p);return{w,d,n:{x:-d.y,y:d.x},e0:sh(w.a)?w.t/2:0,e1:sh(w.b)?w.t/2:0};});
+    // rutnät: fyll utifrån, det som varken är vägg eller nås utifrån är inne
+    let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;for(const w of ws)for(const p of[w.a,w.b]){x0=Math.min(x0,p.x-w.t);y0=Math.min(y0,p.y-w.t);x1=Math.max(x1,p.x+w.t);y1=Math.max(y1,p.y+w.t);}
+    x0-=300;y0-=300;x1+=300;y1+=300;const cs=Math.max(30,Math.sqrt((x1-x0)*(y1-y0)/1.5e6)),nx=Math.ceil((x1-x0)/cs),ny=Math.ceil((y1-y0)/cs),B=new Uint8Array(nx*ny);
+    for(const{w,d,n}of R){const h=Math.max(w.t/2,cs*.75),c=[-h,d.L+h].flatMap(s=>[-h,h].map(q=>({x:w.a.x+d.x*s+n.x*q,y:w.a.y+d.y*s+n.y*q}))),I=(v,o,m)=>Math.max(0,Math.min(m-1,Math.floor((v-o)/cs)));
+      const ia=I(Math.min(...c.map(p=>p.x)),x0,nx),ib=I(Math.max(...c.map(p=>p.x)),x0,nx),ja=I(Math.min(...c.map(p=>p.y)),y0,ny),jb=I(Math.max(...c.map(p=>p.y)),y0,ny);
+      for(let j=ja;j<=jb;j++)for(let i=ia;i<=ib;i++){const rx=x0+(i+.5)*cs-w.a.x,ry=y0+(j+.5)*cs-w.a.y,s=rx*d.x+ry*d.y;if(s>=-h&&s<=d.L+h&&Math.abs(rx*n.x+ry*n.y)<=h)B[j*nx+i]=1;}}
+    const st=[0];B[0]=2;while(st.length){const c=st.pop(),i=c%nx;for(const nb of[i>0?c-1:-1,i<nx-1?c+1:-1,c-nx,c+nx])if(nb>=0&&nb<B.length&&!B[nb]){B[nb]=2;st.push(nb);}}
+    const cell=p=>{const i=Math.floor((p.x-x0)/cs),j=Math.floor((p.y-y0)/cs);return i<0||j<0||i>=nx||j>=ny?2:B[j*nx+i];};
+    for(const A of R)for(const k of[1,2]){const{w,d,n}=A,sg=k===1?1:-1,P=(s,o)=>({x:w.a.x+d.x*s+n.x*sg*(w.t/2+o),y:w.a.y+d.y*s+n.y*sg*(w.t/2+o)});
+      const rak=p=>R.some(v=>v!==A&&Math.abs(v.d.x*d.y-v.d.y*d.x)<.05&&(len(v.w.a,p)<1||len(v.w.b,p)<1)); // fortsätter rakt fram i en annan vägg
+      const a0=rak(w.a)?0:-A.e0,a1=d.L+(rak(w.b)?0:A.e1);let iv=[[a0,a1]];
+      for(const v of R){if(v===A||Math.abs(v.d.x*d.y-v.d.y*d.x)<.05)continue;
+        // sträckan där sidan (5 mm ut) ligger inne i vägg v
+        const p=P(0,5),rx=p.x-v.w.a.x,ry=p.y-v.w.a.y;let t0=-1e9,t1=1e9;
+        for(const[c,m,lo,hi]of[[rx*v.d.x+ry*v.d.y,d.x*v.d.x+d.y*v.d.y,-v.e0,v.d.L+v.e1],[rx*v.n.x+ry*v.n.y,d.x*v.n.x+d.y*v.n.y,-v.w.t/2,v.w.t/2]]){
+          if(Math.abs(m)<1e-6){if(c<=lo||c>=hi)t1=-1e9;continue;}const a=(lo-c)/m,b=(hi-c)/m;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}
+        if(t1-t0<1)continue;iv=iv.flatMap(([a,b])=>t1<=a||t0>=b?[[a,b]]:[[a,t0],[t1,b]].filter(q=>q[1]-q[0]>1));}
+      for(const[s0,s1]of iv){if(s1-s0<30)continue;let nIn=0;const N=7;for(let i=0;i<N;i++){const p=P(s0+(s1-s0)*(i+.5)/N,60);if(!cell(p)||fl.some(f=>inPoly(p,f.pts)))nIn++;}
+        const mp=P((s0+s1)/2,60);
+        out.push({w,k,sg,s0,s1,m0:A.e0>0&&Math.abs(s0+A.e0)<1?1:0,m1:A.e1>0&&Math.abs(s1-d.L-A.e1)<1?1:0,inne:nIn*2>N,f:fl.filter(f=>inPoly(mp,f.pts)).pop()||null});}}}
+  return out;
+}
+/* Delar som ska byggas på varje sträcka. Används både för 3D och mängder. */
+function trimParts(){
+  const T=trim(),golv=[],tak=[],foder=[];
+  if(!T.golv&&!T.tak&&!T.foder&&!S.slabs.some(f=>f.lGolv||f.lTak))return{T,golv,tak,foder};
+  const rs=trimRuns(),prof=new Map(),pr=w=>{if(!prof.has(w))prof.set(w,wallProfile(w));return prof.get(w);};
+  const pick=(f,k,glob)=>{const v=f&&f[k];return v==='ingen'?'':v||glob;};
+  for(const r of rs){const w=r.w,ops=S.open.filter(o=>o.wall===w.id&&o.c+o.w/2>r.s0&&o.c-o.w/2<r.s1),fb=T.foder?trimH(T,'foder',T.foder):0;
+    const gs=r.inne?pick(r.f,'lGolv',T.golv):'',ts=r.inne?pick(r.f,'lTak',T.tak):'',y0=r.f&&r.inne?r.f.t||0:0;
+    if(gs){const h=trimH(T,'golv',gs);let iv=[[r.s0,r.s1]];
+      for(const o of ops)if(o.sill<y0+h+(o.kind==='window'?fb:0)){const a=o.c-o.w/2-fb,b=o.c+o.w/2+fb;iv=iv.flatMap(([p,q])=>b<=p||a>=q?[[p,q]]:[[p,a],[b,q]].filter(z=>z[1]-z[0]>5));}
+      for(const[a,b]of iv)golv.push({r,st:gs,h,y0,s0:a,s1:b,m0:a===r.s0?r.m0:0,m1:b===r.s1?r.m1:0});}
+    const d=wdir(w),base=lvBase(lvOf(w)),cz=ceilZ(lvOf(w)),n={x:-d.y*r.sg,y:d.x*r.sg};
+    const top=(s,o)=>{const q=w.t/2+o,z=S.roofs.length?roofUnder(w.a.x+d.x*s+n.x*q,w.a.y+d.y*s+n.y*q,w.t,base+50):null;return z==null?cz:T.sned?z-base-TAKSPEL:Math.min(cz,z-base-TAKSPEL);};
+    if(ts){const h=trimH(T,'tak',ts),sm=(r.s0+r.s1)/2;
+      // halvhöga väggar når inte taket och får ingen taklist
+      const ok=s=>wallTopQ(w,pr(w),s,r.sg*w.t/2)>=top(s,0)-30;
+      const N=S.roofs.length?Math.max(2,Math.ceil((r.s1-r.s0)/100)):1;let run=null;const S1=i=>r.s0+(r.s1-r.s0)*i/N;
+      for(let i=0;i<=N;i++){const s=S1(i);if(ok(Math.max(r.s0+1,Math.min(r.s1-1,s)))){if(!run)run=[s];else run.push(s);}else{if(run&&run.length>1)tak.push({r,st:ts,h,ss:run,top});run=null;}}
+      if(run&&run.length>1)tak.push({r,st:ts,h,ss:run,top});
+      for(const q of tak)if(q.r===r){q.m0=q.ss[0]===r.s0?r.m0:0;q.m1=Math.abs(q.ss[q.ss.length-1]-r.s1)<.01?r.m1:0;}}
+    if(T.foder&&(r.inne||T.utv))for(const o of ops){if(o.c<r.s0||o.c>r.s1)continue;
+      const a=o.c-o.w/2,b=o.c+o.w/2,yt=Math.min(o.sill+o.h,wallTopQ(w,pr(w),a,0)-1,wallTopQ(w,pr(w),b,0)-1);
+      const a2=a-fb-4,b2=b+fb+4,tk=Math.min(...[a2,b2].flatMap(s=>[wallTopQ(w,pr(w),s,r.sg*w.t/2),wallTopQ(w,pr(w),s,r.sg*(w.t/2+35)),...(r.inne?[top(s,0)]:[])]));
+      foder.push({r,o,st:T.foder,b:fb,a,e:b,yb:o.kind==='window'?o.sill:y0,yt,kl:Math.max(0,Math.min(1,(a-r.s0)/fb)),kr:Math.max(0,Math.min(1,(r.s1-b)/fb)),yk:Math.min(yt,tk-2),kt:Math.max(0,Math.min(1,(tk-yt-5)/fb)),win:o.kind==='window'});}}
+  return{T,golv,tak,foder};
+}
+/* 3D: en mesh per vägg. Punkter i väggens lokala koordinater (x = s + e0, y upp, z tvärs). */
+function buildTrim(grps,trans){
+  const D=trimParts(),per=new Map(),M0=.001;if(!D.golv.length&&!D.tak.length&&!D.foder.length)return;
+  const A=w=>{let a=per.get(w.id);if(!a)per.set(w.id,a=[]);return a;},tri=(a,p,q,r)=>a.push(...p,...q,...r);
+  // svep: ringar av punkter längs listen, med lock i ändarna
+  const sweep=(a,rings)=>{for(let i=0;i<rings.length-1;i++){const p=rings[i],q=rings[i+1];for(let k=0;k<p.length-1;k++){tri(a,p[k],q[k],q[k+1]);tri(a,p[k],q[k+1],p[k+1]);}}
+    for(const r of[rings[0],rings[rings.length-1]])for(let k=1;k<r.length-1;k++)tri(a,r[0],r[k],r[k+1]);};
+  const box=(a,x0,x1,y0,y1,z0,z1)=>sweep(a,[[[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[x0,y0,z0]],[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],[x1,y0,z0]]]);
+  const E=w=>sharedEnd(w,w.a)?w.t/2:0;
+  for(const g of D.golv){const w=g.r.w,e=E(w),z=o=>g.r.sg*(w.t/2+o),P=trimProf('golv',g.st,g.h);
+    sweep(A(w),[[g.s0,-g.m0],[g.s1,g.m1]].map(([s,m])=>P.map(([o,y])=>[e+s+m*o,g.y0+y,z(o)])));}
+  for(const t of D.tak){const w=t.r.w,e=E(w),z=o=>t.r.sg*(w.t/2+o),P=trimProf('tak',t.st,t.h),n=t.ss.length-1;
+    sweep(A(w),t.ss.map((s,i)=>P.map(([o,y])=>{const x=s+(i===0?-t.m0*o:i===n?t.m1*o:0);return[e+x,t.top(x,o)+y-1,z(o)];})));}
+  for(const f of D.foder){const w=f.r.w,e=E(w),sg=f.r.sg,z=o=>sg*(w.t/2+o),P=trimProf('foder',f.st,f.b),a=A(w),all=f.st==='allmoge',xa=e+f.a,xb=e+f.e;
+    const inBot=f.win?(f.r.inne?f.yb-20:f.yb):f.yb; // fönsterbänken (20 mm) ligger mellan foder och underfoder på insidan
+    const L=f.kl*f.b>8,Rr=f.kr*f.b>8,Tt=f.kt*f.b>8;
+    const mit=!all; // modern: gerade hörn, allmoge: hörnklotsar
+    const yb=o=>f.win&&!f.r.inne&&mit?f.yb-o:f.yb,yt=o=>Tt?f.yt+(mit?o*f.kt:0):f.yk;
+    if(L)sweep(a,[yb,yt].map(F=>P.map(([o,v])=>[xa-v*f.kl,F(v),z(o)])));
+    if(Rr)sweep(a,[yb,yt].map(F=>P.map(([o,v])=>[xb+v*f.kr,F(v),z(o)])));
+    if(Tt)sweep(a,[[xa,-f.kl*(L?1:0)],[xb,f.kr*(Rr?1:0)]].map(([x,m])=>P.map(([o,v])=>[x+(mit?m*v:0),f.yt+v*f.kt,z(o)])));
+    if(f.win)sweep(a,[[xa,-f.kl*(L?1:0)],[xb,f.kr*(Rr?1:0)]].map(([x,m])=>P.map(([o,v])=>[x+(mit&&!f.r.inne?m*v:0),inBot-v,z(o)])));
+    if(all){const kloss=(x0,x1,y0,y1)=>{box(a,x0,x1,y0,y1,z(0),z(25));const cx=(x0+x1)/2,cy=(y0+y1)/2,R=Math.min(x1-x0,y1-y0)*.36,N=20;
+        const ring=(r,o)=>Array.from({length:N+1},(_,i)=>[cx+Math.cos(i/N*2*Math.PI)*r,cy+Math.sin(i/N*2*Math.PI)*r,z(o)]);sweep(a,[ring(R,25),ring(R*.86,31),ring(R*.6,27),ring(R*.4,27),ring(R*.2,32),ring(.5,33)]);};
+      if(Tt&&L)kloss(xa-f.b*f.kl-3,xa,f.yt,f.yt+f.b*f.kt+3);if(Tt&&Rr)kloss(xb,xb+f.b*f.kr+3,f.yt,f.yt+f.b*f.kt+3);
+      if(f.win&&!f.r.inne){if(L)kloss(xa-f.b*f.kl-3,xa,f.yb-f.b-3,f.yb);if(Rr)kloss(xb,xb+f.b*f.kr+3,f.yb-f.b-3,f.yb);}
+      if(!f.win){const h=(D.T.golv&&f.r.inne?trimH(D.T,'golv',D.T.golv):145)+25;if(L)box(a,xa-f.b*f.kl,xa,f.yb,f.yb+h,z(0),z(25));if(Rr)box(a,xb,xb+f.b*f.kr,f.yb,f.yb+h,z(0),z(25));}}}
+  const mat=new THREE.MeshStandardMaterial({color:D.T.col,roughness:.5,side:THREE.DoubleSide,transparent:trans,opacity:trans?.3:1,depthWrite:!trans});
+  for(const[id,a]of per){const g=grps.get(id);if(!g||!a.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(a.map(v=>v*M0),3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(a.length/3*2),2));geo.computeVertexNormals();
+    const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;m.userData.trim=1;g.add(m);}
+}
+/* längder i meter per stil: [del, stil, mått, meter] */
+function trimQty(){const D=trimParts(),m=new Map(),add=(k,st,h,l)=>{const q=k+'|'+st+'|'+h;m.set(q,(m.get(q)||0)+l);};
+  for(const g of D.golv)add('Golvlist',g.st,g.h,g.s1-g.s0);for(const t of D.tak){let l=0;for(let i=1;i<t.ss.length;i++)l+=Math.hypot(t.ss[i]-t.ss[i-1],t.top(t.ss[i],0)-t.top(t.ss[i-1],0));add('Taklist',t.st,t.h,l);}
+  for(const f of D.foder)add(f.r.inne?'Foder inne':'Foder ute',f.st,f.b,2*(f.yt-f.yb)+(f.e-f.a)*(f.win?2:1)+(f.st==='modern'?f.b*(f.win?4:2):0));
+  return[...m].map(([k,v])=>{const[a,b,c]=k.split('|');return[a,LISTN[b],+c,v/1000];});}
+function trimInk(box,sec,note,spill){const q=trimQty();sec('Lister och foder');if(!q.length){note('Inga lister eller foder valda. Välj stil under Verktyg, avsnittet Lister och foder.');return;}
+  inkTable(box,'Lister och foder',['Del','Stil','Höjd/bredd (mm)','Netto (m)','Att köpa (inkl. spill '+spill+' %)'],q.map(r=>[r[0],r[1],r[2],f1(r[3]),f1(r[3]*(1+spill/100))]));
+  note('Gäller alla rum och öppningar i modellen, även befintliga. Golvlist räknas utan dörröppningar. Hörnklotsar och socklar till allmogefoder räknas inte som antal. Listernas mått är förslag, välj profil hos leverantören.');}
+/* rutan under Verktyg */
+function renderTrim(){const B=$('#trimBox');if(!B)return;const T=trim(),op=B.dataset.open==='1';B.innerHTML='';
+  const set=o=>{S.trim=Object.assign(trim(),o);changed();renderTrim();};
+  const hb=mkBtn((op?'▾ ':'▸ ')+'Lister och foder',()=>{B.dataset.open=op?'':'1';renderTrim();});hb.style.width='100%';hb.style.textAlign='left';B.append(hb);if(!op)return;
+  const q=document.createElement('div');q.className='btns';const alla=s=>()=>set({golv:s,tak:s,foder:s,golvH:0,takH:0,foderB:0});q.append(mkBtn('Allt modernt',alla('modern')),mkBtn('Allt allmoge',alla('allmoge')),mkBtn('Ta bort alla',alla('')));B.append(q);
+  for(const[k,n,hk,hn]of[['golv','Golvlister','golvH','Golvlistens höjd (mm)'],['tak','Taklister','takH','Taklistens höjd (mm)'],['foder','Foder, dörrar och fönster','foderB','Fodrets bredd (mm)']]){
+    const s=document.createElement('select');for(const v in LISTN){const o=document.createElement('option');o.value=v;o.textContent=LISTN[v];s.append(o);}s.value=T[k];s.onchange=()=>{s.blur();set({[k]:s.value,[hk]:0});};B.append(mkRow(n,s));
+    if(T[k])B.append(mkRow(hn,mkNum('tr'+k,trimH(T,k,T[k]),v=>set({[hk]:Math.max(20,Math.min(k==='foder'?200:300,Math.round(v)))}))));}
+  const chk=(n,k)=>{const d=document.createElement('div');d.className='row';const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=!!T[k];i.onchange=()=>set({[k]:i.checked});l.append(i,' '+n);d.append(l);B.append(d);};
+  if(T.foder)chk('Foder även på utsidan','utv');if(T.tak)chk('Öppet till nock (taklisten följer snedtaket)','sned');
+  const c=document.createElement('input');c.type='color';c.value=T.col;c.onchange=()=>set({col:c.value});B.append(mkRow('Färg på lister och foder',c));
+  const n=document.createElement('div');n.className='note';n.textContent='Listerna läggs automatiskt i alla rum och följer med när du ändrar väggar, dörrar och fönster. Ett rum behöver vara slutet av väggar eller ha ett ritat golv. Markera ett golv för att välja annat i just det rummet. Måtten är förslag.';B.append(n);}
+function trimRoomFields(P,f){for(const[k,n]of[['lGolv','Golvlist i rummet'],['lTak','Taklist i rummet']]){const s=document.createElement('select');for(const[v,t]of[['','Som projektet'],['ingen','Ingen'],['modern',LISTN.modern],['allmoge',LISTN.allmoge]]){const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o);}s.value=f[k]||'';s.onchange=()=>{f[k]=s.value;changed();};P.append(mkRow(n,s));}}
+
+/* ---------- dörrmodeller ----------
+   p = speglar [x0,x1,y0,y1,form,glas] i andelar av bladets yta innanför ramen. form: r = rak, v = valvbåge, o = oval/rund, d = romb. rib = spårens mönster. */
+const DORRM={
+ slat:{n:'Plan, slät',p:[]},
+ sp1:{n:'1 spegel, hög',p:[[0,1,0,1,'r']]},
+ sp2:{n:'2 speglar',p:[[0,1,0,.4,'r'],[0,1,.48,1,'r']]},
+ sp3:{n:'3 speglar, liggande',p:[[0,1,0,.28,'r'],[0,1,.36,.64,'r'],[0,1,.72,1,'r']]},
+ sp4:{n:'4 speglar',p:[[0,.45,0,.4,'r'],[.55,1,0,.4,'r'],[0,.45,.48,1,'r'],[.55,1,.48,1,'r']]},
+ sp6:{n:'6 speglar',p:[[0,.45,0,.34,'r'],[.55,1,0,.34,'r'],[0,.45,.41,.75,'r'],[.55,1,.41,.75,'r'],[0,.45,.82,1,'r'],[.55,1,.82,1,'r']]},
+ valv:{n:'2 speglar, övre med valvbåge',p:[[0,1,0,.4,'r'],[0,1,.48,1,'v']]},
+ valv4:{n:'4 speglar, övre med valvbåge',p:[[0,.45,0,.4,'r'],[.55,1,0,.4,'r'],[0,.45,.48,1,'v'],[.55,1,.48,1,'v']]},
+ oval:{n:'Oval spegel upptill, rak nedtill',p:[[0,1,0,.32,'r'],[.08,.92,.42,1,'o']]},
+ romb:{n:'Rombspegel i mitten',p:[[0,1,0,.24,'r'],[.06,.94,.3,.7,'d'],[0,1,.76,1,'r']]},
+ glas:{n:'Glas upptill, spegel nedtill',p:[[0,1,0,.36,'r'],[0,1,.44,1,'r',1]]},
+ yslat:{n:'Plan, slät',y:1,p:[]},
+ yligg:{n:'Liggande spår',y:1,p:[],rib:'l'},
+ ysta:{n:'Stående brädor',y:1,p:[],rib:'s'},
+ yfisk:{n:'Fiskbensmönster',y:1,p:[],rib:'f'},
+ ysp3:{n:'3 speglar',y:1,p:[[0,1,0,.28,'r'],[0,1,.36,.64,'r'],[0,1,.72,1,'r']]},
+ yvalv:{n:'Speglar med valvbåge (allmoge)',y:1,p:[[0,.45,0,.4,'r'],[.55,1,0,.4,'r'],[0,.45,.48,1,'v'],[.55,1,.48,1,'v']]},
+ yromb:{n:'Romb i mitten (allmoge)',y:1,p:[[0,1,0,.24,'r'],[.06,.94,.3,.7,'d'],[0,1,.76,1,'r']]},
+ yglas:{n:'Glas upptill, 2 speglar nedtill',y:1,p:[[0,.45,0,.42,'r'],[.55,1,0,.42,'r'],[0,1,.52,1,'r',1]]},
+ yrund:{n:'Runt fönster, liggande spår',y:1,p:[[.22,.78,.7,.98,'o',1]],rib:'l'},
+ ysmal:{n:'Smalt stående fönster',y:1,p:[[.38,.62,.2,1,'r',1]]}};
+const dorrM=o=>DORRM[o.dm]||DORRM.sp2;
+function dorrFields(B,o,upd){
+  const s=document.createElement('select');for(const[g,y]of[['Innerdörrar',0],['Ytterdörrar',1]]){const G=document.createElement('optgroup');G.label=g;for(const k in DORRM)if((DORRM[k].y|0)===y){const p=document.createElement('option');p.value=k;p.textContent=DORRM[k].n;G.append(p);}s.append(G);}
+  s.value=DORRM[o.dm]?o.dm:'sp2';s.onchange=()=>{s.blur();o.dm=s.value;upd();};B.append(mkRow('Dörrmodell',s));
+  const c=document.createElement('input');c.type='color';c.value=/^#[0-9a-f]{6}$/i.test(o.col||'')?o.col:'#f7f7f4';c.onchange=()=>{o.col=c.value;upd();};B.append(mkRow('Dörrens färg',c));}
+/* dörrbladet: lx,lz = mitt, lw × lh, tjocklek LT. add(mesh) lägger i gångjärnsgruppen */
+function dorrBlad(o,lx,lz,lw,lh,LT,leafM,glass,add){
+  const D=dorrM(o),M1=.001,w=lw-4,h=lh-2,mx=Math.min(110,w*.16),my=Math.min(120,h*.07),aw=w-2*mx,ah=h-2*my-60; // bredare understycke
+  const ut=(P,i)=>{ // formens kontur, indragen i mm. P = [x0,x1,y0,y1,form]
+    const x0=P[0]*aw-aw/2+i,x1=P[1]*aw-aw/2-i,y0=my+60+P[2]*ah+i,y1=my+60+P[3]*ah-i,cx=(x0+x1)/2,cy=(y0+y1)/2,o=[],f=P[4];
+    if(x1-x0<20||y1-y0<20)return null;
+    if(f==='o'){const rx=P[5]?Math.min(x1-x0,y1-y0)/2:(x1-x0)/2,ry=P[5]?rx:(y1-y0)/2;for(let a=0;a<40;a++)o.push([cx+Math.cos(a/40*2*Math.PI)*rx,cy+Math.sin(a/40*2*Math.PI)*ry]);}
+    else if(f==='d')o.push([cx,y0],[x1,cy],[cx,y1],[x0,cy]);
+    else if(f==='v'){const b=Math.min((x1-x0)/2,(y1-y0)*.4);o.push([x0,y0],[x1,y0]);for(let a=0;a<=20;a++)o.push([cx+Math.cos(a/20*Math.PI)*(x1-x0)/2,y1-b+Math.sin(a/20*Math.PI)*b]);}
+    else o.push([x0,y0],[x1,y0],[x1,y1],[x0,y1]);
+    return o;};
+  const V=P=>P.map(p=>new THREE.Vector2(p[0]*M1,p[1]*M1)),put=(g,m,z)=>{const q=new THREE.Mesh(g,m);q.position.set(lx*M1,0,z*M1);q.castShadow=q.receiveShadow=true;add(q);return q;};
+  const blad=new THREE.Shape(V([[-w/2,0],[w/2,0],[w/2,h],[-w/2,h]]));
+  for(const P of D.p)if(P[5]){const c=ut(P,20);if(c)blad.holes.push(new THREE.Path(V(c)));}
+  put(new THREE.ExtrudeGeometry(blad,{depth:LT*M1,bevelEnabled:false}),leafM,lz-LT/2);
+  const spar=leafM.clone();spar.color.multiplyScalar(.5);
+  for(const P of D.p){const a=ut(P,0),b=ut(P,24),c=ut(P,46);if(!a||!b)continue;
+    if(P[5]){const g=put(new THREE.ShapeGeometry(new THREE.Shape(V(ut(P,18)))),glass,lz);g.castShadow=false;}
+    const fr=new THREE.Shape(V(a));fr.holes.push(new THREE.Path(V(b)));
+    const fg=new THREE.ExtrudeGeometry(fr,{depth:5*M1,bevelEnabled:true,bevelThickness:4*M1,bevelSize:4*M1,bevelSegments:1});
+    const fi=!P[5]&&c?new THREE.ExtrudeGeometry(new THREE.Shape(V(c)),{depth:1*M1,bevelEnabled:true,bevelThickness:4*M1,bevelSize:14*M1,bevelSegments:1}):null;
+    const gr=!P[5]?new THREE.ShapeGeometry(new THREE.Shape(V(b))):null;
+    for(const s of[1,-1]){put(fg,leafM,s>0?lz+LT/2:lz-LT/2-5);if(fi)put(fi,leafM,s>0?lz+LT/2:lz-LT/2-1);}
+    if(gr){const gm=leafM.clone();gm.color.multiplyScalar(.86);gm.side=THREE.DoubleSide;for(const s of[1,-1])put(gr,gm,lz+s*(LT/2+.6)).castShadow=false;}}
+  if(D.rib){const hal=D.p.filter(P=>P[5]).map(P=>ut(P,-8)).filter(Boolean),line=(x0,y0,x1,y1)=>{ // spår som smala mörka linjer, bryts runt glas
+      const L=Math.hypot(x1-x0,y1-y0),N=Math.max(1,Math.ceil(L/15));let a=null;const seg=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l<4)return;for(const s of[1,-1]){const m=put(new THREE.BoxGeometry(l*M1,5*M1,1*M1),spar,lz+s*(LT/2+.3));m.position.x=(lx+(p[0]+q[0])/2)*M1;m.position.y=(p[1]+q[1])/2*M1;m.rotation.z=Math.atan2(q[1]-p[1],q[0]-p[0]);m.castShadow=false;}};
+      if(!hal.length)return seg([x0,y0],[x1,y1]);
+      for(let i=0;i<=N;i++){const p=[x0+(x1-x0)*i/N,y0+(y1-y0)*i/N],inn=hal.some(c=>inPoly({x:p[0],y:p[1]},c.map(q=>({x:q[0],y:q[1]}))));if(!inn&&!a)a=p;if(a&&(inn||i===N)){seg(a,p);a=null;}}};
+    if(D.rib==='l')for(let y=h/Math.round(h/200),d=y;y<h-20;y+=d)line(-w/2+2,y,w/2-2,y);
+    if(D.rib==='s'){const n=Math.max(2,Math.round(w/110));for(let i=1;i<n;i++)line(-w/2+w*i/n,2,-w/2+w*i/n,h-2);}
+    if(D.rib==='f'){line(0,2,0,h-2);for(let y=-w/2;y<h;y+=130)for(const s of[1,-1]){const a=Math.max(0,2-y),b=Math.min(w/2-2,h-2-y);if(b>a+5)line(s*a,y+a,s*b,y+b);}}}
+}
+{const _rp=renderProps;renderProps=function(){_rp.apply(this,arguments);const b=$('#trimBox');if(b&&!b.contains(document.activeElement))renderTrim();};}
+/* ===LISTER-SLUT=== */
 function buildWalls(){
   disposeGroup(wallGroup);
   const trans=$('#wallsT').checked;
@@ -3031,6 +3247,7 @@ function buildWalls(){
     const c=f.c||'#e9e4d8',pat=f.k==='tapet'&&f.pat&&f.pat!=='none'?f.pat:null,map=f.k==='tapet'&&f.img?imgTex(f.img,f.iw||500,f.rot):(pat?patTex(pat,c,0,f.rot):null);
     return new THREE.MeshStandardMaterial({color:map?0xffffff:c,map,roughness:.9,transparent:trans,opacity:trans?.3:1,depthWrite:!trans});
   };
+  const trimG=new Map();
   for(const w of S.walls){
     const d=wdir(w),e0=sharedEnd(w,w.a)?w.t/2:0,e1=sharedEnd(w,w.b)?w.t/2:0,L2=d.L+e0+e1,H=w.h;
     const grp=new THREE.Group();grp.userData.wall=w.id;
@@ -3059,6 +3276,8 @@ function buildWalls(){
       pts.push([x0,T(x0)]);
       const geo=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0]*M,p[1]*M))),{depth:w.t*M,bevelEnabled:false});
       geo.translate(0,0,-w.t*M/2);
+      if(flatTop===undefined&&S.roofs.length){const A=geo.attributes.position; // överkanten följer takets lutning även tvärs väggen
+        for(let i=0;i<A.count;i++){const x=A.getX(i)/M,y=A.getY(i)/M;if(y>yb+.5&&Math.abs(y-T(x))<.5)A.setY(i,Math.max(yb,wallTopQ(w,prof,x-e0,A.getZ(i)/M))*M);}geo.computeVertexNormals();}
       const g0=geo.groups[0],g1=geo.groups[1];let mm=mat;
       if(g0&&g1&&(m1!==mat||m2!==mat)){const half=g0.count/2;geo.clearGroups();geo.addGroup(0,half,0);geo.addGroup(half,half,1);geo.addGroup(g1.start,g1.count,2);mm=[m2,m1,mat];}
       const m=new THREE.Mesh(geo,mm);m.castShadow=true;m.receiveShadow=true;grp.add(m);
@@ -3068,13 +3287,14 @@ function buildWalls(){
       for(let i=1;i<=(o.sx|0);i++){const m=new THREE.Mesh(new THREE.BoxGeometry(sw*M,gh*M,36*M),bm);m.position.set((cx-gw/2+gw*i/((o.sx|0)+1))*M,cy*M,0);m.userData.open=o.id;grp.add(m);}
       for(let i=1;i<=(o.sy|0);i++){const m=new THREE.Mesh(new THREE.BoxGeometry(gw*M,sw*M,36*M),bm);m.position.set(cx*M,(cy-gh/2+gh*i/((o.sy|0)+1))*M,0);m.userData.open=o.id;grp.add(m);}};
     for(const o of ops){
-      const x0=e0+o.c-o.w/2,x1=x0+o.w,top=Math.min(o.sill+o.h,topAt(x0)-1,topAt(x1)-1);
+      const x0=e0+o.c-o.w/2,x1=x0+o.w,top=Math.min(o.sill+o.h,...[x0,x1].flatMap(x=>[-1,0,1].map(q=>wallTopQ(w,prof,x-e0,q*w.t/2)-1)));
       poly(cur,x0,0);if(o.sill>1)poly(x0,x1,0,o.sill);poly(x0,x1,top);cur=x1;
       open3D(grp,o,x0,x1,top,w.t);
 
     }
-    poly(cur,L2,0);wallGroup.add(grp);
+    poly(cur,L2,0);wallGroup.add(grp);trimG.set(w.id,grp);
   }
+  buildTrim(trimG,trans);
   // golv
   const b=bbox(),m=300;
   const fl=new THREE.Mesh(new THREE.BoxGeometry((b.x1-b.x0+m*2)*M,0.03,(b.y1-b.y0+m*2)*M),new THREE.MeshStandardMaterial({color:0xcdb592,roughness:.8}));
@@ -3150,12 +3370,12 @@ function buildRoofs(){
   const glass=new THREE.MeshStandardMaterial({color:0x9ecbea,transparent:true,opacity:.35,roughness:.1,side:THREE.DoubleSide});
   for(const R of S.roofs)if(!R.hide&&!S.hideRoofs)roofPlanes(R).forEach((r,pi)=>{
     const rm=roofCovMat(R,trans,.25),pk=roofCov(R),flatM=mk(roofCol(R),.3);
-    const G=roofGeom(r),sA=Math.sin(G.al),cA=Math.max(Math.cos(G.al),0.05),h0=roofH0(r),oh=roofOH(r);
+    const G=roofGeom(r),sA=Math.sin(G.al),cA=Math.max(Math.cos(G.al),0.05),h0=roofH0(r),oh=roofOH(r),[g0,g1]=gavelUt(r);
     const grp=new THREE.Group();grp.userData.roof=R.id;grp.position.set(r.a.x*M,lvBase(lvOf(r))*M,r.a.y*M);
     grp.setRotationFromMatrix(new THREE.Matrix4().makeBasis(new V3(G.d.x,0,G.d.y),new V3(0,1,0),new V3(G.n.x,0,G.n.y)));
     // lokala koordinater: x = längs takfot, y = höjd, z = vågrätt uppåt i taket
     const mapGeo=geo=>{const p=geo.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i),s=p.getY(i);p.setXYZ(i,u*M,(h0+s*sA)*M,s*cA*M);}p.needsUpdate=true;geo.computeVertexNormals();return geo;};
-    const shape=new THREE.Shape([new V2(0,-oh),new V2(G.L,-oh),new V2(G.L,G.sTot),new V2(0,G.sTot)]);
+    const shape=new THREE.Shape([new V2(-g0,-oh),new V2(G.L+g1,-oh),new V2(G.L+g1,G.sTot),new V2(-g0,G.sTot)]);
     const bx=(x0,x1,y0,y1,z0,z1,mat)=>{if(x1-x0<1||y1-y0<1||z1-z0<1)return;const m=new THREE.Mesh(new THREE.BoxGeometry((x1-x0)*M,(y1-y0)*M,(z1-z0)*M),mat);m.position.set((x0+x1)/2*M,(y0+y1)/2*M,(z0+z1)/2*M);m.castShadow=true;m.receiveShadow=true;grp.add(m);};
     const extras=[];
     /* Tak som genomtränger (r.pen, t.ex. kupans sadeltak): klipp hål i övriga tak där det genomträngande taket ligger högre. */
@@ -3217,8 +3437,8 @@ function buildRoofs(){
       for(let i=n0;i<grp.children.length;i++)grp.children[i].userData.rel=e.id; // går att dra i 3D
     }
     if(R.type==='sadel'&&pi===0&&!R.pen&&(pk==='panna'||pk==='plat')){ // nockpannor respektive nockplåt
-      const rr=pk==='panna'?110:45,n=pk==='panna'?Math.max(1,Math.round(G.L/400)):1,l=G.L/n;
-      for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(rr*M,(pk==='panna'?rr*.88:rr)*M,l*M,14),flatM);m.rotation.z=Math.PI/2;m.position.set((i+.5)*l*M,(h0+G.sTot*sA-(pk==='panna'?45:20))*M,G.sTot*cA*M);m.castShadow=true;m.receiveShadow=true;grp.add(m);}}
+      const rr=pk==='panna'?110:45,n=pk==='panna'?Math.max(1,Math.round((G.L+g0+g1)/400)):1,l=(G.L+g0+g1)/n;
+      for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(rr*M,(pk==='panna'?rr*.88:rr)*M,l*M,14),flatM);m.rotation.z=Math.PI/2;m.position.set(((i+.5)*l-g0)*M,(h0+G.sTot*sA-(pk==='panna'?45:20))*M,G.sTot*cA*M);m.castShadow=true;m.receiveShadow=true;grp.add(m);}}
     roofGroup.add(grp);
   });
   // osynligt tak för solstudie när inget tak är ritat
@@ -3987,7 +4207,7 @@ function inkTable(box,title,head,rows,totalRows){
   box.append(t);
   INK_CSV.push([title],head,...rows.concat(totalRows||[]).map(r=>r.map(cellText)),[]);
 }
-function openSig(o){return(o.kind==='door'?(o.fd?'Fönsterdörr '+(o.glass==='half'?'halvglasad ':'helglasad '):'Dörr '):'Fönster ')+Math.round(o.w)+' × '+Math.round(o.h)+(o.kind==='window'?' (bröstning '+Math.round(o.sill||0)+')':'');}
+function openSig(o){return(o.kind==='door'?(o.fd?'Fönsterdörr '+(o.glass==='half'?'halvglasad ':'helglasad '):(o.dm&&DORRM[o.dm]?(DORRM[o.dm].y?'Ytterdörr':'Innerdörr')+' ('+DORRM[o.dm].n.toLowerCase()+') ':'Dörr ')):'Fönster ')+Math.round(o.w)+' × '+Math.round(o.h)+(o.kind==='window'?' (bröstning '+Math.round(o.sill||0)+')':'');}
 function groupCount(list){const m=new Map();for(const x of list){const k=openSig(x.o);const r=m.get(k)||{k,n:0};r.n++;m.set(k,r);}return[...m.values()];}
 function renderInk(){
   const box=$('#inkBody');box.innerHTML='';INK_CSV=[[ 'Inköp & rivning – '+(S.name||'')+' – '+new Date().toISOString().slice(0,10)],[]];
@@ -4134,6 +4354,7 @@ function renderInk(){
    if(!rows.length)note('Ingen vägg, yta eller tak har ett recept valt. Välj Färdig konstruktion under Egenskaper.');
    else{inkTable(box,'Skikt och mängder',['Del','Skikt','Dimension','Enhet','Netto','Att köpa (inkl. spill '+spill+' %)'],rows);
     note('Mängd = yta × skikt. Skikt med c/c räknas som löpmeter (yta / c/c). Bjälklag och tak räknas på hela ytan, oavsett om de är befintliga eller nya, och utan takutsprång. Skikt utan angiven tjocklek bestämmer du själv. Kontrollera mot källan och konstruktören.');}}
+  trimInk(box,sec,note,spill);
   ikeaInk(box,sec,note);
 }
 function openInk(){wtypes();renderInk();$('#ink').hidden=false;}
@@ -4698,7 +4919,7 @@ function projElems(v,filt,zg,anyEx){
     const d=wdir(w),base=lvBase(lvOf(w)),bot=base>0?base:zg,L=d.L,e0=sharedEnd(w,w.a)?w.t/2:0,e1=sharedEnd(w,w.b)?w.t/2:0;
     const du=d.x*rt.x+d.y*rt.y,dep=D({x:(w.a.x+w.b.x)/2,y:(w.a.y+w.b.y)/2}),o={t:'wall',w,dep,ops:[],hatch:anyEx&&!w.ex,sock:base===0&&zg<0};
     if(Math.abs(du)>0.3){
-      const uS=s=>U(w.a)+s*du,wp=wallProfile(w),prof=[[-e0,wp[0][1]],...wp.slice(1,-1),[L+e1,wp[wp.length-1][1]]];
+      const uS=s=>U(w.a)+s*du,wp=wallProfile(w),mn=s=>Math.min(wallTopQ(w,wp,s,w.t/2),wallTopQ(w,wp,s,-w.t/2)),prof=[[-e0,mn(-e0)],...wp.slice(1,-1).map(q=>[q[0],mn(q[0])]),[L+e1,mn(L+e1)]];
       o.pts=[[uS(-e0),bot],[uS(L+e1),bot],...prof.slice().reverse().map(([s,h])=>[uS(s),base+h])];
       for(const op of S.open.filter(x=>x.wall===w.id))o.ops.push({kind:op.kind,u0:uS(op.c-op.w/2),u1:uS(op.c+op.w/2),z0:base+op.sill,z1:base+Math.min(op.sill+op.h,wallTopAt(w,op.c)-1)});
     }else{
@@ -6511,7 +6732,7 @@ function prodSteps(){
    if(lag.length)add(F[6],'lagg','Laga golvet där väggar har stått','sj',{do:[...lag.map(x=>'Remsa '+pmm(x.s.len)+' × ca '+pmm(x.s.w.t)+pl(lvOf(x.s.w))+', '+x.g.txt),'Jämför golvhöjden på båda sidor och fyll upp undergolvet vid behov','Välj lösning: fläta in nya brädor, lägg en remsa eller list, eller lägg nytt golv i hela rummet',...(O.saga&&D.added.length?['Prova om bitarna du sågade ur för de nya väggarna kan användas']:[])],vid:['nvwHqSdzbic','eJVdO0-As5Y','Kwy8IoZQU5w'],q:'laga parkett efter riven vägg'});}
   if(nf.length)add(F[6],'golv','Lägg nytt golv','sj',{do:[...nf.map(f=>(f.name||'Golv')+pl(lvOf(f))+': '+matN(f)+', '+f1(polyArea(f.pts)/1e6)+' m²'+(f.art?', '+f.art:'')),'Kontrollera att undergolvet är plant, torrt och rent enligt golvets anvisning','Låt golvet acklimatisera sig enligt tillverkaren','Planera raderna så att den sista inte blir för smal, och lämna rörelsefog mot väggar, rör och trösklar'],mtrl:'Totalt '+f1(nf.reduce((a,f)=>a+polyArea(f.pts)/1e6,0))+' m² netto. Lägg till spill',vid:nf.every(isTile)?['VMR-HFkk2zI','jXs1v6ENnGw']:['jx0OMBcr1Q8','r_rHa5_0xt0','BW_FbIthAmU'],q:nf.every(isTile)?'lägga klinker golv':'lägga parkettgolv'});
   if(dr.length)add(F[6],'dorr','Montera dörrar','sj',{do:[...dr.map(r=>oN(r)+pl(lvOf(r.w))+', '+oW(r,S.walls)),'Ställ karmen på färdigt golv eller klossar i golvets höjd. Kila i lod på gångjärnssidan först','Skruva karmen, häng dörren och justera tills springan är jämn','Dreva och kapa kilarna'],vid:['l9EiOVhffnM','jpBbwvrzt2A','scS19bJyU94'],q:'montera innerdörr'});
-  if(D.added.length||D.demol.length||nf.length||D.newOps.length)add(F[6],'list','Sätt lister och foder','sj',{do:['Sätt foder runt dörrar och fönster, sedan golvlister och taklister','Fäst golvlisten i väggen, inte i ett flytande golv','Gera hörnen, spackla spikhål och foga mot väggen'],vid:['hxFscflIztg','-RIacnVATm0'],q:'sätta golvlister foder'});
+  if(D.added.length||D.demol.length||nf.length||D.newOps.length)add(F[6],'list','Sätt lister och foder','sj',{do:[...trimQty().map(q=>q[0]+', '+q[1].toLowerCase()+', '+q[2]+' mm: ca '+f1(q[3])+' m i hela modellen'),'Sätt foder runt dörrar och fönster, sedan golvlister och taklister','Fäst golvlisten i väggen, inte i ett flytande golv','Gera hörnen, spackla spikhål och foga mot väggen'],vid:['hxFscflIztg','-RIacnVATm0'],q:'sätta golvlister foder'});
   // 8
   const ch=D.keptEl.filter(r=>isE(r)&&elChanged(r.b,r.e)),nE=D.newEl.filter(isE),nV=D.newEl.filter(isK('vs')),nL=D.newEl.filter(isK('vent')),ren=l=>l.some(r=>isRen(r.e)),utp=l=>l.some(r=>isRen(r.e)&&r.e.mont==='utp');
   const artT=l=>{const m=new Map();for(const r of l)if(isRen(r.e))for(const a of renArts(r.e)){const x=m.get(a.t)||{a,n:0};x.n+=a.n;m.set(a.t,x);}return[...m.values()].map(x=>x.n+' st '+x.a.t+' ('+(x.a.art||'art.nr ej hittat')+')').join(', ');};
