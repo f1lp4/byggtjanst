@@ -100,7 +100,7 @@ html.ro #p2{box-shadow:inset 0 0 0 3px var(--warn)}
 .stab[data-k=prod]{margin-left:10px;border:1px solid var(--red);border-bottom:0;font-weight:600}
 .pbar{height:8px;border-radius:4px;background:rgba(128,128,128,.3);overflow:hidden;margin:4px 0 8px}.pbar i{display:block;height:100%;background:#2f7d4f}
 .pchk{display:flex;gap:8px;align-items:flex-start;margin:5px 0;font-size:13px}.pchk input{flex:none;margin-top:2px}
-.pfas{font-size:18px;margin:18px 0 8px;max-width:1000px;color:var(--ink)}.prodS{color-scheme:light}.prodS h2{margin-bottom:6px}.prodS.klar{opacity:.6}.pwho{color:#fff;font-size:12px;padding:2px 8px;border-radius:10px}.pcnt{margin-left:10px;color:#666;font-size:12.5px}
+.pfas{font-size:18px;margin:18px 0 8px;max-width:1000px;color:var(--ink)}.prodS{color-scheme:light}.prodS,.pfas{width:100%;box-sizing:border-box}.prodS h2{margin-bottom:6px}.prodS.klar{opacity:.6}.pwho{color:#fff;font-size:12px;padding:2px 8px;border-radius:10px}.pcnt{margin-left:10px;color:#666;font-size:12.5px}
 .prodS .note{margin:8px 0}.pmap{display:block;width:100%;height:auto;margin:8px 0;border:1px solid #e2e5e9;border-radius:4px;background:#fff}
 .pdo label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid #eef0f2;font-size:13.5px;line-height:1.4;color:#222;cursor:pointer}.pdo input{margin-top:3px;flex:none}.pdo label.on span{color:#888;text-decoration:line-through}
 .pvid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;margin:10px 0}.pvid a{display:flex;gap:8px;align-items:center;border:1px solid #d5d9de;border-radius:5px;padding:5px;color:#222;text-decoration:none;font-size:12px;line-height:1.35}.pvid a:hover{border-color:#c8313a}.pvid img{width:104px;height:58px;object-fit:cover;border-radius:3px;flex:none}
@@ -1969,7 +1969,7 @@ function drawHLine(g,px){
 }
 /* ---------- area per rum (m²) i planen ----------
    Rum = slutna ytor mellan väggarnas insidor (rutnät 25 mm, öppningar räknas som vägg).
-   Under snedtak räknas golvet där takhöjden är minst linjens höjd (S.hLineH, 1,9 m) plus en remsa S.areaExt mm (standard 600 = 0,6 m enligt SS 21054, Filip 2026-12-12) utanför den linjen.
+   Under snedtak räknas golvet där takhöjden är minst linjens höjd (S.hLineH, 1,9 m) plus en remsa S.areaExt mm (standard 600 = 0,6 m enligt SS 21054, 2026-12-12) utanför den linjen.
    Rum utan tak på planet räknas fullt. Trapphål dras inte av. */
 let areaCache={k:null,r:[]};
 function roomAreas(){
