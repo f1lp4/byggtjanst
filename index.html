@@ -84,7 +84,7 @@ button.danger{color:var(--bad)}
 .status{grid-area:status;display:flex;gap:6px 18px;align-items:center;font-size:11.5px;color:var(--mute);padding:3px 10px 4px;border-top:1px solid var(--line);background:var(--panel);min-height:24px}
 .status .sp{flex:1}
 #hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}
-#roBanner{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;background:var(--warn);color:#fff;border-radius:6px;padding:4px 12px;font-size:12px;z-index:3;pointer-events:none}
+#roBanner{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;white-space:nowrap;max-width:95%;overflow:hidden;text-overflow:ellipsis;background:var(--warn);color:#fff;border-radius:6px;padding:4px 12px;font-size:12px;z-index:3;pointer-events:none}
 html.ro #p2{box-shadow:inset 0 0 0 3px var(--warn)}
 /* menyer */
 #ctxMenu .sep{border-top:1px solid #ddd;margin:4px 0}
@@ -245,7 +245,7 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
   html.rumPrint #rum input{border:0;padding:0;background:none}
 }
 </style>
-<meta name="description" content="Rita och planera husrenoveringen i plan och 3D: v&auml;ggar, k&ouml;k, el, VS, tr&auml;dg&aring;rd, energi och kalkyl. &Ouml;ppnas direkt i webbl&auml;saren."><meta property="og:type" content="website"><meta property="og:site_name" content="Byggtj&auml;nst"><meta property="og:title" content="Byggtj&auml;nst"><meta property="og:description" content="Rita och planera husrenoveringen i plan och 3D: v&auml;ggar, k&ouml;k, el, VS, tr&auml;dg&aring;rd, energi och kalkyl. &Ouml;ppnas direkt i webbl&auml;saren."><meta property="og:url" content="https://f1lp4.github.io/byggtjanst/"><meta property="og:image" content="https://f1lp4.github.io/byggtjanst/icon-256.png"><meta property="og:image:width" content="256"><meta property="og:image:height" content="256"><meta property="og:locale" content="sv_SE"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Byggtj&auml;nst"><meta name="twitter:description" content="Rita och planera husrenoveringen i plan och 3D: v&auml;ggar, k&ouml;k, el, VS, tr&auml;dg&aring;rd, energi och kalkyl. &Ouml;ppnas direkt i webbl&auml;saren."><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-256.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#3E8B47"><script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");</script></head>
+<meta name="description" content="Rita och planera husrenoveringen i plan och 3D: v&auml;ggar, k&ouml;k, el, VS, tr&auml;dg&aring;rd, energi och kalkyl. &Ouml;ppnas direkt i webbl&auml;saren."><meta property="og:type" content="website"><meta property="og:site_name" content="Byggtj&auml;nst"><meta property="og:title" content="Byggtj&auml;nst"><meta property="og:description" content="Rita och planera husrenoveringen i plan och 3D: v&auml;ggar, k&ouml;k, el, VS, tr&auml;dg&aring;rd, energi och kalkyl. &Ouml;ppnas direkt i webbl&auml;saren."><meta property="og:url" content="https://f1lp4.github.io/byggtjanst/"><meta property="og:image" content="https://f1lp4.github.io/byggtjanst/icon-256.png"><meta property="og:image:width" content="256"><meta property="og:image:height" content="256"><meta property="og:locale" content="sv_SE"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Byggtj&auml;nst"><meta name="twitter:description" content="Rita och planera husrenoveringen i plan och 3D: v&auml;ggar, k&ouml;k, el, VS, tr&auml;dg&aring;rd, energi och kalkyl. &Ouml;ppnas direkt i webbl&auml;saren."><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-maskable-512.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#3E8B47"><script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");</script></head>
 <body class="v-split">
 <div class="app" id="app">
 <header class="top" id="top">
@@ -263,7 +263,7 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
     <button class="tb tbi" id="bPaste" title="Klistra in (Ctrl+V)" aria-label="Klistra in"><svg viewBox="0 0 16 16"><path d="M5.5 2.5h5v2h-5z"/><path d="M5.5 3.5h-2v10h9v-10h-2"/></svg></button>
   </div>
   <div class="grp" aria-label="Vy"><div class="seg" id="viewSeg"><button data-v="split" class="on" title="Plan och 3D bredvid varandra">Delad</button><button data-v="plan">Plan</button><button data-v="3d">3D</button></div></div>
-  <div class="grp" aria-label="Tillstånd"><div class="seg" id="stateSeg"><button data-s="bef" title="Visa det sparade befintliga tillståndet (endast visning)">Befintligt</button><button data-s="diff" class="on" title="Nuvarande modell med nytt skrafferat och rivet rödstreckat">Ändringar</button><button data-s="ny" title="Nuvarande modell utan markeringar">Nytt</button></div></div>
+  <div class="grp" aria-label="Tillstånd"><div class="seg" id="stateSeg"><button data-s="bef" title="Befintligt tillstånd. Det du ritar här följer med till Nytt">Befintligt</button><button data-s="diff" class="on" title="Nuvarande modell med nytt skrafferat och rivet rödstreckat">Ändringar</button><button data-s="ny" title="Nuvarande modell utan markeringar">Nytt</button></div></div>
   <div class="grp" aria-label="Visa">
     <button class="tb tbt" id="tEl" aria-pressed="true" title="Visa eller dölj el och belysning (plan och 3D)"><svg viewBox="0 0 16 16"><path d="M9 1.5 3.5 9h4L6.5 14.5 12.5 6.5h-4z" class="acc"/></svg>El</button>
     <button class="tb tbt" id="tVs" aria-pressed="true" title="Visa eller dölj VS: avlopp, vatten, värme (plan och 3D)"><svg viewBox="0 0 16 16"><path d="M8 1.8C8 1.8 3.5 7 3.5 10a4.5 4.5 0 0 0 9 0C12.5 7 8 1.8 8 1.8z" class="blu"/></svg>VS</button>
@@ -277,6 +277,7 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
 <svg viewBox="0 0 16 16"><path d="M1.8 11.2 11.2 1.8l3 3-9.4 9.4zM4.6 8.4l1.4 1.4M6.4 6.6l2 2M8.2 4.8l1.4 1.4M10 3l2 2"/></svg></button><button data-m="klipp" title="Sax: klicka på en vägg för att dela den i två där du klickar · X">
 <svg viewBox="0 0 16 16"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><path d="M5.4 10.6 12.5 2M10.6 10.6 3.5 2"/></svg></button><button data-m="align" title="Justera: klicka en yta som står kvar, sedan ytan som ska flyttas i linje med den · A">
 <svg viewBox="0 0 16 16"><path d="M2 1.5v13"/><path d="M4 4h9v3H4zM4 9.5h6v3H4z" class="acc"/></svg></button></span></div>
+  <div class="grp" id="instGrp" aria-label="Installera" hidden><button class="tb" id="bInst" title="Spara Byggtjänst som app på datorn, med egen ikon och eget fönster"><svg viewBox="0 0 16 16"><path d="M8 2v7.5M4.8 6.8 8 10l3.2-3.2M2.5 11v2.5h11V11"/></svg>Installera app</button></div>
   <div class="grp" aria-label="Handlingar">
     <button class="tb" id="bBl" title="Bygglovsritningar per kommun">Bygglov…</button>
     <button class="tb" id="bInk" title="Befintligt tillstånd, rivning, nytt och inköpsspec">Inköp &amp; rivning…</button>
@@ -378,7 +379,7 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
     <div id="lvBar"></div>
     <div class="paneTitle">PLAN (mm)</div>
     
-    <div id="roBanner" hidden>Befintligt tillstånd – endast visning. Ändringar här sparas inte. Välj Ändringar eller Nytt för att rita.</div>
+    <div id="roBanner" hidden>Befintligt – det du ritar här följer med till Nytt (utom det du redan ändrat i Nytt).</div>
   </div>
   <div class="pane" id="p3">
     <canvas id="c3"></canvas>
@@ -1109,13 +1110,13 @@ function sunPos(){
 
 /* ---------- persistens ---------- */
 let saveT=null;
-function persist(){if(baseView)return;histSoon();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){try{const c={...S,img:null};localStorage.setItem(LS,JSON.stringify(c));}catch(e2){}}projSave();},400);}
+function persist(){if(baseView)befSync();histSoon();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(serS()));}catch(e){try{const c={...serS(),img:null};localStorage.setItem(LS,JSON.stringify(c));}catch(e2){}}projSave();},400);}
 /* ---------- projektlista i webbläsaren (för "Skapa kopia") ---------- */
 const LSP='hus-skiss-projekt';
 function projList(){try{return JSON.parse(localStorage.getItem(LSP)||'{}');}catch(e){return{};}}
 function projSave(){
-  if(!S.name)return;const L=projList();L[S.name]=JSON.stringify(S);
-  try{localStorage.setItem(LSP,JSON.stringify(L));}catch(e){L[S.name]=JSON.stringify({...S,img:null});try{localStorage.setItem(LSP,JSON.stringify(L));}catch(e2){}}
+  if(!S.name)return;const L=projList();L[S.name]=JSON.stringify(serS());
+  try{localStorage.setItem(LSP,JSON.stringify(L));}catch(e){L[S.name]=JSON.stringify({...serS(),img:null});try{localStorage.setItem(LSP,JSON.stringify(L));}catch(e2){}}
   updProjSel();
 }
 function uniqueName(base){const L=projList();let n=base,i=2;while(L[n]){n=base+' '+i++;}return n;}
@@ -1126,7 +1127,7 @@ function updProjSel(){
   el.value=S.name||'';
 }
 function projLoad(name){
-  const L=projList();if(!L[name]||name===S.name)return;projSave();
+  const L=projList();if(!L[name]||name===S.name)return;leaveBase();projSave();
   try{S=Object.assign(fresh(),JSON.parse(L[name]));}catch(e){alert('Kunde inte öppna projektet.');return;}
   norm();resetHist();sel=null;multi=[];
   loadBg(()=>{dirty={walls:true,furn:true};setTool('select');renderProps();computeTips();fitView();persist();});
@@ -1134,7 +1135,7 @@ function projLoad(name){
 function projCopy(){
   const base=S.name||'Projekt';const n=prompt('Namn på kopian:',uniqueName(base+' – kopia'));if(!n||!n.trim())return;const nm=n.trim();
   if(projList()[nm]){alert('Det finns redan ett projekt med det namnet. Välj ett annat namn.');return;}
-  if(!S.name)S.name=base;projSave();            // originalet sparas under sitt namn
+  leaveBase();if(!S.name)S.name=base;projSave();            // originalet sparas under sitt namn
   S=JSON.parse(JSON.stringify(S));S.name=nm;     // fortsätt i kopian
   resetHist();sel=null;multi=[];projSave();persist();renderProps();dirty={walls:true,furn:true};draw();
 }
@@ -1293,10 +1294,11 @@ function draw(){
   }
   // väggar
   for(const w of curWalls()){
-    const isSel=inSel('wall',w.id);
-    g.fillStyle=isSel?'#e0a000':(w.ex?'#8a93a3':'#3b4252');
+    const isSel=inSel('wall',w.id),dv=!!S.base&&S.diffOn!==false&&!baseView;
+    g.fillStyle=isSel?'#e0a000':dv?'#fff':(w.ex?'#8a93a3':'#3b4252');
     // skarpa hörn: väggen förlängs t/2 där den möter en annan vägg (i stället för runda ändar)
     const q=wallQuadX(w);g.beginPath();q.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fill();
+    if(dv&&!isSel){g.strokeStyle='#1f2430';g.lineWidth=1.2*px;g.stroke();}
   }
   drawDiff(g,px,1);
   // öppningar
@@ -2540,7 +2542,7 @@ $('#fImg').onchange=async e=>{
   }catch(err){alert('Kunde inte läsa filen: '+err.message);}
 };
 $('#bSave').onclick=async()=>{
-  const nm=((S.name||'projekt')+' '+new Date().toISOString().slice(0,10)).replace(/[\\/:*?"<>|]/g,'-')+'.json',data=JSON.stringify(S);
+  const nm=((S.name||'projekt')+' '+new Date().toISOString().slice(0,10)).replace(/[\\/:*?"<>|]/g,'-')+'.json',data=JSON.stringify(serS());
   /* Spara som-dialog: webbläsaren minns senast valda mapp (välj Byggtjänst\Projekt första gången). Reserv: vanlig nedladdning. */
   if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({id:'byggtjanst-projekt',startIn:'documents',suggestedName:nm,types:[{description:'Byggtjänst-projekt',accept:{'application/json':['.json']}}]});
     const w=await h.createWritable();await w.write(data);await w.close();return;}catch(err){if(err&&err.name==='AbortError')return;}}
@@ -2550,12 +2552,12 @@ $('#bSave').onclick=async()=>{
 $('#bLoad').onclick=()=>$('#fLoad').click();
 $('#fLoad').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d0=JSON.parse(await f.text());if(!d0.name)d0.name=f.name.replace(/\.json$/i,'');projSave();S=Object.assign(fresh(),d0);norm();resetHist();sel=null;loadBg(()=>{dirty={walls:true,furn:true};renderProps();computeTips();fitView();persist();});}
+  try{const d0=JSON.parse(await f.text());if(!d0.name)d0.name=f.name.replace(/\.json$/i,'');leaveBase();projSave();S=Object.assign(fresh(),d0);norm();resetHist();sel=null;loadBg(()=>{dirty={walls:true,furn:true};renderProps();computeTips();fitView();persist();});}
   catch(err){alert('Ogiltig projektfil.');}
 };
 $('#bProjCopy').onclick=projCopy;
 $('#projSel').onchange=e=>projLoad(e.target.value);
-$('#bNew').onclick=()=>{if(!confirm('Rensa allt och börja om? Spara först om du vill behålla projektet.'))return;projSave();S=fresh();S.name=uniqueName('Nytt projekt');resetHist();sel=null;bgImg=null;dirty={walls:true,furn:true};setTool('select');renderProps();computeTips();fitView();persist();};
+$('#bNew').onclick=()=>{if(!confirm('Rensa allt och börja om? Spara först om du vill behålla projektet.'))return;leaveBase();projSave();S=fresh();S.name=uniqueName('Nytt projekt');resetHist();sel=null;bgImg=null;dirty={walls:true,furn:true};setTool('select');renderProps();computeTips();fitView();persist();};
 $('#bEx').onclick=()=>{
   if((S.walls.length||S.furn.length)&&!confirm('Exempelrummet ersätter nuvarande ritning. Fortsätta?'))return;
   S=fresh();
@@ -4054,7 +4056,7 @@ $('#bCut').onclick=()=>{if(copySel())removeSel();};
 $('#bPaste').onclick=pasteClip;
 
 /* ---------- ångra / gör om ---------- */
-const snapStr=()=>JSON.stringify(S,(k,v)=>k==='img'?null:v);
+const snapStr=()=>JSON.stringify(serS(),(k,v)=>k==='img'?null:v);
 function updUndoBtns(){$('#bUndo').disabled=hi<=0;$('#bRedo').disabled=hi>=hist.length-1;}
 function histSnap(){const s=snapStr();if(hist[hi]===s)return;hist.length=hi+1;hist.push(s);if(hist.length>100)hist.shift();hi=hist.length-1;updUndoBtns();}
 function histSoon(){clearTimeout(histT);histT=setTimeout(histSnap,350);}
@@ -4062,6 +4064,7 @@ function resetHist(){clearTimeout(histT);hist=[];hi=-1;histSnap();}
 function restoreHist(i){
   clearTimeout(histT);const keep=S.img;
   S=Object.assign(fresh(),JSON.parse(hist[i]));S.img=keep;norm();
+  if(baseView){if(S.base)befOpen();else{baseView=null;befPrev=null;document.documentElement.classList.remove('ro');$('#roBanner').hidden=true;updStateSeg();}}
   sel=null;last=null;rpts=[];fpts=[];calib=[];drag=null;dirty={walls:true,furn:true};sunDirty=true;
   hi=i;persist();renderProps();computeTips();draw();updUndoBtns();
 }
@@ -4881,16 +4884,50 @@ var baseView=null;
 function enterBase(){
   if(!S.base||baseView)return;
   const J=o=>JSON.parse(JSON.stringify(o||[]));
-  baseView={walls:S.walls,open:S.open,el:S.el,pipes:S.pipes};
-  S.walls=J(S.base.walls);S.open=J(S.base.open);S.el=J(S.base.el);S.pipes=J(S.base.pipes);
+  histSnap();befOpen();
   sel=null;multi=[];document.documentElement.classList.add('ro');$('#roBanner').hidden=false;
   dirty.walls=true;dirty.furn=true;renderProps();computeTips();draw();
 }
 function leaveBase(){
   if(!baseView)return;
-  Object.assign(S,baseView);baseView=null;sel=null;multi=[];
+  befSync();Object.assign(S,baseView);baseView=null;befPrev=null;sel=null;multi=[];histSnap();
   document.documentElement.classList.remove('ro');$('#roBanner').hidden=true;
   dirty.walls=true;dirty.furn=true;renderProps();computeTips();draw();
+}
+/* Befintligt går att rita i. Det som läggs till, ändras eller tas bort här följer med till Nytt,
+   fält för fält, så länge samma fält inte ändrats i Nytt (det som ändrats i Nytt vinner).
+   befPrev = befintligt som det såg ut vid förra synkningen. */
+var befPrev=null;
+const befJ=v=>v===undefined?v:JSON.parse(JSON.stringify(v));
+function befOpen(){
+  baseView={walls:S.walls,open:S.open,el:S.el,pipes:S.pipes};
+  S.walls=befJ(S.base.walls||[]);S.open=befJ(S.base.open||[]);S.el=befJ(S.base.el||[]);S.pipes=befJ(S.base.pipes||[]);
+  befPrev=befJ({walls:S.walls,open:S.open,el:S.el,pipes:S.pipes});
+}
+function serS(){
+  if(!baseView)return S;
+  return{...S,walls:baseView.walls,open:baseView.open,el:baseView.el,pipes:baseView.pipes,base:{...S.base,walls:S.walls,open:S.open,el:S.el,pipes:S.pipes}};
+}
+function befSync(){
+  if(!baseView||!befPrev||!S.base)return;
+  const js=v=>JSON.stringify(v);
+  for(const k of['walls','open','el','pipes']){
+    const old=befPrev[k]||[],neu=S[k]||[],cur=baseView[k]||(baseView[k]=[]);
+    const mo=new Map(old.map(x=>[x.id,x])),mn=new Map(neu.map(x=>[x.id,x]));
+    for(const n of neu){
+      const o=mo.get(n.id),i=cur.findIndex(x=>x.id===n.id);
+      if(!o){if(i<0)cur.push(befJ(n));continue;}          // ny i befintligt
+      if(i<0)continue;                                     // borttagen i Nytt: förblir borttagen
+      const c=cur[i];
+      for(const f of new Set([...Object.keys(o),...Object.keys(n)])){
+        const so=js(o[f]);if(so===js(n[f])||js(c[f])!==so)continue;
+        if(n[f]===undefined)delete c[f];else c[f]=befJ(n[f]);}
+    }
+    for(const o of old){if(mn.has(o.id))continue;         // borttagen i befintligt
+      const i=cur.findIndex(x=>x.id===o.id);if(i>=0&&js(cur[i])===js(o))cur.splice(i,1);}
+  }
+  befPrev=befJ({walls:S.walls,open:S.open,el:S.el,pipes:S.pipes});
+  Object.assign(S.base,{walls:S.walls,open:S.open,el:S.el,pipes:S.pipes});
 }
 function setViewState(s){
   if(s==='bef'){if(!S.base){alert('Inget befintligt tillstånd är sparat. Spara det under Inköp & rivning (eller Arkiv-menyn) först.');return;}enterBase();}
@@ -4900,11 +4937,11 @@ function setViewState(s){
 function curState(){return baseView?'bef':(S.diffOn===false?'ny':'diff');}
 function updStateSeg(){
   const s=curState();document.querySelectorAll('#stateSeg button').forEach(b=>{b.classList.toggle('on',b.dataset.s===s);if(b.dataset.s==='bef')b.disabled=!S.base;});
-  const st=$('#stState');if(st)st.textContent=s==='bef'?'Visar: befintligt'+(S.base?' ('+S.base.date+')':''):s==='ny'?'Visar: nytt':(S.base?'Visar: ändringar mot befintligt':'Inget befintligt sparat');
+  const st=$('#stState');if(st)st.textContent=s==='bef'?'Visar: befintligt – ändringar följer med till Nytt':s==='ny'?'Visar: nytt':(S.base?'Visar: ändringar mot befintligt':'Inget befintligt sparat');
 }
 document.querySelectorAll('#stateSeg button').forEach(b=>b.onclick=()=>setViewState(b.dataset.s));
 // i befintligt-läget kan man markera och titta, men inte rita eller flytta
-c2.addEventListener('pointerdown',e=>{if(!baseView||e.button!==0)return;e.stopImmediatePropagation();e.preventDefault();select(hitItem(toWorld(e)));},true);
+// (befintligt-läget var tidigare endast visning; nu går det att rita där, se befSync)
 
 /* ---------- visa/dölj El och VS ---------- */
 function updVisBtns(){$('#tEl').setAttribute('aria-pressed',String(S.showEl!==false));$('#tVs').setAttribute('aria-pressed',String(S.showVs!==false));const tv=$('#tVent');if(tv)tv.setAttribute('aria-pressed',String(S.showVent!==false));}
@@ -4936,6 +4973,23 @@ function renderTabs(){
 
 /* ---------- menyrad ---------- */
 const clickId=id=>()=>{const b=$('#'+id);if(b&&!b.disabled)b.click();};
+/* ---------- installera som app (webbversionen) ----------
+   Chrome/Edge skickar beforeinstallprompt när sidan går att installera; då visas knappen i verktygsraden.
+   Övriga fall (Safari, redan installerad, lokal fil) får en kort anvisning via Hjälp > Installera som app. */
+const WEBBURL='https://f1lp4.github.io/byggtjanst/';
+let instEvt=null;
+const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;$('#instGrp').hidden=isApp();});
+addEventListener('appinstalled',()=>{instEvt=null;$('#instGrp').hidden=true;});
+async function installApp(){
+  if(isApp()){alert('Byggtjänst körs redan som app.');return;}
+  if(instEvt){const e=instEvt;instEvt=null;$('#instGrp').hidden=true;e.prompt();await e.userChoice;return;}
+  if(location.protocol==='file:'){
+    if(confirm('Den lokala filen kan inte installeras som app, det kan bara webbversionen.\n\nProjekten följer inte med automatiskt: spara dem som projektfil (Ctrl+S) här och öppna dem i appen.\n\nÖppna webbversionen nu?'))open(WEBBURL,'_blank','noopener');
+    return;}
+  alert('Installera från webbläsarens meny:\n\nEdge: ⋯ > Fler verktyg > Appar > Installera den här webbplatsen som en app\nChrome: ⋮ > Casta, spara och dela > Installera sidan som app\nSafari på iPad/iPhone: Dela > Lägg till på hemskärmen\nSafari på Mac: Arkiv > Lägg till i Dock\n\nÄr appen redan installerad finns den i Startmenyn.');
+}
+$('#bInst').onclick=()=>installApp();
 const MENUS=[
  ['Arkiv',()=>[{t:'Nytt projekt',f:clickId('bNew')},{t:'Öppna projektfil…',f:clickId('bLoad')},{t:'Spara projektfil',kb:'Ctrl+S',f:clickId('bSave')},{t:'Skriv ut det som visas…',kb:'Ctrl+P',f:()=>printCur()},{t:'Projektuppgifter…',f:()=>openInfo()},{t:'Skapa kopia…',f:projCopy},'-',
    {t:'Lägg in skiss (bild/PDF)…',f:clickId('bImg')},{t:'Importera DXF…',f:clickId('bDxf')},{t:'Exempelrum',f:clickId('bEx')},'-',
@@ -4953,7 +5007,7 @@ const MENUS=[
    ...Object.keys(EL).filter(k=>EL[k].grp==='el').map(k=>({t:'El: '+EL[k].n,f:()=>startEl(k)})),'-',
    ...Object.keys(PIPES).map(k=>({t:(PIPES[k].grp==='vent'?'Ventilation: ':'VS: ')+PIPES[k].n,f:()=>startPipe(k)})),...Object.keys(EL).filter(k=>EL[k].grp==='vs').map(k=>({t:'VS: '+EL[k].n,f:()=>startEl(k)})),...Object.keys(EL).filter(k=>EL[k].grp==='vent').map(k=>({t:'Ventilation: '+EL[k].n,f:()=>startEl(k)}))]],
  ['Beräkna',()=>[{t:'Avväxlingsbalk…',f:()=>openBeam(sel&&sel.kind==='wall'?wallById(sel.id):null)}]],
- ['Hjälp',()=>[{t:'Kortkommandon…',f:()=>alert('V markera · W vägg · D dörr · F fönster · K skala\nCtrl+Z/Y ångra/gör om · Ctrl+C/X/V kopiera/klipp ut/klistra in · Delete ta bort\nShift = 90° · Esc avbryter\nPlan: mellanknapp/högerknapp/mellanslag = panorera, hjul = zooma\n3D: vänster = markera och dra möbler, uttag och lampor · höger eller Alt + vänster = rotera · mittenknapp (hjulet) = flytta · hjul = zooma\nKnapparna Pil / Hand / Rotera i 3D-vyn bestämmer vad vänsterdrag gör (bra på laptop)')},
+ ['Hjälp',()=>[{t:'Installera som app…',f:()=>installApp()},{t:'Kortkommandon…',f:()=>alert('V markera · W vägg · D dörr · F fönster · K skala\nCtrl+Z/Y ångra/gör om · Ctrl+C/X/V kopiera/klipp ut/klistra in · Delete ta bort\nShift = 90° · Esc avbryter\nPlan: mellanknapp/högerknapp/mellanslag = panorera, hjul = zooma\n3D: vänster = markera och dra möbler, uttag och lampor · höger eller Alt + vänster = rotera · mittenknapp (hjulet) = flytta · hjul = zooma\nKnapparna Pil / Hand / Rotera i 3D-vyn bestämmer vad vänsterdrag gör (bra på laptop)')},
    {t:'Om Byggtjänst',f:()=>alert('Byggtjänst – planritning, 3D, bygglov och inköp för renovering.\nKörs lokalt i webbläsaren. Projekten sparas i webbläsaren och som .json-filer.')}]]
 ];
 (function(){const mb=$('#menubar');for(const[name,items]of MENUS){const b=document.createElement('button');b.className='mb';b.textContent=name;
@@ -5155,7 +5209,7 @@ function setOvTop(){const s=$('#stabs');if(s)document.documentElement.style.setP
 function renderSTabs(){
   const box=$('#stabs');if(!box)return;box.innerHTML='';
   for(const[k,t]of STABS){const b=document.createElement('button');b.className='stab'+(k==='rum'?' sep':'');b.dataset.k=k;b.textContent=t;b.setAttribute('role','tab');
-    b.title={bef:'Det sparade befintliga tillståndet (endast visning)',diff:'Modellen med nytt skrafferat och rivet rödstreckat',ny:'Modellen utan markeringar',rum:'Rum med area, höjd, golv, väggar, tak och antal dörrar, fönster, el och VS',ink:'Rivning, nytt, väggtyper och inköpsspec',bl:'Bygglovsritningar per kommun',el:'Installationsritning el per plan med gruppförteckning',vs:'Installationsritning VS per plan: avlopp, vatten, värme',vent:'Ventilationsdon, fuktmätning per rum, flöden, förbättringsförslag och ritning',gard:'Trädgårdsritning i situationsplanstil med mängder',analys:'Energi, tillgänglighet, sol i trädgården och markmängder',kalk:'Mängder ur modellen med egna à-priser och arbetstid'}[k];
+    b.title={bef:'Befintligt tillstånd. Det du ritar här följer med till Nytt',diff:'Modellen med nytt skrafferat och rivet rödstreckat',ny:'Modellen utan markeringar',rum:'Rum med area, höjd, golv, väggar, tak och antal dörrar, fönster, el och VS',ink:'Rivning, nytt, väggtyper och inköpsspec',bl:'Bygglovsritningar per kommun',el:'Installationsritning el per plan med gruppförteckning',vs:'Installationsritning VS per plan: avlopp, vatten, värme',vent:'Ventilationsdon, fuktmätning per rum, flöden, förbättringsförslag och ritning',gard:'Trädgårdsritning i situationsplanstil med mängder',analys:'Energi, tillgänglighet, sol i trädgården och markmängder',kalk:'Mängder ur modellen med egna à-priser och arbetstid'}[k];
     b.onclick=()=>setTab(k);box.append(b);}
   const m=document.createElement('span');m.className='pmeta';m.id='pmeta';m.title='Klicka för att ändra projektuppgifterna';m.onclick=openInfo;box.append(m);
   const pr=document.createElement('button');pr.className='tb prt';pr.title='Skriv ut det som visas (Ctrl+P)';pr.innerHTML='<svg viewBox="0 0 16 16"><path d="M4.5 6V2.5h7V6"/><rect x="2" y="6" width="12" height="5.5" rx="1"/><path d="M4.5 9.5h7v4h-7z"/></svg>Skriv ut';pr.onclick=printCur;box.append(pr);
