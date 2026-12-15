@@ -1783,8 +1783,7 @@ c2.addEventListener('pointerdown',e=>{
     if(fpts.length>=3&&Math.hypot(p.x-fpts[0].x,p.y-fpts[0].y)<12/view.z){finishSlab();return;}
     fpts.push(snapPt(p,fpts[fpts.length-1],fpts.length&&orthoOn(e)));draw();return;
   }
-  if(tool==='furn'){placeFurn(p,e);return;}
-  if(tool==='el'){placeEl(elKind,p);draw();return;}
+  if(ghPlace(p,e))return;
   if(tool==='pipe'){ppts.push(snapPt(p,ppts[ppts.length-1],ppts.length&&orthoOn(e)));draw();return;}
   if(tool==='stair'){
     const q=snapPt(p,null,false);
@@ -1798,15 +1797,6 @@ c2.addEventListener('pointerdown',e=>{
       const r={id:uid(),lv:curLv().id,a:rpts[0],b:q,...NEWO.roof};S.roofs.push(r);rpts=[];changed();setTool('select');select({kind:'roof',id:r.id});
     }
     draw();return;
-  }
-  if(tool==='skylight'||tool==='dormer'){
-    const el=makeRel(tool,p);if(el){el.id=uid();S.rel.push(el);fixRel();changed();setTool('select');select({kind:'rel',id:el.id});return;}
-    return;
-  }
-  if(tool==='door'||tool==='window'){
-    const o=makeOpen(tool,p);if(o){o.id=uid();S.open.push(o);changed();setTool('select');select({kind:'open',id:o.id});}
-    else $('#hint').textContent=ghWall(p)?'Väggen är för kort för den bredden.':'Klicka närmare en vägg.';
-    return;
   }
   // markera
   if(e.ctrlKey||e.metaKey){ // Ctrl+klick: lägg till/ta bort i markeringen
@@ -3534,9 +3524,7 @@ const F3=(()=>{
   T.bed90=T.bed;
   return T;
 })();
-function buildFurn(){
-  disposeGroup(furnGroup);
-  for(const f of S.furn){
+function furnMesh3(f){
     const grp=new THREE.Group();grp.userData.id=f.id;
     grp.position.set(f.x*M,(lvBase(lvOf(f))+(f.z||0))*M,f.y*M);grp.rotation.y=-rad(f.rot||0);if(f.mir)grp.scale.x=-1; // spegling i möbelns egen x-led
     const def=CAT[f.type]||CAT.box;
@@ -3552,8 +3540,11 @@ function buildFurn(){
       const m=new THREE.Mesh(new THREE.BoxGeometry(sx*f.w*M,sy*f.h*M,sz*f.d*M),mt);
       m.position.set(cx*f.w*M,(cy0+sy/2)*f.h*M,cz*f.d*M);m.castShadow=!op;m.receiveShadow=true;grp.add(m);
     }
-    furnGroup.add(grp);
-  }
+    return grp;
+}
+function buildFurn(){
+  disposeGroup(furnGroup);
+  for(const f of S.furn)furnGroup.add(furnMesh3(f));
   bankTops3D();sockel3D();if(typeof garden3D==='function')garden3D();
   applyClip();dirty.furn=false;update3dSel();
 }
@@ -3864,13 +3855,13 @@ function pipeProps(P,p){
   const n=document.createElement('div');n.className='note';n.textContent='Längd '+f2(pipeLen(p)/1000)+' m i planen'+(p.pair?' (×2 = '+f2(2*pipeLen(p)/1000)+' m)':'')+', '+p.pts.length+' punkter. Lodräta delar ingår inte. Dimensionen är ett förslag.';P.append(n);
   const b=document.createElement('div');b.className='btns';b.append(mkBtn('Ta bort ledning',removeSel,'danger'));P.append(b);
 }
-function buildEls(){
+function buildEls(L,mal){
   const mW=new THREE.MeshStandardMaterial({color:0xf4f4f0,roughness:.5}),mD=new THREE.MeshStandardMaterial({color:0x333333,roughness:.8}),
         mL=new THREE.MeshStandardMaterial({color:0xfff2c0,emissive:0xffe08a,emissiveIntensity:.9,roughness:.6}),
         mP=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.25}),mS=new THREE.MeshStandardMaterial({color:0xb8c2cc,roughness:.35,metalness:.4}),
         mG=new THREE.MeshStandardMaterial({color:0xC8313A,roughness:.6});
-  for(const e of els()){
-    if(!elVis(e))continue;
+  for(const e of L||els()){
+    if(!L&&!elVis(e))continue;
     const P=elPos(e);if(!P)continue;const g=new THREE.Group(),n=e.n||1;g.userData.el=e.id;
     const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x*M,y*M,z*M);m.userData.el=e.id;m.castShadow=true;g.add(m);return m;};
     const B=(w,h,d)=>new THREE.BoxGeometry(w*M,h*M,d*M),C=(r1,r2,h,s)=>new THREE.CylinderGeometry(r1*M,r2*M,h*M,s||16);
@@ -3902,8 +3893,9 @@ function buildEls(){
     else if(e.kind==='agg'){add(B(600,700,600),mW,0,350,0);}
     g.position.set(P.x*M,(lvBase(lvOf(e))+e.z)*M,P.y*M);
     if(P.n){g.rotation.y=Math.atan2(P.n.x,P.n.y);}
-    wallGroup.add(g);
+    (mal||wallGroup).add(g);
   }
+  if(L)return;
   const up=new THREE.Vector3(0,1,0);
   for(const p of pipes()){if(isVentPipe(p)?S.showVent===false:S.showVs===false)continue;
     const k=PIPES[p.sys]||PIPES.kv,mat=new THREE.MeshStandardMaterial({color:new THREE.Color(k.c),roughness:.5}),r=Math.max(8,(p.dim||15)/2),y=lvBase(lvOf(p))+(p.z||0)+r;
@@ -5993,7 +5985,7 @@ function gToLevel1(){if(S.cur!==S.levels[0].id)setLevel(S.levels[0].id);if(gd().
 c2.addEventListener('pointerdown',e=>{
   if(e.button!==0||spaceDown)return;const p=toWorld(e);
   if(isGTool(tool)){e.stopImmediatePropagation();e.preventDefault();gToLevel1();mouse=p;window.__ev=e;
-    if(tool==='gv'){const T=GV[gTool.k]||GV.lov,v={id:uid(),k:gTool.k,x:Math.round(p.x),y:Math.round(p.y),d:T.d,h:T.h};gd().vx.push(v);changed();select({kind:'gv',id:v.id});return;}
+    if(tool==='gv'){ghPlace(p,e);return;}
     if(tool==='gh'){const s=prompt('Marknivå i punkten (meter, t.ex. 10,93):','');const z=parseFloat((s||'').replace(',','.').replace('+',''));
       if(isFinite(z)){const h={id:uid(),x:Math.round(p.x),y:Math.round(p.y),z:Math.round(z*1000)};gd().hp.push(h);changed();select({kind:'gh',id:h.id});}return;}
     if((tool==='gy'||tool==='gplot')&&gpts.length>=3&&Math.hypot(p.x-gpts[0].x,p.y-gpts[0].y)<12/view.z){gFinish();return;}
@@ -6786,7 +6778,7 @@ STABS.push(['prod','Produktion']);
 let furnT=null,furnRot=0,furnMir=false,ghIn=false,ghRaf=0;
 const GHTOOL=['furn','el','door','window','skylight','dormer','gv'];
 const ghR=w=>w.t/2+Math.max(500,25/view.z); // så långt från väggen söker sig väggmonterade saker dit
-function ghWall(p){let best=null;for(const w of curWalls()){const r=ptSeg(p,w.a,w.b);if(r.d<=ghR(w)&&(!best||r.d<best.r.d))best={w,r};}return best;}
+function ghWall(p){if(ghForce)return{w:ghForce,r:ptSeg(p,ghForce.a,ghForce.b)};let best=null;for(const w of curWalls()){const r=ptSeg(p,w.a,w.b);if(r.d<=ghR(w)&&(!best||r.d<best.r.d))best={w,r};}return best;}
 const ghSide=(w,p)=>{const d=wdir(w);return(p.x-w.a.x)*-d.y+(p.y-w.a.y)*d.x>=0?1:-1;};
 function makeFurn(type,p,free){
   const t=CAT[type],f={id:-1,lv:curLv().id,type,name:t.n,w:t.w,d:t.d,h:t.h,x:Math.round(p.x),y:Math.round(p.y),rot:furnRot,color:t.c};
@@ -6807,7 +6799,7 @@ function makeOpen(t,p){
   return Object.assign(JSON.parse(JSON.stringify(T)),{id:-1,wall:b.w.id,c:Math.max(T.w/2,Math.min(L-T.w/2,b.r.t*L)),side:t==='door'?ghSide(b.w,p):1,hinge:1});
 }
 function makeRel(t,p){
-  const RS=curRoofs();
+  const RS=ghRoof?[ghRoof]:curRoofs();
   for(let i=RS.length-1;i>=0;i--){const r=RS[i];if(!inPoly(p,roofQuad(r)))continue;
     const R0=roofGeom(r),side=r.type==='sadel'&&((p.x-r.a.x)*R0.n.x+(p.y-r.a.y)*R0.n.y)>r.run/2?1:0,pl=roofPlanes(r)[side];
     const G=roofGeom(pl),u=(p.x-pl.a.x)*G.d.x+(p.y-pl.a.y)*G.d.y,rr=(p.x-pl.a.x)*G.n.x+(p.y-pl.a.y)*G.n.y;
@@ -6817,7 +6809,7 @@ function makeRel(t,p){
   return null;
 }
 function drawGhost(){
-  if(!W||!ghIn||drag||nav2==='hand'||!GHTOOL.includes(tool))return;
+  if(!W||!(ghIn||ghIn3&&ghP)||drag||nav2==='hand'||!GHTOOL.includes(tool))return;
   const p=mouse,px=1/view.z,ev=window.__ev,poly=q=>{g.beginPath();q.forEach((v,i)=>i?g.lineTo(v.x,v.y):g.moveTo(v.x,v.y));g.closePath();};
   g.save();g.setTransform(dpr,0,0,dpr,0,0);g.scale(view.z,view.z);g.translate(-view.x,-view.y);g.globalAlpha=.6;g.lineWidth=2*px;g.strokeStyle='#e0a000';g.textAlign='center';g.textBaseline='middle';
   const txt=(t,x,y)=>{g.font=(11*px)+'px system-ui,sans-serif';const w=g.measureText(t).width+8*px;g.globalAlpha=.8;g.fillStyle='#fff';g.fillRect(x-w/2,y-9*px,w,18*px);g.globalAlpha=1;g.fillStyle='#1f2430';g.fillText(t,x,y);};
@@ -6848,8 +6840,82 @@ document.addEventListener('keydown',e=>{if(tool!=='furn'||e.ctrlKey||e.metaKey||
 HINTS.furn='';
 function startFurn(type){const t=CAT[type];setTool('furn');furnT=type;furnRot=0;furnMir=false;if(sel)select(null);
   $('#hint').textContent=t.n+': klicka där den ska stå. '+(t.wall?'Den söker sig till närmaste vägg.':'Den söker sig till väggar och andra möbler, håll Alt för fri placering. R vrider, S speglar.')+' Skift+klick placerar flera. Esc avbryter.';draw();}
-/* bara 3D-vyn framme eller pekskärm: lägg in möbeln direkt som förut */
-const ghDirekt=()=>document.body.classList.contains('v-3d')||!matchMedia('(any-hover:hover)').matches;
+/* pekskärm: lägg in möbeln direkt som förut */
+const ghDirekt=()=>!matchMedia('(any-hover:hover)').matches;
+/* ---------- samma förhandsvisning i 3D ----------
+   Pekaren i 3D räknas om till en punkt i planen. Pekar man på en vägg eller ett tak gäller just den väggen/det taket (ghForce/ghRoof). */
+let ghIn3=false,gh3=null,ghForce=null,ghRoof=null;
+function ghPlace(p,e){ // klick: placera det som sitter på markören
+  if(tool==='furn'){placeFurn(p,e);return true;}
+  if(tool==='el'){placeEl(elKind,p);draw();return true;}
+  if(tool==='skylight'||tool==='dormer'){const el=makeRel(tool,p);
+    if(el){el.id=uid();S.rel.push(el);fixRel();changed();setTool('select');select({kind:'rel',id:el.id});}return true;}
+  if(tool==='door'||tool==='window'){const o=makeOpen(tool,p);
+    if(o){o.id=uid();S.open.push(o);changed();setTool('select');select({kind:'open',id:o.id});}
+    else $('#hint').textContent=ghWall(p)?'Väggen är för kort för den bredden.':'Klicka närmare en vägg.';return true;}
+  if(tool==='gv'){const T=GV[gTool.k]||GV.lov,v={id:uid(),k:gTool.k,x:Math.round(p.x),y:Math.round(p.y),d:T.d,h:T.h};gd().vx.push(v);changed();select({kind:'gv',id:v.id});return true;}
+  return false;
+}
+const ghPlan=(z)=>{const v=new THREE.Vector3();return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-z*M),v)&&v.distanceTo(ray.ray.origin)<150?v:null;};
+/* första synliga träff (det som snittet har klippt bort räknas inte) */
+const ghHits=G=>ray.intersectObjects(G.children,true).filter(h=>cutPlanes.every(c=>c.distanceToPoint(h.point)>=-1e-4));
+function ghPoint3(e){
+  pointer3(e);ghForce=null;ghRoof=null;const base=lvBase(tool==='gv'?S.levels[0].id:S.cur),xy=v=>({x:v.x/M,y:v.z/M});
+  if(tool==='skylight'||tool==='dormer'){for(const h of ghHits(roofGroup)){let q=h.object;while(q&&q.userData.roof===undefined)q=q.parent;const r=q&&roofById(q.userData.roof);if(r){ghRoof=r;return xy(h.point);}}return null;}
+  if(tool==='gv'){const v=ghPlan(base);return v?xy(v):null;}
+  const fv=ghPlan(base),fd=fv?fv.distanceTo(ray.ray.origin):1e9,vagg=tool==='door'||tool==='window'||(tool==='el'&&EL[elKind].wall)||(tool==='furn'&&!$('#wallsT').checked);
+  if(vagg)for(const h of ghHits(wallGroup)){if(h.distance>fd+.001&&tool==='furn')break;
+    let q=h.object,w=null,slab=false;while(q){if(q.userData.wall!==undefined){w=wallById(q.userData.wall);break;}if(q.userData.slab!==undefined)slab=true;q=q.parent;}
+    if(slab)break;if(!w)continue;
+    const p=xy(h.point);if(tool!=='furn'){ghForce=w;return p;}
+    if(lvOf(w)!==S.cur)continue; // möbel: ställ den framför väggytan man pekar på
+    const t=CAT[furnT],d=wdir(w),s=(p.x-w.a.x)*d.x+(p.y-w.a.y)*d.y,sg=ghSide(w,p),o=w.t/2+t.d/2+1;return{x:w.a.x+d.x*s-d.y*sg*o,y:w.a.y+d.y*s+d.x*sg*o};}
+  if(tool==='el'&&!EL[elKind].wall){const g=makeEl(elKind,{x:0,y:0}),v=g&&ghPlan(base+(+g.z||0));if(v)return xy(v);} // taklampor följer markören i takhöjd
+  return fv?xy(fv):null;
+}
+function ghMesh3(p){
+  const T=new THREE.Group();
+  if(tool==='furn'&&CAT[furnT]){const ev=window.__ev;T.add(furnMesh3(makeFurn(furnT,p,ev&&ev.altKey).f));}
+  else if(tool==='el'&&EL[elKind]){const e=makeEl(elKind,p);if(!e)return null;buildEls([e],T);}
+  else if(tool==='door'||tool==='window'){const o=makeOpen(tool,p);if(!o)return null;const w=wallById(o.wall),d=wdir(w),g=new THREE.Group();
+    g.position.set(w.a.x*M,lvBase(lvOf(w))*M,w.a.y*M);g.rotation.y=-Math.atan2(d.y,d.x);g.scale.z=(w.t/2+12)/Math.max(20,w.t/2-12); // lite utanför väggytan så att den syns
+    const pr=wallProfile(w),x0=o.c-o.w/2,x1=o.c+o.w/2,top=Math.min(o.sill+o.h,...[x0,x1].flatMap(x=>[-1,1].map(q=>wallTopQ(w,pr,x,q*w.t/2)-1)));
+    open3D(g,o,x0,x1,top,w.t);T.add(g);}
+  else if(tool==='skylight'||tool==='dormer'){const e=makeRel(tool,p);if(!e)return null;
+    const sg=roofGroup,sr=S.rel,sR=S.roofs;try{roofGroup=new THREE.Group();S.rel=[e];S.roofs=[roofById(e.roof)];buildRoofs();
+      for(const g of roofGroup.children.slice()){const bort=g.children.filter(c=>c.userData.rel!==-1);const D=new THREE.Group();for(const b of bort){g.remove(b);D.add(b);}disposeGroup(D);if(g.children.length){g.position.y+=.03;T.add(g);}}
+    }finally{roofGroup=sg;S.rel=sr;S.roofs=sR;}}
+  else if(tool==='gv'){const V=GV[gTool.k]||GV.lov,m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshStandardMaterial({color:V.c}));m.scale.set(V.d/2*M,V.h/2*M,V.d/2*M);m.position.set(p.x*M,V.h/2*M,p.y*M);T.add(m);}
+  else return null;
+  const gl=c=>{const m=c.clone();m.opacity=Math.min(m.transparent?m.opacity:1,.6);m.transparent=true;m.depthWrite=false;m.clippingPlanes=null;if(tool==='skylight'){m.opacity=.75;m.color.set('#4f9fe0');}if(m.emissive&&tool!=='el')m.emissive.setHex(0x2a2410);return m;};
+  T.traverse(n=>{if(!n.material)return;const a=n.material;n.material=Array.isArray(a)?a.map(gl):gl(a);n.castShadow=false;n.receiveShadow=false;n.renderOrder=5;});
+  const c=T.children[0];if(!c)return null; // gul kontur runt, så att ljusa saker syns mot ljusa väggar
+  const P=c.position.clone(),Q=c.quaternion.clone(),Z=c.scale.clone();c.position.set(0,0,0);c.quaternion.set(0,0,0,1);c.scale.set(1,1,1);c.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(c);c.position.copy(P);c.quaternion.copy(Q);c.scale.copy(Z);
+  if(!b.isEmpty()){const z=b.getSize(new THREE.Vector3()),bg=new THREE.BoxGeometry(z.x+.01,z.y+.01,z.z+.01),l=new THREE.LineSegments(new THREE.EdgesGeometry(bg),new THREE.LineBasicMaterial({color:0xe0a000,depthTest:false,transparent:true}));
+    bg.dispose();b.getCenter(l.position);l.renderOrder=6;c.add(l);}
+  return T;
+}
+function drawGhost3(){
+  if(typeof THREE==='undefined'||!renderer)return;
+  if(gh3){scene.remove(gh3);disposeGroup(gh3);gh3=null;}
+  const on=GHTOOL.includes(tool),p=ghP;
+  if(on&&(ghIn3||ghIn)&&!drag&&!drag3&&p){gh3=ghMesh3(p);if(gh3)scene.add(gh3);}
+  if(ghIn3&&nav3==='pil')c3.style.cursor=on?(gh3?'crosshair':'not-allowed'):'';
+}
+let ghP=null;
+{const _d=draw;draw=function(){if(ghIn)ghP=mouse;_d.apply(this,arguments);drawGhost3();};}
+{let dn=null;
+ const stop=e=>{e.stopImmediatePropagation();e.preventDefault();},akt=e=>GHTOOL.includes(tool)&&nav3==='pil'&&connectWall==null&&e.pointerType!=='touch'&&renderer;
+ c3.addEventListener('pointermove',e=>{if(!akt(e)||(e.buttons&&!dn))return;window.__ev=e;ghIn3=true;const q={clientX:e.clientX,clientY:e.clientY};
+   if(!ghRaf)ghRaf=requestAnimationFrame(()=>{ghRaf=0;if(!ghIn3||!GHTOOL.includes(tool))return;ghP=ghPoint3(q);if(ghP)mouse=ghP;draw();});},true);
+ c3.addEventListener('pointerdown',e=>{dn=null;if(e.button!==0||!akt(e))return;dn={x:e.clientX,y:e.clientY};if(!e.altKey)stop(e);},true); // Alt + dra roterar vyn som vanligt
+ c3.addEventListener('pointerup',e=>{const d=dn;dn=null;if(!d||e.button!==0||!akt(e))return;if(!e.altKey)stop(e);if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)return;
+   window.__ev=e;ghIn3=true;const p=ghPoint3(e);if(!p)return;const o=ghForce||ghRoof;
+   if(o&&lvOf(o)!==S.cur){const r=ghRoof;setLevel(lvOf(o));ghRoof=r;}
+   if(tool==='gv')gToLevel1();ghPlace(p,e);},true);
+ c3.addEventListener('pointerleave',()=>{if(!ghIn3)return;ghIn3=false;ghForce=ghRoof=ghP=null;c3.style.cursor='';draw();});
+ c2.addEventListener('pointerenter',()=>{ghIn3=false;ghForce=ghRoof=null;},true);}
 PANELS.splice(PANELS.findIndex(p=>p.id==='sol'),0,{id:'gard',zone:(LAY.zones&&LAY.zones.gard)||'L',t:'Trädgård och tomt'});
 IC.gard='<circle cx="8" cy="6.2" r="4.3"/><path d="M8 10.5v4M5.5 14.5h5"/>';
 STABS.splice(STABS.findIndex(x=>x[0]==='bl')+1,0,['gard','Trädgård']);
