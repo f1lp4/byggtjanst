@@ -310,7 +310,7 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
     <button data-t="floor">Golv</button>
     <button data-t="slab">Bjälklag</button>
     <button data-t="stair" title="Trappa i hål: klicka två hörn av hålet">Trappa</button>
-    <button data-t="rail" title="Räcke: klicka punkter längs räcket (1000 mm högt)">Räcke</button>
+    <button data-t="rail" title="Räcke: klicka punkter längs räcket">Räcke</button>
   </div>
   <div class="row"><label><input type="checkbox" id="ortho"> Alltid rätvinkligt (håll Shift för 90° tillfälligt)</label></div>
   <div id="newOpen" hidden></div>
@@ -981,7 +981,10 @@ function finishSlab(){
   const pts=[];for(const p of fpts)if(!pts.length||Math.hypot(p.x-pts[pts.length-1].x,p.y-pts[pts.length-1].y)>1)pts.push({x:p.x,y:p.y});
   if(pts.length<3){fpts=[];draw();return;}
   const lv=curLv(),fl=tool==='floor';
-  const s={id:uid(),lv:lv.id,kind:fl?'floor':'slab',pts,t:fl?20:(lv.slab||300),color:fl?'#cdb592':'#9a9a9a',name:fl?'Golv':'Bjälklag'};
+  const T=NEWO[fl?'floor':'slab'],s={id:uid(),lv:lv.id,kind:fl?'floor':'slab',pts,t:T.t>0?T.t:(fl?20:lv.slab||300),color:T.color,name:T.name||(fl?'Golv':'Bjälklag')};
+  if(T.rec!=null)s.rec=T.rec;
+  if(fl){if(T.mat&&T.mat!=='egen')s.mat=T.mat;if(T.rot)s.rot=T.rot;if(T.tile)s.tile=T.tile;if(T.art)s.art=T.art;}
+  else if(T.t>0&&S.levels.indexOf(lv)>0)lv.slab=s.t;
   S.slabs.push(s);fpts=[];changed();setTool('select');select({kind:'slab',id:s.id});
 }
 /* ---------- tak, takfönster, takkupa ----------
@@ -1058,7 +1061,6 @@ function relRuns(e,r,G){
   return[e.r0,Math.min(r.run,e.r0+e.fh/Math.max(G.tan,0.05))];
 }
 /* Takkupa med sadeltak: lutning (e.rs, standard = huvudtakets), nockhöjd hk över planets golv och var nocken möter huvudtaket (zr, vågrätt från takfot). */
-let last_dormerTak='plant'; // ny takkupa får samma taktyp som man senast valde
 function dormerRidge(e,r,G){
   const rs=Math.min(70,Math.max(5,+e.rs||G.al*180/Math.PI))*Math.PI/180,h0=roofH0(r),[r0]=relRuns(e,r,G);
   const ht=h0+r0*G.tan+e.fh,hk=ht+e.w/2*Math.tan(rs);
@@ -1431,6 +1433,7 @@ function addWallRef(a,b){
   // snappar man tillbaka till första väggens hörn: stäng mot klicklinjens startpunkt
   if(cont&&wChain.firstA&&same(b,wChain.firstA,2))b={x:wChain.firstRef.x,y:wChain.firstRef.y};
   const o=wallOff(a,b),w=addWall({x:a.x+o.x,y:a.y+o.y},{x:b.x+o.x,y:b.y+o.y});if(!w)return null;
+  if(NEWO.wall.h>0)w.h=NEWO.wall.h;if(S.wallTyp&&wtypes().some(x=>x.id===S.wallTyp))w.typ=S.wallTyp;
   const join=(w1,w2)=>{const d1={x:w1.b.x-w1.a.x,y:w1.b.y-w1.a.y},d2={x:w2.b.x-w2.a.x,y:w2.b.y-w2.a.y},den=d1.x*d2.y-d1.y*d2.x;
     if(Math.abs(den)<1e-3*Math.hypot(d1.x,d1.y)*Math.hypot(d2.x,d2.y))return;
     const t=((w2.a.x-w1.a.x)*d2.y-(w2.a.y-w1.a.y)*d2.x)/den,P={x:Math.round(w1.a.x+d1.x*t),y:Math.round(w1.a.y+d1.y*t)};w1.b={...P};w2.a={...P};};
@@ -1440,11 +1443,72 @@ function addWallRef(a,b){
   wChain.prev=w;wChain.prevRef={x:b.x,y:b.y};
   return w;
 }
-/* Inställningar för NY dörr/nytt fönster, visas under verktygsknapparna när Dörr eller Fönster är valt. Sparas i webbläsaren. */
-const NEWO_DEF={door:{kind:'door',w:900,h:2100,sill:0},window:{kind:'window',w:1200,h:1200,sill:900,sx:0,sy:0}};
+/* Inställningar för det som ritas härnäst, visas under verktygsknapparna för det valda byggverktyget. Sparas i webbläsaren
+   (väggens tjocklek, placering och väggtyp sparas i projektet). Nytt verktyg: lägg standardvärden i NEWO_DEF och fält i NEWF. */
+const NEWO_DEF={door:{kind:'door',w:900,h:2100,sill:0},window:{kind:'window',w:1200,h:1200,sill:900,sx:0,sy:0},
+  wall:{h:0},floor:{name:'Golv',mat:'egen',color:'#cdb592',t:20,rot:0,tile:100,art:'',rec:null},slab:{name:'Bjälklag',color:'#9a9a9a',t:0,rec:null},
+  roof:{type:'pulpet',run:3000,slope:30,h0:0,oh:400,rec:null,pen:false},skylight:{w:780,l:980},dormer:{w:2000,fh:1400,ww:1200,wh:1200,sill:600,tak:'plant'},
+  stair:{kind:'auto',edge:'auto',mir:false,rise:175,hole:true,hr:'bada',hrH:900},rail:{typ:'spjalor',h:1000}};
 let NEWO=(()=>{try{return Object.assign(JSON.parse(JSON.stringify(NEWO_DEF)),JSON.parse(localStorage.getItem('byggtjanst-newopen')||'{}'));}catch(e){return JSON.parse(JSON.stringify(NEWO_DEF));}})();
 const newOpenT=t=>NEWO[t==='door'?'door':'window'];
-function renderNewOpen(){const B=$('#newOpen');if(!B)return;B.hidden=!(tool==='door'||tool==='window');if(B.hidden)return;
+const saveNewo=()=>{try{localStorage.setItem('byggtjanst-newopen',JSON.stringify(NEWO));}catch(e){}};
+const NEWF={ // fält per verktyg: (B = rutan, T = inställningarna, h = hjälpare)
+  wall(B,T,h){
+    const upd=()=>{persist();updWallBar();if(!sel)renderProps();draw();};
+    B.append(mkRow('Tjocklek (mm)',mkNum('nw',S.wallT,v=>{if(v>=20){S.wallT=v;upd();}})));
+    h.sel('Placering mot linjen du ritar',[['L','Vänster'],['C','Mitt'],['R','Höger']],wallJ(),v=>{S.wallJ=v;upd();});
+    h.num('Höjd (mm, 0 = planets våningshöjd)','h',0);
+    h.sel('Väggtyp (inköpsspec)',[[0,'— ej vald —'],...wtypes().map(x=>[x.id,x.name+' ('+x.stud+')'])],S.wallTyp||0,v=>{S.wallTyp=+v||0;persist();renderNewOpen();});
+    const wt=wtypes().find(x=>x.id===S.wallTyp),rc=wt&&wt.rec!=null?wt.rec:null;
+    B.append(mkRow('Färdig konstruktion (recept)',recSel('wall',rc,i=>{S.wallTyp=i==null?0:wtFromRecipe(i).id;persist();renderNewOpen();})));
+    if(rc!=null)recInfo(B,rc,v=>{S.wallT=v;upd();renderNewOpen();},S.wallT);
+  },
+  floor(B,T,h){
+    h.sel('Golvmaterial (ungefärlig färg/mönster)',FLOORMATS.map(m=>[m.id,m.n]),T.mat,v=>{T.mat=v;const m=FLOORMATS.find(x=>x.id===v);if(m&&m.c)T.color=m.c;h.save();renderNewOpen();});
+    const fm=FLOORMATS.find(x=>x.id===T.mat);
+    if(fm&&fm.pat!=='none')h.opt('Mönsterriktning (bräder/plattor)','rot',[[0,'Åt höger i planen (0°)'],[90,'Uppåt/nedåt i planen (90°)'],[45,'Diagonalt (45°)'],[135,'Diagonalt (135°)']],true);
+    if(fm&&fm.pat==='tile')h.opt('Plattstorlek','tile',[100,150,200,300].map(v=>[v,v+' × '+v+' mm']),true);
+    h.col();h.num('Tjocklek (mm)','t',5);h.txt('Namn','name');h.txt('Produkt / artikelnr','art');h.rec('floor',true);
+    h.note('Egen mönsterbild väljer du under Egenskaper när golvet är ritat.');
+  },
+  slab(B,T,h){h.num('Tjocklek (mm, 0 = planets bjälklag)','t',0);h.col();h.txt('Namn','name');h.rec('slab',true);
+    h.note('Anger du en egen tjocklek ändras även planets bjälklagstjocklek (inte på plan 1).');},
+  roof(B,T,h){
+    h.opt('Taktyp','type',[['pulpet','Pulpettak (lutar åt ett håll)'],['sadel','Sadeltak (nock i mitten)']],false,true);
+    h.num(T.type==='sadel'?'Bredd, takfot till takfot (mm)':'Bredd (mm, vågrätt)','run',200);h.num('Lutning (°)','slope',1,80);
+    h.num('Takfotens höjd (mm, 0 = auto)','h0',0);h.num('Takutsprång längs takfallet (mm)','oh',0);
+    h.chk('Genomtränger andra tak (kupa): klipper hål i taken under','pen');h.rec('roof');},
+  skylight(B,T,h){h.num('Bredd (mm)','w',100);h.num('Längd längs taket (mm)','l',100);},
+  dormer(B,T,h){h.opt('Tak på kupan','tak',[['plant','Plant (pulpet)'],['sadel','Sadeltak med gavel']]);
+    h.num('Bredd (mm)','w',300);h.num('Fasadhöjd (mm)','fh',300);h.num('Fönsterbredd (mm)','ww',100);h.num('Fönsterhöjd (mm)','wh',100);h.num('Parapet från kupans botten (mm)','sill',0);},
+  stair(B,T,h){
+    h.opt('Typ','kind',[['auto','Automatisk (efter hålets form)'],['U','U-trappa'],['rak','Rak trappa']]);
+    h.opt('Trappan börjar vid','edge',[['auto','Automatiskt (efter hålets form)'],['S','Nederkanten i planen'],['N','Överkanten i planen'],['E','Högerkanten'],['W','Vänsterkanten']]);
+    h.chk('Spegla (första loppet på andra sidan)','mir');h.num('Önskad stighöjd (mm)','rise',120,220);h.chk('Skär hål i bjälklaget/golvet ovanför','hole');
+    h.opt('Handledare','hr',[['bada','Båda sidor'],['ytter','Ena sidan (yttre)'],['inner','Andra sidan (inre)'],['ingen','Ingen']]);h.num('Handledarens höjd över stegnosen (mm)','hrH',600,1200);
+    h.note('Kontrollera stighöjd och handledare mot gällande regler.');},
+  rail(B,T,h){h.opt('Typ','typ',Object.keys(RAILT).map(k=>[k,RAILT[k]]));h.num('Höjd (mm)','h',300);h.note('Kontrollera räckeshöjd och barnsäkerhet mot gällande regler.');}
+};
+const NEWN={wall:['Ny vägg','klicka startpunkt och sedan nästa punkt'],floor:['Nytt golv','klicka hörnen, Enter avslutar'],slab:['Nytt bjälklag','klicka hörnen, Enter avslutar'],roof:['Nytt tak','klicka två punkter för takfoten'],
+  skylight:['Nytt takfönster','klicka på ett tak'],dormer:['Ny takkupa','klicka på ett tak'],stair:['Ny trappa','klicka två motstående hörn av hålet'],rail:['Nytt räcke','klicka punkter, Enter avslutar']};
+function renderNewTool(B,k){
+  const T=NEWO[k],save=saveNewo;B.innerHTML='';
+  const sel2=(lbl,opts,val,fn)=>{const s=document.createElement('select');for(const [v,n] of opts){const o=document.createElement('option');o.value=v;o.textContent=n;s.append(o);}s.value=String(val);s.onchange=()=>{s.blur();fn(s.value);};B.append(mkRow(lbl,s));};
+  const h={save,sel:sel2,
+    note(x){const n=document.createElement('div');n.className='note';n.textContent=x;B.append(n);},
+    opt(lbl,key,opts,num,re){sel2(lbl,opts,T[key],v=>{T[key]=num?+v:v;save();if(re)renderNewOpen();});},
+    num(lbl,key,min,max){const i=mkNum('n'+key,T[key],v=>{T[key]=Math.max(min,max?Math.min(max,v):v);i.value=T[key];save();});B.append(mkRow(lbl,i));},
+    txt(lbl,key){B.append(mkRow(lbl,mkTxt(T[key],v=>{T[key]=v;save();})));},
+    chk(lbl,key){const i=document.createElement('input');i.type='checkbox';i.checked=!!T[key];i.onchange=()=>{T[key]=i.checked;i.blur();save();};B.append(mkRow(lbl,i));},
+    col(){const i=document.createElement('input');i.type='color';i.value=T.color;i.onchange=()=>{T.color=i.value;save();};B.append(mkRow('Färg',i));},
+    rec(g,thick){B.append(mkRow('Färdig konstruktion (recept)',recSel(g,T.rec,i=>{T.rec=i;save();renderNewOpen();})));if(T.rec!=null)recInfo(B,T.rec,thick?v=>{T.t=v;save();renderNewOpen();}:null,T.t);}};
+  const n=document.createElement('div');n.className='note';const b=document.createElement('b');b.textContent=NEWN[k][0];n.append(b,' · '+NEWN[k][1]);B.append(n);
+  NEWF[k](B,T,h);
+  const d=document.createElement('div');d.className='btns';d.append(mkBtn('Standard',()=>{NEWO[k]=JSON.parse(JSON.stringify(NEWO_DEF[k]));save();
+    if(k==='wall'){S.wallT=120;S.wallJ='L';S.wallTyp=0;persist();updWallBar();if(!sel)renderProps();}renderNewOpen();}));B.append(d);
+}
+function renderNewOpen(){const B=$('#newOpen');if(!B)return;B.hidden=!(tool==='door'||tool==='window'||NEWF[tool]);if(B.hidden)return;
+  if(NEWF[tool]){renderNewTool(B,tool);return;}
   const T=newOpenT(tool),door=tool==='door',sv=()=>localStorage.setItem('byggtjanst-newopen',JSON.stringify(NEWO));B.innerHTML='';
   const h=document.createElement('div');h.className='note';h.innerHTML='<b>'+(door?'Ny dörr':'Nytt fönster')+'</b> · klicka på en vägg för att sätta in';B.append(h);
   if(door){const t=document.createElement('select');t.innerHTML='<option value="door">Dörr</option><option value="fdoor">Fönsterdörr</option>';t.value=T.fd?'fdoor':'door';
@@ -1460,7 +1524,9 @@ function renderNewOpen(){const B=$('#newOpen');if(!B)return;B.hidden=!(tool==='d
   for(const [n,w,hh] of pre)b.append(mkBtn(n,()=>{T.w=w;T.h=hh;sv();renderNewOpen();}));
   b.append(mkBtn('Standard',()=>{NEWO[door?'door':'window']=JSON.parse(JSON.stringify(NEWO_DEF[door?'door':'window']));sv();renderNewOpen();}));B.append(b);}
 {const _st=setTool;setTool=function(t){_st.apply(this,arguments);renderNewOpen();};}
-function updWallBar(){const b=$('#wallBar');if(!b)return;b.hidden=tool!=='wall';$('#wbT').value=S.wallT;b.querySelectorAll('[data-j]').forEach(x=>x.classList.toggle('on',x.dataset.j===wallJ()));}function delItem(s){
+function updWallBar(){const b=$('#wallBar');if(!b)return;b.hidden=tool!=='wall';$('#wbT').value=S.wallT;b.querySelectorAll('[data-j]').forEach(x=>x.classList.toggle('on',x.dataset.j===wallJ()));
+  if(tool==='wall'&&!$('#newOpen').contains(document.activeElement))renderNewOpen();}
+function delItem(s){
   if(s.kind==='wall'){S.walls=S.walls.filter(w=>w.id!==s.id);S.open=S.open.filter(o=>o.wall!==s.id);}
   if(s.kind==='open')S.open=S.open.filter(o=>o.id!==s.id);
   if(s.kind==='furn')S.furn=S.furn.filter(f=>f.id!==s.id);
@@ -1705,7 +1771,7 @@ c2.addEventListener('pointerdown',e=>{
     const q=snapPt(p,rpts[0],rpts.length&&orthoOn(e));
     if(!rpts.length){rpts=[q];}
     else if(len(rpts[0],q)>=100){
-      const r={id:uid(),lv:curLv().id,a:rpts[0],b:q,run:3000,slope:30,h0:0};S.roofs.push(r);rpts=[];changed();setTool('select');select({kind:'roof',id:r.id});
+      const r={id:uid(),lv:curLv().id,a:rpts[0],b:q,...NEWO.roof};S.roofs.push(r);rpts=[];changed();setTool('select');select({kind:'roof',id:r.id});
     }
     draw();return;
   }
@@ -1717,8 +1783,8 @@ c2.addEventListener('pointerdown',e=>{
         const R0=roofGeom(r),side=r.type==='sadel'&&((p.x-r.a.x)*R0.n.x+(p.y-r.a.y)*R0.n.y)>r.run/2?1:0,pl=roofPlanes(r)[side];
         const G=roofGeom(pl),u=(p.x-pl.a.x)*G.d.x+(p.y-pl.a.y)*G.d.y,rr=(p.x-pl.a.x)*G.n.x+(p.y-pl.a.y)*G.n.y;
         const el=tool==='skylight'
-          ?{id:uid(),roof:r.id,side,kind:'skylight',u:Math.round(u),w:780,l:980,s:Math.round(rr/Math.max(Math.cos(G.al),0.05))}
-          :{id:uid(),roof:r.id,side,kind:'dormer',u:Math.round(u),w:2000,fh:1400,r0:Math.round(rr),ww:1200,wh:1200,sill:600,tak:last_dormerTak};
+          ?{id:uid(),roof:r.id,side,kind:'skylight',u:Math.round(u),...NEWO.skylight,s:Math.round(rr/Math.max(Math.cos(G.al),0.05))}
+          :{id:uid(),roof:r.id,side,kind:'dormer',u:Math.round(u),...NEWO.dormer,r0:Math.round(rr)};
         S.rel.push(el);fixRel();changed();setTool('select');select({kind:'rel',id:el.id});return;
       }
     }
@@ -2380,7 +2446,7 @@ function renderProps(){
       P.append(mkRow('Längd längs taket (mm)',mkNum('el',e.l,v=>{e.l=v;fixRel();changed();})));
       P.append(mkRow('Avstånd från takfot, längs taket (mm)',mkNum('es',e.s,v=>{e.s=v;fixRel();changed();})));
     }else{
-      P.append(mkRow('Tak på kupan',mkSel(['Plant (pulpet)','Sadeltak med gavel'],e.tak==='sadel'?'Sadeltak med gavel':'Plant (pulpet)',v=>{e.tak=v.startsWith('Sadel')?'sadel':'plant';last_dormerTak=e.tak;changed();renderProps();})));
+      P.append(mkRow('Tak på kupan',mkSel(['Plant (pulpet)','Sadeltak med gavel'],e.tak==='sadel'?'Sadeltak med gavel':'Plant (pulpet)',v=>{e.tak=v.startsWith('Sadel')?'sadel':'plant';NEWO.dormer.tak=e.tak;saveNewo();changed();renderProps();})));
       if(e.tak==='sadel'){const r=rplane(e),al=Math.round(roofGeom(r).al*180/Math.PI);
         P.append(mkRow('Kupans taklutning (°, standard = husets '+al+'°)',mkNum('ers',e.rs||al,v=>{e.rs=v;changed();})));}
       P.append(mkRow('Fasadhöjd (mm)',mkNum('efh',e.fh,v=>{e.fh=v;fixRel();changed();})));
@@ -3627,7 +3693,7 @@ function drawStairs(g,px){
 }
 function addStair(a,b){
   const w=Math.abs(b.x-a.x),d=Math.abs(b.y-a.y);if(w<600||d<600){alert('Hålet är för litet (minst 600 × 600 mm).');return;}
-  const st={id:uid(),lv:curLv().id,x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w,d,kind:'auto',edge:d>=w?'S':'E',mir:false,rise:175,hole:true};
+  const st={id:uid(),lv:curLv().id,x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w,d,...NEWO.stair};if(st.edge==='auto')st.edge=d>=w?'S':'E';
   stairs().push(st);changed();setTool('select');select({kind:'stair',id:st.id});
 }
 function stairProps(P,st){
@@ -5833,7 +5899,7 @@ function rails3D(){
 }
 function railHit(p){const tol=8/view.z;for(const r of rails()){if(!onCur(r))continue;for(let i=1;i<r.pts.length;i++)if(ptSeg(p,r.pts[i-1],r.pts[i]).d<=Math.max(40,tol))return{kind:'rail',id:r.id};}return null;}
 function railFinish(){const pts=[];for(const p of rlpts)if(!pts.length||len(p,pts[pts.length-1])>1)pts.push({x:Math.round(p.x),y:Math.round(p.y)});rlpts=[];
-  if(pts.length<2){draw();return;}const r={id:uid(),lv:curLv().id,pts,h:1000,typ:'spjalor'};rails().push(r);changed();select({kind:'rail',id:r.id});}
+  if(pts.length<2){draw();return;}const r={id:uid(),lv:curLv().id,pts,...NEWO.rail};rails().push(r);changed();select({kind:'rail',id:r.id});}
 c2.addEventListener('pointerdown',e=>{
   if(e.button!==0||spaceDown)return;const p=toWorld(e);
   if(tool==='rail'){e.stopImmediatePropagation();e.preventDefault();mouse=p;window.__ev=e;rlpts.push(snapPt(p,rlpts[rlpts.length-1],rlpts.length&&orthoOn(e)));draw();return;}
@@ -5859,7 +5925,7 @@ document.addEventListener('keydown',e=>{if(tool!=='rail'||(e.target&&/INPUT|SELE
 {const _b=boxItems;boxItems=function(a,b,win){const out=_b(a,b,win),x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),inR=q=>q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1;
   for(const r of rails())if(onCur(r)&&(win?r.pts.every(inR):r.pts.some(inR)))out.push({kind:'rail',id:r.id});return out;};}
 {const _st=setTool;setTool=function(t){rlpts=[];_st(t);};}
-HINTS.rail='Räcke: klicka punkter längs räcket. Dubbelklick eller Enter avslutar. Höjd 1000 mm, typ ändras under Egenskaper. Håll Shift för 90°.';
+HINTS.rail='Räcke: klicka punkter längs räcket. Dubbelklick eller Enter avslutar. Typ och höjd väljer du under Verktyg. Håll Shift för 90°.';
 {const _r=renderProps;renderProps=function(){_r();if(multi.length>1||!sel||sel.kind!=='rail')return;const r=rails().find(x=>x.id===sel.id);if(!r)return;
   $('#propsTitle').textContent='Egenskaper · Räcke';const P=$('#props');P.innerHTML='';
   const s=document.createElement('select');for(const k in RAILT){const o=document.createElement('option');o.value=k;o.textContent=RAILT[k];s.append(o);}s.value=r.typ||'spjalor';s.onchange=()=>{r.typ=s.value;changed();};
@@ -6132,7 +6198,7 @@ gardPanel();
    så programmet fyller själv 94 % av skärmens arbetsyta, centrerat. I en vanlig flik ignorerar webbläsaren anropen. */
 try{if(location.protocol==='file:'){const K=0.94;
   const fill=()=>{const aw=screen.availWidth,ah=screen.availHeight,w=Math.round(aw*K),h=Math.round(ah*K);if(Math.abs(outerWidth-w)>24||Math.abs(outerHeight-h)>24){moveTo((screen.availLeft||0)+Math.round((aw-w)/2),(screen.availTop||0)+Math.round((ah-h)/2));resizeTo(w,h)}};fill();addEventListener('load',()=>setTimeout(fill,150))}}catch(e){}
-$('#wbT').onchange=e=>{const v=parseFloat(e.target.value);if(v>=20){S.wallT=v;persist();if(!sel)renderProps();draw();}};
+$('#wbT').onchange=e=>{const v=parseFloat(e.target.value);if(v>=20){S.wallT=v;persist();if(!sel)renderProps();renderNewOpen();draw();}};
 document.querySelectorAll('#wallBar [data-j]').forEach(b=>b.onclick=()=>{S.wallJ=b.dataset.j;persist();updWallBar();if(!sel)renderProps();draw();});
 updWallBar();
 document.title='Byggtjänst';
