@@ -94,9 +94,18 @@ html.ro #p2{box-shadow:inset 0 0 0 3px var(--warn)}
 #ctxMenu .kb{float:right;color:#888;margin-left:18px;font-size:11.5px}
 .tools{display:flex;flex-wrap:wrap;gap:6px}
 .cat{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.cat button{text-align:left;padding:4px 8px;font-size:13px}
+.cat button{text-align:left;padding:4px 8px;font-size:13px}.cat button.on{outline:2px solid var(--acc);outline-offset:-2px}
 #catSub{margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#444)}#catSub[hidden]{display:none}
 .anaCard{background:#fff;color:#222;border-radius:6px;padding:14px 18px;margin:0 0 16px;max-width:1000px}.anaCard h2{font-size:16px;margin:0 0 8px}.anaCard .note{color:#444}.anaCard table{width:100%;background:#fff;color:#222;border-collapse:collapse}.anaCard th{background:#eef1f4;color:#222}.anaCard td,.anaCard th{border:1px solid #d5d9de;padding:3px 6px}.anaCard td input,.anaCard td select{background:#fff;color:#222;border:1px solid #bbb}.anaCard details{margin-top:8px}.anaCard summary{cursor:pointer;color:#2f6f9f}
+.stab[data-k=prod]{margin-left:10px;border:1px solid var(--red);border-bottom:0;font-weight:600}
+.pbar{height:8px;border-radius:4px;background:rgba(128,128,128,.3);overflow:hidden;margin:4px 0 8px}.pbar i{display:block;height:100%;background:#2f7d4f}
+.pchk{display:flex;gap:8px;align-items:flex-start;margin:5px 0;font-size:13px}.pchk input{flex:none;margin-top:2px}
+.pfas{font-size:18px;margin:18px 0 8px;max-width:1000px;color:var(--ink)}.prodS{color-scheme:light}.prodS h2{margin-bottom:6px}.prodS.klar{opacity:.6}.pwho{color:#fff;font-size:12px;padding:2px 8px;border-radius:10px}.pcnt{margin-left:10px;color:#666;font-size:12.5px}
+.prodS .note{margin:8px 0}.pmap{display:block;width:100%;height:auto;margin:8px 0;border:1px solid #e2e5e9;border-radius:4px;background:#fff}
+.pdo label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid #eef0f2;font-size:13.5px;line-height:1.4;color:#222;cursor:pointer}.pdo input{margin-top:3px;flex:none}.pdo label.on span{color:#888;text-decoration:line-through}
+.pvid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;margin:10px 0}.pvid a{display:flex;gap:8px;align-items:center;border:1px solid #d5d9de;border-radius:5px;padding:5px;color:#222;text-decoration:none;font-size:12px;line-height:1.35}.pvid a:hover{border-color:#c8313a}.pvid img{width:104px;height:58px;object-fit:cover;border-radius:3px;flex:none}
+.plnk a{color:#2f6f9f;margin-right:14px;display:inline-block}.anaCard .pnote{width:100%;box-sizing:border-box;background:#fff;color:#222;border:1px solid #ccc;border-radius:4px;padding:4px 6px}
+.pnav{display:block;width:100%;text-align:left;font-size:12.5px;padding:4px 8px;margin:2px 0;white-space:normal;height:auto}.pnav.klar{opacity:.55}
 .kalkT .kin{width:80px;padding:2px 4px}.kalkT .num{text-align:right;white-space:nowrap}.kalkT tr.sum td{border-top:2px solid #999}
 .gcat button{display:flex;align-items:center;gap:6px}.gsw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:none}
 .row{display:flex;align-items:center;gap:8px;margin:4px 0}
@@ -329,20 +338,25 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
  <div class="pnl" data-p="el">
   <h3>El och belysning</h3>
   <div class="cat" id="catEl"></div>
+  <div id="newEl" hidden></div>
   <div class="note">Klicka på en typ och sedan i planen. Uttag, brytare och väggarmatur fäster mot närmaste vägg. Säkringsgrupp markerar var gruppen matas in i rummet, så räknas kabeln därifrån.</div>
  </div>
  <div class="pnl" data-p="vs">
   <h3>Ledningar</h3>
   <div class="cat" id="catPipe"></div>
+  <div id="newPVs" hidden></div>
   <div class="note">Klicka punkter längs ledningen. Dubbelklick eller Enter avslutar, Esc avbryter. Håll Shift för 90°.</div>
   <h3>Utrustning</h3>
   <div class="cat" id="catVs"></div>
+  <div id="newVs" hidden></div>
  </div>
  <div class="pnl" data-p="vent">
   <h3>Kanaler</h3>
   <div class="cat" id="catVentPipe"></div>
+  <div id="newPVent" hidden></div>
   <h3>Don och aggregat</h3>
   <div class="cat" id="catVent"></div>
+  <div id="newVent" hidden></div>
   <div class="note">Klicka på en typ och sedan i planen. Väggdon fäster mot närmaste vägg. Skriv luftflödet (l/s) under Egenskaper. Fliken Ventilation visar mätvärden, flöden och förbättringsförslag.</div>
  </div>
  <div class="pnl" data-p="gard">
@@ -1447,7 +1461,7 @@ function addWallRef(a,b){
    (väggens tjocklek, placering och väggtyp sparas i projektet). Nytt verktyg: lägg standardvärden i NEWO_DEF och fält i NEWF. */
 const NEWO_DEF={door:{kind:'door',w:900,h:2100,sill:0},window:{kind:'window',w:1200,h:1200,sill:900,sx:0,sy:0},
   wall:{h:0},floor:{name:'Golv',mat:'egen',color:'#cdb592',t:20,rot:0,tile:100,art:'',rec:null},slab:{name:'Bjälklag',color:'#9a9a9a',t:0,rec:null},
-  roof:{type:'pulpet',run:3000,slope:30,h0:0,oh:400,rec:null,pen:false},skylight:{w:780,l:980},dormer:{w:2000,fh:1400,ww:1200,wh:1200,sill:600,tak:'plant'},
+  roof:{cov:'auto',color:'',type:'pulpet',run:3000,slope:30,h0:0,oh:400,rec:null,pen:false},skylight:{w:780,l:980},dormer:{w:2000,fh:1400,ww:1200,wh:1200,sill:600,tak:'plant'},
   stair:{kind:'auto',edge:'auto',mir:false,rise:175,hole:true,hr:'bada',hrH:900},rail:{typ:'spjalor',h:1000}};
 let NEWO=(()=>{try{return Object.assign(JSON.parse(JSON.stringify(NEWO_DEF)),JSON.parse(localStorage.getItem('byggtjanst-newopen')||'{}'));}catch(e){return JSON.parse(JSON.stringify(NEWO_DEF));}})();
 const newOpenT=t=>NEWO[t==='door'?'door':'window'];
@@ -1476,7 +1490,7 @@ const NEWF={ // fält per verktyg: (B = rutan, T = inställningarna, h = hjälpa
   roof(B,T,h){
     h.opt('Taktyp','type',[['pulpet','Pulpettak (lutar åt ett håll)'],['sadel','Sadeltak (nock i mitten)']],false,true);
     h.num(T.type==='sadel'?'Bredd, takfot till takfot (mm)':'Bredd (mm, vågrätt)','run',200);h.num('Lutning (°)','slope',1,80);
-    h.num('Takfotens höjd (mm, 0 = auto)','h0',0);h.num('Takutsprång längs takfallet (mm)','oh',0);
+    roofCovFields(B,T,()=>{h.save();renderNewOpen();});h.num('Takfotens höjd (mm, 0 = auto)','h0',0);h.num('Takutsprång längs takfallet (mm)','oh',0);
     h.chk('Genomtränger andra tak (kupa): klipper hål i taken under','pen');h.rec('roof');},
   skylight(B,T,h){h.num('Bredd (mm)','w',100);h.num('Längd längs taket (mm)','l',100);},
   dormer(B,T,h){h.opt('Tak på kupan','tak',[['plant','Plant (pulpet)'],['sadel','Sadeltak med gavel']]);
@@ -2430,6 +2444,8 @@ function renderProps(){
     P.append(mkRow('Längd takfot (mm)',mkNum('rl',len(r.a,r.b),v=>{if(v<100)return;const d=wdir(r);r.b={x:Math.round(r.a.x+d.x*v),y:Math.round(r.a.y+d.y*v)};fixRel();changed();})));
     P.append(mkRow(r.type==='sadel'?'Bredd, takfot till takfot (mm)':'Bredd (mm, vågrätt)',mkNum('rr',r.run,v=>{if(v<200)return;r.run=v;fixRel();changed();renderProps();})));
     P.append(mkRow('Lutning (°)',mkNum('rs',r.slope||30,v=>{r.slope=Math.max(1,Math.min(80,v));fixRel();changed();renderProps();})));
+    roofCovFields(P,r,()=>{changed();renderProps();});
+    if(S.roofs.length>1){const bt=document.createElement('div');bt.className='btns';bt.append(mkBtn('Samma täckning och färg på alla tak',()=>{const c=roofCov(r),f=roofCol(r);for(const q of S.roofs){q.cov=c;q.color=f;}changed();renderProps();}));P.append(bt);}
     P.append(mkRow('Färdig konstruktion (recept)',recSel('roof',r.rec,i=>{r.rec=i;changed();renderProps();})));if(r.rec!=null)recInfo(P,r.rec);
     P.append(mkRow('Takfotens höjd (mm, 0 = auto)',mkNum('rh0',roofH0(r),v=>{r.h0=v>0?v:0;fixRel();changed();renderProps();})));
     P.append(mkRow('Takutsprång längs takfallet (mm)',mkNum('roh',roofOH(r),v=>{r.oh=Math.max(0,v);changed();renderProps();})));
@@ -3086,13 +3102,54 @@ function buildWalls(){
   applyClip();
   dirty.walls=false;update3dSel();
 }
+/* ---------- taktäckning i 3D: takpannor, takpapp, bandtäckt plåt eller slät yta, med valfri färg ----------
+   r.cov = 'auto' (efter receptets översta skikt) | 'panna' | 'papp' | 'plat' | 'slat', r.color = färg (tomt = täckningens standardfärg).
+   Mönstren är gråskala som multipliceras med färgen. Måtten (panna 300 × 350 mm, plåtband 600 mm) är antaganden för utseendet. */
+const ROOFCOV={panna:{n:'Takpannor',cols:[['Tegelröd','#a8563c'],['Svart','#34363a'],['Grå','#7d8083'],['Brun','#65493a']]},
+ papp:{n:'Takpapp',cols:[['Svart','#303235'],['Grå','#74777a'],['Röd','#7d3b32'],['Grön','#4d5f4c']]},
+ plat:{n:'Bandtäckt plåt',cols:[['Svart','#2f3134'],['Silver','#adb2b6'],['Mörkgrå','#55595d'],['Tegelröd','#8e3f2e']]},
+ slat:{n:'Slät yta',cols:[['Grå','#8a7f78'],['Svart','#303235'],['Röd','#8e3f2e']]}};
+function roofCov(r){if(ROOFCOV[r.cov])return r.cov;const m=r.rec!=null&&RECIPES[r.rec]&&RECIPES[r.rec].skikt[0]?RECIPES[r.rec].skikt[0].material.toLowerCase():'';
+  return/panna|pannor|taktegel/.test(m)?'panna':/plåt/.test(m)?'plat':/papp|tätskikt|takduk/.test(m)?'papp':'slat';}
+const roofCol=r=>r.color||ROOFCOV[roofCov(r)].cols[0][1];
+const _rtex={};
+/* bump = höjdkarta i stället för färg. Takytans UV är i mm: u längs takfoten, v uppåt längs takfallet */
+function roofTex(cov,bump){
+  const key=cov+(bump?'b':'');if(_rtex[key])return _rtex[key];
+  const W=1024,H=1024,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');let sd=5;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  const gr=v=>{v=Math.max(0,Math.min(255,Math.round(v*255)));return'rgb('+v+','+v+','+v+')';};let wx=1000,wy=1000;
+  if(cov==='panna'){const nx=4,ny=4,tw=W/nx,th=H/ny;wx=nx*300;wy=ny*350;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=.94+.06*rnd();
+      for(let x=0;x<tw;x++){const a=(x/tw*2)%1*2*Math.PI,hgt=.5-.5*Math.cos(a); // två kupor per panna
+        g.fillStyle=bump?gr(.15+.6*hgt):gr(k*(.62+.36*hgt-.12*Math.sin(a)));g.fillRect(i*tw+x,j*th,1.5,th);}
+      if(!bump){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(i*tw,j*th,2.5,th);}}
+    for(let j=0;j<ny;j++){const y=j*th; // radens nedre kant skuggar raden under
+      const s=g.createLinearGradient(0,y,0,y+th*.16);s.addColorStop(0,'rgba(0,0,0,'+(bump?.75:.7)+')');s.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=s;g.fillRect(0,y,W,th*.16);
+      g.fillStyle='rgba(255,255,255,'+(bump?.35:.16)+')';g.fillRect(0,y+th*.93,W,th*.07);}
+  }else if(cov==='plat'){wx=1200;wy=1200;const b=W/2;g.fillStyle=gr(bump?.2:.95);g.fillRect(0,0,W,H);
+    for(let i=0;i<2;i++){const x=i*b+b/2;if(bump){g.fillStyle=gr(1);g.fillRect(x-10,0,20,H);}
+      else{g.fillStyle=gr(1);g.fillRect(x-12,0,9,H);g.fillStyle=gr(.35);g.fillRect(x-3,0,9,H);g.fillStyle=gr(.72);g.fillRect(x+6,0,12,H);}}
+  }else{g.fillStyle=gr(.95);g.fillRect(0,0,W,H);for(let i=0;i<14000;i++){g.fillStyle=gr(.88+.12*rnd());g.fillRect(rnd()*W,rnd()*H,2,2);}} // papp: plan med fin kornighet
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/wx,1/wy);t.anisotropy=8;return _rtex[key]=t;
+}
+function roofCovMat(r,trans,tr){const c=roofCov(r),o={color:new THREE.Color(roofCol(r)),roughness:c==='plat'?.45:c==='panna'?.8:.95,metalness:c==='plat'?.15:0,side:THREE.DoubleSide,transparent:trans,opacity:trans?tr:1,depthWrite:!trans};
+  if(c!=='slat')o.map=roofTex(c);if(c==='panna'||c==='plat'){o.bumpMap=roofTex(c,true);o.bumpScale=c==='panna'?.05:.02;}return new THREE.MeshStandardMaterial(o);}
+/* fälten för täckning och färg, både före ritning och under Egenskaper */
+function roofCovFields(B,T,upd){
+  const s=document.createElement('select'),auto=ROOFCOV[roofCov(Object.assign({},T,{cov:'auto'}))].n;for(const[v,n]of[['auto','Enligt receptet ('+auto.toLowerCase()+')'],...Object.keys(ROOFCOV).map(k=>[k,ROOFCOV[k].n])]){const o=document.createElement('option');o.value=v;o.textContent=n;s.append(o);}
+  s.value=ROOFCOV[T.cov]?T.cov:'auto';s.onchange=()=>{s.blur();T.cov=s.value;T.color='';upd();};B.append(mkRow('Taktäckning',s));
+  const C=ROOFCOV[roofCov(T)].cols,cur=roofCol(T).toLowerCase(),p=document.createElement('select');for(const[n,c]of[...C,['Egen färg','']]){const o=document.createElement('option');o.value=c;o.textContent=n;p.append(o);}
+  p.value=C.some(x=>x[1]===cur)?cur:'';p.onchange=()=>{p.blur();if(p.value){T.color=p.value;upd();}else i.click();};B.append(mkRow('Takfärg',p));
+  const i=document.createElement('input');i.type='color';i.value=cur;i.onchange=()=>{T.color=i.value;upd();};B.append(mkRow('Egen kulör',i));
+}
 function buildRoofs(){
   disposeGroup(roofGroup);
   const V3=THREE.Vector3,V2=THREE.Vector2,trans=$('#wallsT').checked;
   const mk=(c,tr)=>new THREE.MeshStandardMaterial({color:c,roughness:.9,side:THREE.DoubleSide,transparent:trans,opacity:trans?tr:1,depthWrite:!trans});
-  const rm=mk(0x8a7f78,.25),wm=mk(0xece8df,.3),dm=mk(0x6d6f73,.3);
+  const wm=mk(0xece8df,.3);
   const glass=new THREE.MeshStandardMaterial({color:0x9ecbea,transparent:true,opacity:.35,roughness:.1,side:THREE.DoubleSide});
   for(const R of S.roofs)if(!R.hide&&!S.hideRoofs)roofPlanes(R).forEach((r,pi)=>{
+    const rm=roofCovMat(R,trans,.25),pk=roofCov(R),flatM=mk(roofCol(R),.3);
     const G=roofGeom(r),sA=Math.sin(G.al),cA=Math.max(Math.cos(G.al),0.05),h0=roofH0(r),oh=roofOH(r);
     const grp=new THREE.Group();grp.userData.roof=R.id;grp.position.set(r.a.x*M,lvBase(lvOf(r))*M,r.a.y*M);
     grp.setRotationFromMatrix(new THREE.Matrix4().makeBasis(new V3(G.d.x,0,G.d.y),new V3(0,1,0),new V3(G.n.x,0,G.n.y)));
@@ -3152,12 +3209,16 @@ function buildRoofs(){
           for(const [xe,xr] of [[u0-SO,e.u],[u1+SO,e.u]]){
             const P=[[xe,ye,r0-OH],[xr,K.hk,r0-OH],[xr,K.hk,K.zr],[xe,ye,Math.max(r0,zOn(ye))]].map(p=>new THREE.Vector3(p[0]*M,p[1]*M,p[2]*M));
             const gq=new THREE.BufferGeometry().setFromPoints([P[0],P[1],P[2],P[0],P[2],P[3]]);gq.computeVertexNormals();
-            const m=new THREE.Mesh(gq,dm);m.castShadow=true;m.receiveShadow=true;grp.add(m);}
-        }else bx(u0,u1,ht,ht+T,r0,r1,dm);
+            {const sl=Math.hypot(xr-xe,K.hk-ye),uv=[[r0-OH,0],[r0-OH,sl],[K.zr,sl],[Math.max(r0,zOn(ye)),0]];gq.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,2,0,2,3].flatMap(k=>uv[k]),2));}
+            const m=new THREE.Mesh(gq,rm);m.castShadow=true;m.receiveShadow=true;grp.add(m);}
+        }else bx(u0,u1,ht,ht+T,r0,r1,flatM);
         if(hr(r1)<ht-1)bx(u0,u1,hr(r1),ht,r1-T,r1,wm);
       }
       for(let i=n0;i<grp.children.length;i++)grp.children[i].userData.rel=e.id; // går att dra i 3D
     }
+    if(R.type==='sadel'&&pi===0&&!R.pen&&(pk==='panna'||pk==='plat')){ // nockpannor respektive nockplåt
+      const rr=pk==='panna'?110:45,n=pk==='panna'?Math.max(1,Math.round(G.L/400)):1,l=G.L/n;
+      for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(rr*M,(pk==='panna'?rr*.88:rr)*M,l*M,14),flatM);m.rotation.z=Math.PI/2;m.position.set((i+.5)*l*M,(h0+G.sTot*sA-(pk==='panna'?45:20))*M,G.sTot*cA*M);m.castShadow=true;m.receiveShadow=true;grp.add(m);}}
     roofGroup.add(grp);
   });
   // osynligt tak för solstudie när inget tak är ritat
@@ -3482,20 +3543,23 @@ function finishPipe(){
   const P=[];for(const q of ppts)if(!P.length||Math.hypot(q.x-P[P.length-1].x,q.y-P[P.length-1].y)>5)P.push({x:Math.round(q.x),y:Math.round(q.y)});
   ppts=[];
   if(P.length<2){draw();return;}
-  const k=PIPES[pipeSys],p={id:uid(),lv:curLv().id,sys:pipeSys,pts:P,dim:k.dim,z:k.z,pair:!!k.pair};
+  const T=newPipeT(pipeSys),p={id:uid(),lv:curLv().id,sys:pipeSys,pts:P,dim:T.dim,z:T.z,pair:!!T.pair};if(T.note)p.note=T.note;
   pipes().push(p);changed();select({kind:'pipe',id:p.id});
 }
 function pipeLen(p){let L=0;for(let i=1;i<p.pts.length;i++)L+=Math.hypot(p.pts[i].x-p.pts[i-1].x,p.pts[i].y-p.pts[i-1].y);return L;}
 function placeEl(kind,p){
-  const k=EL[kind];let e;
+  const k=EL[kind],T=newElT(kind);let e;
   if(k.wall){
     let best=null;for(const w of curWalls()){const r=ptSeg(p,w.a,w.b);if(r.d<=w.t/2+400&&(!best||r.d<best.d))best={w,r};}
     if(!best){$('#hint').textContent=k.n+' sitter på en vägg: klicka närmare väggen.';return;}
     const w=best.w,d=wdir(w),n={x:-d.y,y:d.x},side=((p.x-w.a.x)*n.x+(p.y-w.a.y)*n.y)>=0?1:-1;
-    e={id:uid(),lv:lvOf(w),kind,wall:w.id,c:Math.max(50,Math.min(d.L-50,Math.round(best.r.t*d.L/10)*10)),side,z:k.z,n:1};
-  }else e={id:uid(),lv:curLv().id,kind,x:Math.round(p.x),y:Math.round(p.y),z:k.z==='c'?ceilZ(curLv().id):k.z,n:1};
-  if(kind==='rad'){e.w=800;e.h=500;}
-  if(kind==='grp')e.gname='Grupp '+(els().filter(x=>x.kind==='grp').length+1);
+    e={id:uid(),lv:lvOf(w),kind,wall:w.id,c:Math.max(50,Math.min(d.L-50,Math.round(best.r.t*d.L/10)*10)),side,z:T.z==null?ceilZ(lvOf(w)):T.z,n:T.n||1};
+  }else e={id:uid(),lv:curLv().id,kind,x:Math.round(p.x),y:Math.round(p.y),z:T.z==null?ceilZ(curLv().id):T.z,n:T.n||1};
+  if(kind==='rad'){e.w=T.w;e.h=T.h;}
+  if(T.note)e.note=T.note;if(T.flow)e.flow=T.flow;
+  if(T.ser==='renova'&&RENOVA[kind]){Object.assign(e,{ser:'renova',mont:T.mont,rv:T.rv,rcol:T.rcol,fack:T.fack});renSync(e);}
+  if(k.grp==='el'&&kind!=='grp'&&newGsel&&grpOn(e.lv).some(g=>g.id===newGsel))e.gsel=newGsel;
+  if(kind==='grp')e.gname=T.gname||'Grupp '+(els().filter(x=>x.kind==='grp').length+1);
   els().push(e);changed();select({kind:'el',id:e.id});
 }
 /* flytta ett el/VS/vent-objekt: väggobjekt följer närmsta vägg (läge, sida och ev. höjd), fria objekt får nytt x/y */
@@ -3564,8 +3628,9 @@ function hitEl(p){
 }
 function elProps(P,e){
   const k=EL[e.kind],t=document.createElement('div');t.className='note';t.textContent=k.n+(k.tip?' ('+k.tip+')':'');P.append(t);
-  if(e.kind==='outlet')P.append(mkRow('Antal uttag i samma dosa',mkNum('eln',e.n||1,v=>{e.n=Math.max(1,Math.min(4,Math.round(v)));changed();})));
-  if(e.kind==='sw')P.append(mkRow('Antal vippor',mkNum('eln',e.n||1,v=>{e.n=Math.max(1,Math.min(4,Math.round(v)));changed();})));
+  const ren=RENOVA[e.kind]&&renFields(P,e,()=>{changed();renderProps();});
+  if(e.kind==='outlet'&&!ren)P.append(mkRow('Antal uttag i samma dosa',mkNum('eln',e.n||1,v=>{e.n=Math.max(1,Math.min(4,Math.round(v)));changed();})));
+  if(e.kind==='sw'&&!ren)P.append(mkRow('Antal vippor',mkNum('eln',e.n||1,v=>{e.n=Math.max(1,Math.min(4,Math.round(v)));changed();})));
   if(EL[e.kind].grp==='el'&&e.kind!=='grp'&&e.kind!=='flamp'){const gs=document.createElement('select');const o0=document.createElement('option');o0.value='';o0.textContent='Automatiskt (närmaste)';gs.append(o0);for(const g of els().filter(x=>x.kind==='grp'&&lvOf(x)===lvOf(e))){const o=document.createElement('option');o.value=g.id;o.textContent=g.gname||'Grupp';gs.append(o);}gs.value=String(e.gsel||'');gs.onchange=()=>{const g=els().find(x=>String(x.id)===gs.value);e.gsel=g?g.id:null;changed();};P.append(mkRow('Säkringsgrupp (elschema)',gs));}
   if(e.kind==='grp'){const gi=document.createElement('input');gi.type='text';gi.value=e.gname||'';gi.placeholder='t.ex. Grupp 3, 10 A';gi.onchange=()=>{e.gname=gi.value;changed();};P.append(mkRow('Gruppens namn',gi));}
   if(EL[e.kind].grp==='vent'&&e.kind!=='agg'&&e.kind!=='ol')P.append(mkRow('Luftflöde (l/s)',mkNum('elq',e.flow||0,v=>{e.flow=Math.max(0,v);changed();})));
@@ -3602,7 +3667,14 @@ function buildEls(){
     const P=elPos(e);if(!P)continue;const g=new THREE.Group(),n=e.n||1;g.userData.el=e.id;
     const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x*M,y*M,z*M);m.userData.el=e.id;m.castShadow=true;g.add(m);return m;};
     const B=(w,h,d)=>new THREE.BoxGeometry(w*M,h*M,d*M),C=(r1,r2,h,s)=>new THREE.CylinderGeometry(r1*M,r2*M,h*M,s||16);
-    if(e.kind==='outlet'){for(let i=0;i<n;i++){const o=(i-(n-1)/2)*85;add(B(80,80,14),mW,o,0,7);add(B(10,10,3),mD,o-15,0,15);add(B(10,10,3),mD,o+15,0,15);}}
+    if(isRen(e)){ // runda apparater i retrostil, ungefärliga mått
+      const s=renSpec(e),sv=e.rcol==='svart',m1=sv?mD:mW,m2=new THREE.MeshStandardMaterial({color:sv?0x1c1c1c:0xffffff,roughness:.3}),k=e.fack||1,dp=e.mont==='utp'?30:8;
+      const disc=(r,d,mat,x,z)=>{add(C(r,r*1.04,d,32),mat,x,0,z+d/2).rotation.x=Math.PI/2;},hole=x=>{for(const q of[-9.5,9.5])add(B(5,5,2),sv?mS:mD,x+q,0,dp+9);};
+      for(let i=0;i<k;i++){const o=(i-(k-1)/2)*71;
+        if(s.dbl){add(B(72,84,dp),m1,o,0,dp/2);for(const x of[-36,36]){disc(42,dp,m1,o+x,0);disc(30,8,m2,o+x,dp);hole(o+x);}}
+        else{disc(43,dp,m1,o,0);disc(33,8,m2,o,dp);
+          if(e.kind==='outlet')hole(o);else if(s.dim)disc(16,16,m1,o,dp+8);else for(let j=0;j<s.n;j++)add(B(s.n>1?10:14,30,8),m1,o+(j-(s.n-1)/2)*15,0,dp+11).rotation.x=.25;}}}
+    else if(e.kind==='outlet'){for(let i=0;i<n;i++){const o=(i-(n-1)/2)*85;add(B(80,80,14),mW,o,0,7);add(B(10,10,3),mD,o-15,0,15);add(B(10,10,3),mD,o+15,0,15);}}
     else if(e.kind==='sw'){for(let i=0;i<n;i++){const o=(i-(n-1)/2)*85;add(B(80,80,10),mW,o,0,5);add(B(40,55,6),mW,o,0,12);}}
     else if(e.kind==='wlamp'){add(B(110,220,70),mL,0,0,35);}
     else if(e.kind==='spot'){add(C(45,45,12),mL,0,-6,0);}
@@ -3637,12 +3709,94 @@ function buildEls(){
   }
 }
 {const cb=$('#catEl'),cv=$('#catVs'),cp=$('#catPipe');
- for(const k in EL){const b=document.createElement('button');b.textContent=EL[k].n;b.title=EL[k].tip||'';b.onclick=()=>startEl(k);(EL[k].grp==='vs'?cv:EL[k].grp==='vent'?$('#catVent'):cb).append(b);}
- for(const k in PIPES){const b=document.createElement('button');b.innerHTML='<span style="display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px;background:'+PIPES[k].c+'"></span>'+PIPES[k].n;b.title='Förslag: '+PIPES[k].dim+' mm, '+PIPES[k].z+' mm över golv';b.onclick=()=>startPipe(k);(PIPES[k].grp==='vent'?$('#catVentPipe'):cp).append(b);}}
+ for(const k in EL){const b=document.createElement('button');b.textContent=EL[k].n;b.title=EL[k].tip||'';b.dataset.inst='e:'+k;b.onclick=()=>startEl(k);(EL[k].grp==='vs'?cv:EL[k].grp==='vent'?$('#catVent'):cb).append(b);}
+ for(const k in PIPES){const b=document.createElement('button');b.innerHTML='<span style="display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px;background:'+PIPES[k].c+'"></span>'+PIPES[k].n;b.title='Förslag: '+PIPES[k].dim+' mm, '+PIPES[k].z+' mm över golv';b.dataset.inst='p:'+k;b.onclick=()=>startPipe(k);(PIPES[k].grp==='vent'?$('#catVentPipe'):cp).append(b);}}
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&(tool==='el'||tool==='pipe')){ppts=[];setTool('select');}
   if(e.key==='Enter'&&tool==='pipe'&&ppts.length>1&&!(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))){e.preventDefault();finishPipe();}
 });
+
+/* ---------- Schneider Electric Renova: artiklar för uttag och strömbrytare ----------
+   Artikelnummer och E-nummer hämtade från elgrossisten.se (Renova infälld och utanpåliggande, vit och svart) 2026-12-15.
+   [vit, svart] = [WDE-nummer, E-nummer] eller null när artikeln inte hittades. n = antal uttag/vippor per enhet. */
+const REN_HAMTAT='2026-12-15';
+const RENOVA={outlet:{
+  inf:{j1:{t:'1-vägs, jordat',n:1,vit:['WDE011103','1820055'],svart:['WDE011303','1820077']},
+       j2:{t:'2-vägs, jordat',n:2,dbl:1,vit:['WDE011122','1820021'],svart:['WDE011322','1820030']},
+       o2:{t:'2-vägs, ojordat',n:2,dbl:1,vit:['WDE011121','1820056'],svart:['WDE011321','1820078']}},
+  utp:{j1:{t:'1-vägs',n:1,vit:['WDE015876','1820350'],svart:['WDE015976','1820352']},
+       j2:{t:'2-vägs',n:2,dbl:1,vit:['WDE015896','1820355'],svart:['WDE015996','1820358']}}},
+ sw:{
+  inf:{trapp:{t:'1-pol/trapp',n:1,vit:['WDE011021','1820044'],svart:['WDE011221','1820066']},
+       kron:{t:'Kron (2 vippor)',n:2,vit:['WDE011016','1820043'],svart:['WDE011213','1820065']},
+       dtrapp:{t:'Dubbeltrapp (2 vippor)',n:2,vit:['WDE011026','1820045'],svart:['WDE011226','1820067']},
+       kors:{t:'Kors',n:1,vit:['WDE011031','1820046'],svart:['WDE011231','1820068']},
+       tva:{t:'2-pol',n:1,vit:null,svart:['WDE011206','1820064']},
+       imp:{t:'Impuls (återfjädrande)',n:1,vit:['WDE011002','1820040'],svart:null},
+       dled:{t:'LED-dimmer 0–400 W, bakkant',n:1,dim:1,vit:['WDE011626','1360258'],svart:['WDE011627','1360259']},
+       drc:{t:'Dimmer RC 370 W',n:1,dim:1,vit:['WDE011628','1360758'],svart:['WDE011629','1360759']}},
+  utp:{trapp:{t:'1-pol/trapp',n:1,vit:['WDE015821','1820338'],svart:['WDE015921','1820339']},
+       kron:{t:'Kron (2 vippor)',n:2,vit:['WDE015816','1820343'],svart:['WDE015916','1820344']},
+       dtrapp:{t:'Dubbeltrapp (2 vippor)',n:2,vit:['WDE015826','1820346'],svart:['WDE015926','1820347']}}}};
+const REN_RAM={r1:{t:'Ram 1-fack',vit:['WDE011400','1831150'],svart:['WDE011420','1831151']},ry:{t:'Kombinationsram ytterdelar (1 par)',vit:['WDE011402','1831153'],svart:['WDE011422','1831154']},
+  rm:{t:'Kombinationsram mittdel',vit:['WDE011403','1831156'],svart:['WDE011423','1831157']},r2:{t:'Ram till 2-vägsuttag',vit:['WDE011404','1820022'],svart:null}};
+const isRen=e=>!!e&&e.ser==='renova'&&!!RENOVA[e.kind];
+function renSpec(e){const m=RENOVA[e.kind][e.mont==='utp'?'utp':'inf'];return m[e.rv]||m[Object.keys(m)[0]];}
+/* sätter giltiga värden efter ett byte (typ, antal, fack) */
+function renSync(e){if(!isRen(e))return e;e.mont=e.mont==='utp'?'utp':'inf';e.rcol=e.rcol==='svart'?'svart':'vit';
+  const m=RENOVA[e.kind][e.mont];if(!m[e.rv])e.rv=Object.keys(m)[0];const s=m[e.rv];e.fack=s.dbl||e.mont==='utp'?1:Math.max(1,Math.min(4,Math.round(e.fack||1)));e.n=s.n*e.fack;return e;}
+/* artikellista för en punkt: [{t,art,enr,n}], art = null när numret inte hittats */
+function renArts(e){const s=renSpec(e),c=e.rcol==='svart'?'svart':'vit',k=e.fack||1,out=[],a=(t,x,n)=>out.push({t:'Renova '+t+', '+c,art:x?x[0]:null,enr:x?x[1]:null,n});
+  a((e.kind==='outlet'?'vägguttag ':s.dim?'':'strömbrytare ')+s.t+(e.mont==='utp'?', utanpåliggande':', infälld'),s[c],k);
+  if(e.mont!=='utp'){if(s.dbl)a(REN_RAM.r2.t,REN_RAM.r2[c],1);else if(k===1)a(REN_RAM.r1.t,REN_RAM.r1[c],1);else{a(REN_RAM.ry.t,REN_RAM.ry[c],1);if(k>2)a(REN_RAM.rm.t,REN_RAM.rm[c],k-2);}}
+  return out;}
+const renName=e=>{const s=renSpec(e);return'Renova '+(e.kind==='outlet'?'vägguttag':s.dim?'':'strömbrytare')+(s.dim?'':' ')+s.t+', '+(e.rcol||'vit')+(e.mont==='utp'?', utanpåliggande':'')+((e.fack||1)>1?' ('+e.fack+' i samma ram)':'');};
+/* fälten för serie, används både före placering och under Egenskaper. T = objektet, upd = körs efter varje ändring (ritar om) */
+function renFields(B,T,upd){
+  const sel2=(l,o,v,f)=>{const s=document.createElement('select');for(const[k,n]of o){const x=document.createElement('option');x.value=k;x.textContent=n;s.append(x);}s.value=String(v);s.onchange=()=>{s.blur();f(s.value);renSync(T);upd();};B.append(mkRow(l,s));};
+  sel2('Serie',[['','Standard (fabrikat ej valt)'],['renova','Schneider Renova']],T.ser||'',v=>{T.ser=v;});
+  if(!isRen(T))return false;renSync(T);const m=RENOVA[T.kind][T.mont],s=m[T.rv];
+  sel2('Montage',[['inf','Infällt i dosa'],['utp','Utanpåliggande']],T.mont,v=>{T.mont=v;});
+  sel2('Typ',Object.keys(m).map(k=>[k,m[k].t]),T.rv,v=>{T.rv=v;});
+  sel2('Färg',[['vit','Vit'],['svart','Svart']],T.rcol,v=>{T.rcol=v;});
+  if(!s.dbl&&T.mont==='inf')sel2('Antal i samma ram',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],T.fack,v=>{T.fack=+v;});
+  const n=document.createElement('div');n.className='note';n.textContent=renArts(T).map(a=>a.n+' st '+a.t+': '+(a.art?a.art+' (E-nr '+a.enr+')':'art.nr ej hittat')).join(' · ')+'. Källa: elgrossisten.se '+REN_HAMTAT+'. Kontrollera numren före köp'+(s.dbl&&T.mont==='inf'?' och om ramen redan ingår':'')+'.';B.append(n);
+  return true;
+}
+/* ---------- Inställningar för el, VS och ventilation innan man placerar/ritar (visas i respektive panel, sparas i webbläsaren) ---------- */
+const elDef=k=>Object.assign({kind:k,z:EL[k].z==='c'?null:EL[k].z,n:1,note:''},k==='rad'?{w:800,h:500}:{},EL[k].grp==='vent'?{flow:0}:{}),pipeDef=s=>({dim:PIPES[s].dim,z:PIPES[s].z,pair:!!PIPES[s].pair,note:''});
+const newElT=k=>{NEWO.el=NEWO.el||{};return NEWO.el[k]=Object.assign(elDef(k),NEWO.el[k]||{});},newPipeT=s=>{NEWO.pipe=NEWO.pipe||{};return NEWO.pipe[s]=Object.assign(pipeDef(s),NEWO.pipe[s]||{});};
+let newGsel=null; // vald säkringsgrupp för nästa punkt (hör till projektet, sparas inte)
+const grpOn=lv=>els().filter(x=>x.kind==='grp'&&lvOf(x)===lv);
+function renderNewInst(){
+  const slots={el:'#newEl',vs:'#newVs',vent:'#newVent',pvs:'#newPVs',pvent:'#newPVent'};for(const k in slots){const b=$(slots[k]);if(b){b.hidden=true;b.innerHTML='';}}
+  document.querySelectorAll('.cat button[data-inst]').forEach(b=>b.classList.toggle('on',b.dataset.inst===(tool==='el'?'e:'+elKind:tool==='pipe'?'p:'+pipeSys:'')));
+  const isE=tool==='el'&&EL[elKind],isP=tool==='pipe'&&PIPES[pipeSys];if(!isE&&!isP)return;
+  const B=$(slots[isE?EL[elKind].grp:PIPES[pipeSys].grp==='vent'?'pvent':'pvs']);if(!B)return;B.hidden=false;
+  const note=x=>{const n=document.createElement('div');n.className='note';n.textContent=x;B.append(n);};
+  const head=(t,s)=>{const n=document.createElement('div');n.className='note';const b=document.createElement('b');b.textContent=t;n.append(b,' · '+s);B.append(n);};
+  const num=(T,l,key,min,max)=>{const i=mkNum('i'+key,T[key]||0,v=>{T[key]=Math.max(min,max!=null?Math.min(max,v):v);i.value=T[key];saveNewo();});B.append(mkRow(l,i));};
+  const txt=(T,l,key,ph)=>B.append(mkRow(l,mkTxt(T[key],v=>{T[key]=v;saveNewo();},ph)));
+  const std=f=>{const d=document.createElement('div');d.className='btns';d.append(mkBtn('Standard',()=>{f();saveNewo();renderNewInst();}));B.append(d);};
+  if(isP){const T=newPipeT(pipeSys),k=PIPES[pipeSys];head('Ny: '+k.n,'klicka punkter i planen, Enter avslutar');
+    num(T,'Dimension (mm)','dim',6);num(T,'Höjd över golv (mm, minus = under golv)','z',-5000);
+    const c=document.createElement('input');c.type='checkbox';c.checked=!!T.pair;c.onchange=()=>{T.pair=c.checked;c.blur();saveNewo();};B.append(mkRow('Fram och retur (dubbel längd i inköp)',c));
+    txt(T,'Anmärkning','note','t.ex. material, fabrikat');note('Dimension och höjd är förslag. Kontrollera med '+(k.grp==='vent'?'ventilationsprojektören':'VVS-installatören')+'.');std(()=>{NEWO.pipe[pipeSys]=pipeDef(pipeSys);});return;}
+  const k=EL[elKind],T=newElT(elKind);head('Ny: '+k.n,k.wall?'klicka vid en vägg':'klicka i planen');
+  if(RENOVA[elKind]&&!renFields(B,T,()=>{saveNewo();renderNewInst();}))num(T,elKind==='outlet'?'Antal uttag i samma dosa':'Antal vippor','n',1,4);
+  if(elKind==='rad'){num(T,'Bredd (mm)','w',200);num(T,'Höjd på elementet (mm)','h',150);}
+  if(k.grp==='vent'&&elKind!=='agg'&&elKind!=='ol')num(T,'Luftflöde (l/s)','flow',0);
+  {const i=mkNum('iz',T.z==null?ceilZ(curLv().id):T.z,v=>{T.z=k.z==='c'&&v===ceilZ(curLv().id)?null:Math.max(0,v);saveNewo();});B.append(mkRow('Höjd över golv (mm)',i));}
+  if(k.grp==='el'&&elKind!=='grp'&&elKind!=='flamp'){const G=grpOn(curLv().id),s=document.createElement('select');for(const[v,n]of[['','Automatiskt (närmaste)'],...G.map(g=>[g.id,g.gname||'Grupp'])]){const o=document.createElement('option');o.value=v;o.textContent=n;s.append(o);}
+    if(!G.some(g=>g.id===newGsel))newGsel=null;s.value=String(newGsel||'');s.onchange=()=>{const g=G.find(x=>String(x.id)===s.value);newGsel=g?g.id:null;s.blur();};B.append(mkRow('Säkringsgrupp (elschema)',s));}
+  if(elKind==='grp')txt(T,'Gruppens namn (tomt = numreras)','gname','t.ex. Grupp 3, 10 A');
+  txt(T,'Anmärkning','note','t.ex. rum, fabrikat');
+  if(k.tip)note(k.tip+'. Gäller för nästa du placerar, befintliga ändras inte.');
+  std(()=>{NEWO.el[elKind]=elDef(elKind);newGsel=null;});
+}
+{const _st=setTool;setTool=function(){_st.apply(this,arguments);renderNewInst();};}
+{const _se=startEl;startEl=function(k){_se(k);renderNewInst();};}
+{const _sp=startPipe;startPipe=function(s){_sp(s);renderNewInst();};}
 
 /* ---------- trappa (rak eller U) i hål i bjälklaget ----------
    st = {id, lv (nedre planet), x,y,w,d (hålets rektangel i mm), kind:'auto'|'U'|'rak', edge:'S'|'N'|'E'|'W' (kant där trappan startar), mir (spegla), rise (önskad stighöjd), hole}
@@ -3743,6 +3897,8 @@ function saveBase(){
   S.diffOn=true;persist();renderLvBar();draw();renderInk();
 }
 function clearBase(){if(!S.base||!confirm('Ta bort det sparade befintliga tillståndet?'))return;S.base=null;persist();renderLvBar();draw();renderInk();}
+/* samma plats men annan serie/färg/typ = apparaten byts */
+const elChanged=(b,e)=>['ser','mont','rv','rcol','fack'].some(k=>(isRen(b)?b[k]:'')!==(isRen(e)?e[k]:''));
 function inkDiff(){
   const B=S.base,bw=B?B.walls:[],bo=B?B.open:[],cw=S.walls,co=S.open,lv0=S.levels[0].id,lvw=w=>w.lv||lv0;
   const unc=(X,others)=>{
@@ -3776,7 +3932,7 @@ function inkDiff(){
   const usedE=new Set(),remEl=[],newEl=[],keptEl=[];
   for(const b of(B&&B.el)||[]){const p=pe(bw,b);if(!p)continue;
     const m=els().find(q=>!usedE.has(q.id)&&q.lv===b.lv&&q.kind===b.kind&&(q.n||1)===(b.n||1)&&Math.abs((q.z||0)-(b.z||0))<5&&(()=>{const r=pe(cw,q);return r&&Math.hypot(r.x-p.x,r.y-p.y)<30;})());
-    if(m){usedE.add(m.id);keptEl.push({e:m,p:pe(cw,m)});}else remEl.push({e:b,p});}
+    if(m){usedE.add(m.id);keptEl.push({e:m,b,p:pe(cw,m)});}else remEl.push({e:b,p});}
   for(const q of els()){if(usedE.has(q.id))continue;const p=pe(cw,q);if(p)newEl.push({e:q,p});}
   return{has:!!B,demol,added,remOps,newOps,remEl,newEl,keptEl,elBase:!!(B&&B.el)};
 }
@@ -3902,7 +4058,7 @@ function renderInk(){
   }else note('Inga nya väggar att räkna material på.');
   // 6 el och belysning
   sec('6. El och belysning');
-  const elName=e=>EL[e.kind].n+(e.kind==='outlet'?((e.n||1)>1?' ('+e.n+'-dubbel)':' (enkelt)'):e.kind==='sw'?((e.n||1)>1?' ('+e.n+' vippor)':''):'')+(e.kind==='rad'?' '+(e.w||800)+' × '+(e.h||500):'');
+  const elName=e=>isRen(e)?renName(e):EL[e.kind].n+(e.kind==='outlet'?((e.n||1)>1?' ('+e.n+'-dubbel)':' (enkelt)'):e.kind==='sw'?((e.n||1)>1?' ('+e.n+' vippor)':''):'')+(e.kind==='rad'?' '+(e.w||800)+' × '+(e.h||500):'');
   const isG=g=>r=>EL[r.e.kind]&&EL[r.e.kind].grp===g&&r.e.kind!=='grp';
   const grpCount=(list)=>{const g=new Map();for(const r of list){const k=r.e.lv+'|'+elName(r.e);const x=g.get(k)||{lv:r.e.lv,t:elName(r.e),c:0};x.c++;g.set(k,x);}return[...g.values()];};
   const ink=S.ink=S.ink||{};
@@ -3916,6 +4072,9 @@ function renderInk(){
     note('All kabel räknas som ny. Kabel till borttagna punkter rivs och slängs. Kabeltyperna är förslag att ändra. All elinstallation ska utföras eller kontrolleras av behörig elinstallatör, som avgör dimension, säkring och dragning.');
     if(S.base&&D.elBase){const rg=grpCount(rE);
       if(rg.length)inkTable(box,'El som tas bort eller flyttas (kabel rivs)',['Plan','Typ','Antal'],rg.map(r=>[lvName(r.lv),r.t,r.c]),[['Summa','',rE.length]]);else note('Ingen el tas bort eller flyttas.');}
+    {const ch=kE.filter(r=>elChanged(r.b,r.e));if(ch.length)inkTable(box,'Apparater som byts på samma plats (kabeln är kvar)',['Plan','Från','Till','Antal'],[...ch.reduce((m,r)=>{const a=elName(r.b),b=elName(r.e),k=r.e.lv+a+b,x=m.get(k)||[lvName(r.e.lv),a,b,0];x[3]++;return m.set(k,x);},new Map()).values()]);
+     const rn=new Map();for(const r of nE.concat(ch))if(isRen(r.e))for(const a of renArts(r.e)){const x=rn.get(a.t)||[a.t,a.art||'ej hittat',a.enr||'',0];x[3]+=a.n;rn.set(a.t,x);}
+     if(rn.size){inkTable(box,'Schneider Renova: artiklar',['Artikel','Art.nr','E-nr','Antal'],[...rn.values()]);note('Artikelnummer från elgrossisten.se '+REN_HAMTAT+'. Kontrollera numren, och om ramen ingår till 2-vägsuttag, före köp.');}}
     // kabel: varje ny punkt kopplas till närmaste anslutna punkt: säkringsgrupp, kvarsittande punkt eller tidigare ny punkt. Vinkelrät dragning + upp till tak och ned.
     const cab=new Map(),rows=[];const add=(k,v)=>cab.set(k,(cab.get(k)||0)+v);
     for(const lv of[...new Set(nE.map(r=>r.e.lv))]){
@@ -3935,9 +4094,9 @@ function renderInk(){
       inkTable(box,'Nya el-punkter och uppskattad kabel',['Plan','Punkt','Kabel','Längd (m)','Kopplas från'],rows,[['Summa','','',f1([...cab.values()].reduce((a,b)=>a+b,0)),'']]);
       const m=[];for(const[k,v]of cab)m.push(['Kabel '+k,'m',f1(v),f1(v*(1+spill/100))]);
       const cnt=(f)=>nE.filter(r=>f(r.e));
-      const nOut=cnt(e=>e.kind==='outlet').reduce((a,r)=>a+(r.e.n||1),0),nSw=cnt(e=>e.kind==='sw').reduce((a,r)=>a+(r.e.n||1),0);
+      const nOut=cnt(e=>e.kind==='outlet'&&!isRen(e)).reduce((a,r)=>a+(r.e.n||1),0),nSw=cnt(e=>e.kind==='sw'&&!isRen(e)).reduce((a,r)=>a+(r.e.n||1),0);
       if(nOut)m.push(['Vägguttag','st',nOut,nOut]);if(nSw)m.push(['Strömbrytare (vippor)','st',nSw,nSw]);
-      const boxes=cnt(e=>e.kind==='outlet'||e.kind==='sw').length;if(boxes)m.push(['Apparatdosor (en per uttags-/brytargrupp)','st',boxes,boxes]);
+      const boxes=cnt(e=>(e.kind==='outlet'||e.kind==='sw')&&!(isRen(e)&&e.mont==='utp')).reduce((a,r)=>a+(isRen(r.e)?r.e.fack||1:1),0);if(boxes)m.push(['Apparatdosor (en per uttags-/brytargrupp, Renova en per fack)','st',boxes,boxes]);
       for(const k of['spot','ceil','wlamp','flamp']){const n=cnt(e=>e.kind===k).length;if(n)m.push([EL[k].n,'st',n,n]);}
       inkTable(box,'Inköpsspec el',['Material','Enhet','Netto','Att köpa (kabel inkl. spill '+spill+' %)'],m);
       note('Kabellängd är en grov uppskattning: vinkelrät sträcka mellan punkterna plus lodrätt upp till tak och ned, plus marginal. Verklig dragning (genomföringar, bjälklag, kabelvägar) avgör. Markera säkringsgruppen i rummet (El-panelen) så räknas kabeln därifrån.');
@@ -5041,7 +5200,7 @@ const clickId=id=>()=>{const b=$('#'+id);if(b&&!b.disabled)b.click();};
 const MENUS=[
  ['Arkiv',()=>[{t:'Nytt projekt',f:clickId('bNew')},{t:'Öppna projektfil…',f:clickId('bLoad')},{t:'Spara projektfil',kb:'Ctrl+S',f:clickId('bSave')},{t:'Skriv ut det som visas…',kb:'Ctrl+P',f:()=>printCur()},{t:'Projektuppgifter…',f:()=>openInfo()},{t:'Skapa kopia…',f:projCopy},'-',
    {t:'Lägg in skiss (bild/PDF)…',f:clickId('bImg')},{t:'Importera DXF…',f:clickId('bDxf')},{t:'Exempelrum',f:clickId('bEx')},'-',
-   {t:'Spara nuvarande som befintligt',f:()=>{leaveBase();saveBase();updStateSeg();}},'-',{t:'Rumsförteckning',f:()=>setTab('rum')},{t:'Inköp & rivning',f:()=>setTab('ink')},{t:'Bygglov',f:()=>setTab('bl')},{t:'Elschema',f:()=>setTab('el')},{t:'VS-ritning',f:()=>setTab('vs')},{t:'Ventilation',f:()=>setTab('vent')}]],
+   {t:'Spara nuvarande som befintligt',f:()=>{leaveBase();saveBase();updStateSeg();}},'-',{t:'Rumsförteckning',f:()=>setTab('rum')},{t:'Inköp & rivning',f:()=>setTab('ink')},{t:'Bygglov',f:()=>setTab('bl')},{t:'Elschema',f:()=>setTab('el')},{t:'VS-ritning',f:()=>setTab('vs')},{t:'Ventilation',f:()=>setTab('vent')},{t:'Produktion: steg för steg',f:()=>setTab('prod')}]],
  ['Redigera',()=>[{t:'Ångra',kb:'Ctrl+Z',f:clickId('bUndo'),dis:$('#bUndo').disabled},{t:'Gör om',kb:'Ctrl+Y',f:clickId('bRedo'),dis:$('#bRedo').disabled},'-',
    {t:'Kopiera',kb:'Ctrl+C',f:clickId('bCopy'),dis:$('#bCopy').disabled},{t:'Klipp ut',kb:'Ctrl+X',f:clickId('bCut'),dis:$('#bCut').disabled},{t:'Klistra in',kb:'Ctrl+V',f:clickId('bPaste'),dis:$('#bPaste').disabled},'-',
    {t:'Ta bort markerat',kb:'Delete',f:removeSel,dis:!sel&&!multi.length}]],
@@ -5257,7 +5416,7 @@ function setOvTop(){const s=$('#stabs');if(s)document.documentElement.style.setP
 function renderSTabs(){
   const box=$('#stabs');if(!box)return;box.innerHTML='';
   for(const[k,t]of STABS){const b=document.createElement('button');b.className='stab'+(k==='rum'?' sep':'');b.dataset.k=k;b.textContent=t;b.setAttribute('role','tab');
-    b.title={bef:'Befintligt tillstånd. Det du ritar här följer med till Nytt',diff:'Modellen med nytt skrafferat och rivet rödstreckat',ny:'Modellen utan markeringar',rum:'Rum med area, höjd, golv, väggar, tak och antal dörrar, fönster, el och VS',ink:'Rivning, nytt, väggtyper och inköpsspec',bl:'Bygglovsritningar per kommun',el:'Installationsritning el per plan med gruppförteckning',vs:'Installationsritning VS per plan: avlopp, vatten, värme',vent:'Ventilationsdon, fuktmätning per rum, flöden, förbättringsförslag och ritning',gard:'Trädgårdsritning i situationsplanstil med mängder',analys:'Energi, tillgänglighet, sol i trädgården och markmängder',kalk:'Mängder ur modellen med egna à-priser och arbetstid'}[k];
+    b.title={bef:'Befintligt tillstånd. Det du ritar här följer med till Nytt',diff:'Modellen med nytt skrafferat och rivet rödstreckat',ny:'Modellen utan markeringar',rum:'Rum med area, höjd, golv, väggar, tak och antal dörrar, fönster, el och VS',ink:'Rivning, nytt, väggtyper och inköpsspec',bl:'Bygglovsritningar per kommun',el:'Installationsritning el per plan med gruppförteckning',vs:'Installationsritning VS per plan: avlopp, vatten, värme',vent:'Ventilationsdon, fuktmätning per rum, flöden, förbättringsförslag och ritning',gard:'Trädgårdsritning i situationsplanstil med mängder',analys:'Energi, tillgänglighet, sol i trädgården och markmängder',prod:'Steg-för-steg-guide för bygget: rivning, golv, väggar, el, VS och ytskikt med mått, kartor och klipp',kalk:'Mängder ur modellen med egna à-priser och arbetstid'}[k];
     b.onclick=()=>setTab(k);box.append(b);}
   const m=document.createElement('span');m.className='pmeta';m.id='pmeta';m.title='Klicka för att ändra projektuppgifterna';m.onclick=openInfo;box.append(m);
   const pr=document.createElement('button');pr.className='tb prt';pr.title='Skriv ut det som visas (Ctrl+P)';pr.innerHTML='<svg viewBox="0 0 16 16"><path d="M4.5 6V2.5h7V6"/><rect x="2" y="6" width="12" height="5.5" rx="1"/><path d="M4.5 9.5h7v4h-7z"/></svg>Skriv ut';pr.onclick=printCur;box.append(pr);
@@ -6042,7 +6201,7 @@ function kalkRows(){
   add('Bygg','trappa','Trappor','st',stairs().length);
   let hl=0;for(const st of stairs())for(const L of stairRails(st))for(let i=1;i<L.length;i++)hl+=Math.hypot(L[i].x-L[i-1].x,L[i].y-L[i-1].y,L[i].z-L[i-1].z)/1000;add('Bygg','handl','Handledare (trappor)','m',hl);
   const rl=new Map();for(const r of rails())sum(rl,RAILT[r.typ]||'Räcke',gLen(r.pts)/1000);for(const[k,v]of rl)add('Bygg','r:'+k,k,'m',v);
-  const ec=new Map();for(const e of els())if(EL[e.kind])sum(ec,EL[e.kind].grp+'|'+EL[e.kind].n,e.n||1);
+  const ec=new Map();for(const e of els())if(EL[e.kind])sum(ec,EL[e.kind].grp+'|'+(isRen(e)?renName(e):EL[e.kind].n),isRen(e)?1:e.n||1);
   for(const[k,v]of ec){const[g,n]=k.split('|');add(g==='el'?'El':g==='vs'?'VS':'Ventilation','e:'+k,n,'st',v);}
   const pc=new Map();for(const p of pipes())sum(pc,p.sys+'|'+(p.dim||''),pipeLen(p)/1000*(p.pair?2:1));
   for(const[k,v]of pc){const[s,d]=k.split('|');add(isVentPipe({sys:s})?'Ventilation':'VS','p:'+k,(PIPES[s]?PIPES[s].n:s)+(d?' '+d:''),'m',v);}
@@ -6190,6 +6349,221 @@ $('#bSketch').classList.toggle('on',SK3);
 {const _dr=docRender;docRender=function(){$('#docAll').textContent=DOC.kind==='analys'||DOC.kind==='kalk'?'Skriv ut / PDF':'Skriv ut alla / PDF';if(DOC.kind==='gard')return gardDocRender();if(DOC.kind==='analys')return anaRender();if(DOC.kind==='kalk')return kalkRender();_dr();};}
 {const _dp=docPrint;docPrint=function(i){if(DOC.kind==='analys'||DOC.kind==='kalk')return anaPrint();if(DOC.kind==='gard'&&i<0&&DSH.length)i=0;_dp(i);};}
 {const _pc=printCur;printCur=function(){const k=curTab();if(k==='gard'||k==='analys'||k==='kalk')return docPrint(-1);_pc();};}
+/* ===PRODUKTION-START=== */
+/* =========================================================
+   PRODUKTION: steg-för-steg-guide ur modellen (befintligt jämfört med nytt), med platser, kartor, avbockning och YouTube-klipp.
+   S.prod = {done:{nyckel:1}, note:{steg:text}, ny:{id:bool}, ar (byggår), spel (mm), saga, dolj}. Nyckel = steg + textens hash, så en punkt blir
+   oklar igen om måtten ändras. Arbetsråden är allmänna, måtten kommer ur modellen. Kabelvägar i befintlig vägg är okända och ritas som antagande.
+   ========================================================= */
+const PVID={ // YouTube-id: [titel, kanal, språk]. Titel och kanal kontrollerade mot YouTube 2026-12-15.
+ 'QaYj8wjGoUU':['Användning av spänningsprovare, säkerhet går först!','Eminent Service'],'tFrkT5W0yvo':['Kontrollera säkring eller propp','Familjebostäder Stockholm'],
+ 'GIPChylUXEA':['Vikten av spänningsprovardirektivet och säkerhet','Elma Instruments AB - Sverige'],
+ 'PMHgJR8rNxY':['Hur gör Snickaren - Bärande innervägg','Fiskarhedenvillan'],'u12-GwjnAwg':['Bärande vägg','Mitt liv som byggare'],'x5AamkyqCms':['Bärande väggar & Rivning','Foxor Bygg'],
+ 'vLvBBP_SaO4':['Byggserie del 2 - River innervägg och materialet kommer','Tess Petersén'],
+ 'mbzpLcowiFU':['Tongue and Groove Flooring Removal with Oscillating Multi-Tool','Red Cup Video','engelska'],'2lAo7f-ziGE':['How to make a Straight Cut in a Hardwood Floor','RealHouseDIY','engelska'],'KM_0EIGx1Mo':['How To Make Plunge Cuts With 4 Different Saws!','Detroit DIY','engelska'],
+ 'kRV4vq-SMgU':['Så bygger du en innervägg','Byggbeskrivningar'],'R46tjJWtjh4':['Bygga innervägg i trä','Byggbeskrivningar'],'l1swfXqv0hQ':['Bygga innervägg','BAUHAUS FixarTV'],
+ 'MUPaCNjAb_4':['Bygga innervägg (del 2): sätta OSB eller plyfa','BAUHAUS FixarTV'],'MR-_7tUndRc':['Bygga innervägg (del 3): sätta gips','BAUHAUS FixarTV'],
+ 'Z0uKhe9XYa0':['Ny dörröppning i bärande vägg','Byggmax Sverige'],'eHcgUbZfvsk':['Ny dörröppning i ickebärande vägg','Byggmax Sverige'],
+ 'yAwPZsuLCHU':['Byggserie del 8 - Drar rör och sätter upp eldosor m.m.','Tess Petersén'],'XQSj1XlJe9g':['Elinstallation: infälld VP-slang, flexslang','Krusefix'],'mZBXD3I7tgE':['Så här monterar du apparatdosorna från Schneider Electrics Multifix-serie','Ahlsell Sverige'],
+ 'x7R2rBT9mds':['Dra elkabel i slang utan att den fastnar (av registrerat elinstallationsföretag)','Kent Pira'],
+ 'p8BjizOxd0M':['Schneider Renova strömbrytare (de-) montering','hlof1'],'fu3RGwWbP8Q':['Renova finns nu även för utanpåliggande montage','Schneider Electric Sverige'],'G8LSUwx80YY':['Tips vid montage av utanpåliggande apparatserier','Schneider Electric Sverige'],
+ '_2WHPCVXvIY':['Hur byter man vägguttag?','Clasfixare'],'R4xiMdt_fC0':['Vägguttag','El Programmet'],'dJj0yuuAx-I':['Demontera strömbrytare','El Programmet'],'piUI6Lln-Jk':['Framtidens lamputtag från Schneider Electric','Schneider Electric Sverige'],
+ 'o9PB1EGrSF0':['VVS del 1','Bygghemma'],'pEHL_i6OPVQ':['VVS del 2','Bygghemma'],'ukbGu53KqdU':['Plaströr till dricksvatten','LK Systems Sverige'],'txGM3gZo2ig':['Purus PRO Line: installation av golvbrunn','PurusSverige'],
+ '22pi8qtaaL0':['Kallt hemma? Så kan du få varma radiatorer','VVS-fröknarna'],
+ 'ZJyf36YlG9I':['Installation av väggventil Fresh 80','FreshVentilation'],'qCoYclz1YQo':['Installation av tilluftsdon','Stockholms avfuktningsgrupp AB'],'-dVnmmiZ-A8':['Köksfläkt: rätt rör- och kopplingsdimensioner','Bosch Home Nordics'],'TNqpi1rH4Og':['Rumsventilator: montering','Flexit'],
+ '7VusrEh_ktQ':['Så monterar du fönster – steg för steg!','K-Bygg'],'1j_2kTmsrLQ':['Så demonterar och monterar du ett fönster','Klar Sverige'],'5SEizYevRKA':['Se hur du monterar dina nya takfönster','Sparfönster'],'oX-HyyKti_M':['Installation VELUX takfönster GGL/GGU för profilerat tak','VELUX Nordics'],
+ '9Oi95-jjbF8':['Spackla gipsskarvar, så här gör du!','Byggmax Sverige'],'aEZ11lM8HzY':['Spackla gipsvägg - Så gör du. Steg för steg','Anza'],
+ 'nxXATAcDCpE':['Tätskikt badrum steg för steg','Kakelplattan AB'],'pkQTivLa-9U':['Tätskiktssystem Bostik PRO i badrum','Bostik Nordic'],'VMR-HFkk2zI':['Sätta kakel på väggar och golv','Bosch DIY and Garden Sverige'],'jXs1v6ENnGw':['Foga kakel','Bosch DIY and Garden Sverige'],
+ 'nvwHqSdzbic':['Filling a Floor Gap After Removing A Wall','Concord Carpenter | Tool Lab','engelska'],'Kwy8IoZQU5w':['How To Patch Hardwood Floors','Raptor Built','engelska'],'eJVdO0-As5Y':['Make a Hardwood Floor Patch','HouseCalls','engelska'],
+ 'jx0OMBcr1Q8':['Lägga parkett och laminatgolv del 1, förberedelser','Byggmax Sverige'],'r_rHa5_0xt0':['Lägga golv - gör det själv','Byggsnack'],'BW_FbIthAmU':['Så här lägger du Tarketts laminatgolv','Tarkett Sverige'],
+ 'U7BjWFpyRxs':['Måla vägg - steg för steg','Anza'],'ngrC3Q7-dr4':['Måla om','BAUHAUS FixarTV'],
+ 'l9EiOVhffnM':['Snickarskolan: montera innerdörrar','K-Rauta Sverige'],'jpBbwvrzt2A':['Montera innerdörr: steg-för-steg-guide','K-Bygg'],'scS19bJyU94':['Montera karm snabbt och enkelt','ESSVE Sverige'],
+ 'hxFscflIztg':['Montera golvlister till parkettgolv','Pergo Sverige'],'-RIacnVATm0':['Foga lister','BAUHAUS FixarTV'],
+ '-_9nkQp86Eo':['IKEA METOD kapitel 1: förbered rummet','IKEA Sverige'],'_1okVjBsC3s':['IKEA METOD kapitel 2: montera kökstommar','IKEA Sverige'],'JDa5Qhf_8J0':['IKEA METOD kapitel 4: kökslådor och luckor','IKEA Sverige'],'9r4DJHJV79s':['IKEA PAX Wardrobe Full Assembly Guide','Tasker Terry Assembly','engelska']};
+const PSRC={els:['Elsäkerhetsverket: vad får jag göra själv med el?','https://elsakerhetsverket.se/privatpersoner/detta-far-du-gora-sjalv-med-el/vad-far-jag-gora-sjalv-med-el'],kolla:['Elsäkerhetsverket: Kolla elföretaget','https://elsakerhetsverket.se/kollaelforetaget'],
+ elu:['Elsäkerhetsverket: byta vägguttag','https://elsakerhetsverket.se/privatpersoner/detta-far-du-gora-sjalv-med-el/byta-vagguttag'],elb:['Elsäkerhetsverket: byta infälld strömbrytare','https://elsakerhetsverket.se/privatpersoner/detta-far-du-gora-sjalv-med-el/byta-infalld-strombrytare'],
+ bov:['Boverket: ingrepp i husets bärande delar','https://www.boverket.se/sv/byggande/bygglov-rivningslov-marklov-och-anmalan/vad-far-jag-bygga-utan-bygglov/ingrepp-i-husets-barande-delar/'],anm:['Boverket: lov och anmälningsplikt','https://www.boverket.se/sv/PBL-kunskapsbanken/lov--byggande/anmalningsplikt/'],
+ asb:['Arbetsmiljöverket: förebygg riskerna med asbest','https://www.av.se/halsa-och-sakerhet/kemiska-risker/risker-for-vissa-amnen-produkter-och-verksamheter/asbest/forebygg-riskerna-med-asbest/'],
+ sv:['Säker Vatten: hitta auktoriserat VVS-företag','https://www.sakervatten.se/'],bkr:['BKR: branschregler och behöriga företag för våtrum','https://www.bkr.se/']};
+const PWHO={sj:['Kan göras själv','#2f7d4f'],el:['Registrerat elinstallationsföretag','#b45309'],vvs:['VVS-företag','#1d5fa8'],vat:['Behörigt våtrumsföretag','#1d5fa8'],kon:['Konstruktör / kommun','#a32135'],bada:['Själv + fackman','#6b4a9b']};
+const prodOpts=()=>S.prod=Object.assign({done:{},note:{},ny:{},ar:'',spel:10,saga:true,dolj:false},S.prod||{});
+const prodNy=id=>{const v=prodOpts().ny[id];return v==null?!S.base:v;}; // golv, trappor, tak och inredning finns inte i det sparade befintliga: väljs för hand
+const pHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36);};
+const pmm=v=>Math.round(v)+' mm',nf1=v=>String(Math.round(v*10)/10).replace('.',','),pDir=d=>Math.abs(d.x)>=Math.abs(d.y)?(d.x>0?'höger':'vänster'):(d.y>0?'nedåt':'uppåt');
+const pTo=d=>{const t=pDir(d);return(/höger|vänster/.test(t)?'åt '+t:t)+' i planen';};
+/* avstånd från p i riktning d till närmaste väggyta */
+function pRay(p,d,ws,skip){let b=null;for(const w of ws){if(w.id===skip)continue;const u=wdir(w),c=d.x*u.y-d.y*u.x;if(Math.abs(c)<.2)continue;
+  const ax=w.a.x-p.x,ay=w.a.y-p.y,t=(ax*u.y-ay*u.x)/c,s=(ax*d.y-ay*d.x)/c;if(t>0&&s>-w.t/2&&s<u.L+w.t/2){const r=Math.max(0,t-w.t/2/Math.abs(c));if(b==null||r<b)b=r;}}return b;}
+/* väggar som en sträcka går igenom */
+function pCross(pts,ws,skip){const hit=[];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b.x-a.x,b.y-a.y);if(L<1)continue;const d={x:(b.x-a.x)/L,y:(b.y-a.y)/L};
+  for(const w of ws){if(skip.includes(w.id)||hit.includes(w))continue;const u=wdir(w),c=d.x*u.y-d.y*u.x;if(Math.abs(c)<.2)continue;const ax=w.a.x-a.x,ay=w.a.y-a.y,t=(ax*u.y-ay*u.x)/c,s=(ax*d.y-ay*d.x)/c;if(t>w.t/2+5&&t<L-w.t/2-5&&s>0&&s<u.L)hit.push(w);}}return hit;}
+const pThru=c=>c.length?', genom '+c.length+(c.length>1?' väggar':' vägg'):'';
+const pRoom=(p,lv)=>{const f=S.slabs.find(f=>f.kind==='floor'&&lvOf(f)===lv&&f.pts.length>2&&inPoly(p,f.pts));return f?f.name||'namnlöst rum':null;};
+/* läget för en punkt i tillståndet ws (befintliga eller nya väggar) */
+function pPos(e,ws){if(e.wall==null)return{x:e.x,y:e.y};const w=ws.find(x=>x.id===e.wall);if(!w)return null;const d=wdir(w),s=e.side||1;return{x:w.a.x+d.x*e.c-d.y*s*w.t/2,y:w.a.y+d.y*e.c+d.x*s*w.t/2};}
+/* var sitter punkten: rum, avstånd till hörn sett från rummet, höjd */
+function pWhere(e,p,ws){
+  const W=ws.filter(w=>lvOf(w)===lvOf(e));
+  if(e.wall==null){const x=pRay(p,{x:-1,y:0},W),y=pRay(p,{x:0,y:-1},W),r=pRoom(p,lvOf(e));
+    return(r?r+': ':'')+[x!=null?pmm(x)+' från väggen åt vänster':'',y!=null?pmm(y)+' från väggen uppåt':''].filter(Boolean).join(' och ')+(x!=null||y!=null?' i planen':'läge enligt kartan')+((e.z||0)>0?', '+pmm(e.z)+' över golv':'');}
+  const w=W.find(x=>x.id===e.wall);if(!w)return'';const d=wdir(w),s=e.side||1,n={x:-d.y*s,y:d.x*s},rt={x:n.y,y:-n.x},q={x:p.x+n.x*100,y:p.y+n.y*100};
+  const l=pRay(q,{x:-rt.x,y:-rt.y},W,w.id),r=pRay(q,rt,W,w.id),end=d.x*rt.x+d.y*rt.y>0?e.c:d.L-e.c;
+  const side=l!=null&&(r==null||l<=r)?pmm(l)+' från hörnet till vänster':r!=null?pmm(r)+' från hörnet till höger':pmm(end)+' från väggens vänstra ände';
+  const rm=pRoom({x:p.x+n.x*250,y:p.y+n.y*250},lvOf(e));
+  return(rm?rm+', v':'V')+'äggen '+pTo({x:-n.x,y:-n.y})+': '+side+' (när du står vänd mot väggen), '+pmm(e.z||0)+' över golv';}
+/* var går väggdelen: rum på båda sidor och avstånd till parallella väggar */
+function pSeg(s,ws){const w=s.w,d=wdir(w),n={x:-d.y,y:d.x},m=(s.from+s.to)/2,c={x:w.a.x+d.x*m,y:w.a.y+d.y*m},W=ws.filter(x=>lvOf(x)===lvOf(w)),o=w.t/2+200;
+  const A=pRoom({x:c.x+n.x*o,y:c.y+n.y*o},lvOf(w)),B=pRoom({x:c.x-n.x*o,y:c.y-n.y*o},lvOf(w)),mi={x:-n.x,y:-n.y};
+  const ds=[[n,pRay(c,n,W,w.id)],[mi,pRay(c,mi,W,w.id)]].filter(r=>r[1]!=null&&r[1]>w.t/2).map(([v,l])=>({v,l:l-w.t/2}));
+  return{c,n,d,ds,rooms:[...new Set([A,B].filter(Boolean))],txt:(A||B?(A&&B&&A!==B?'mellan '+A+' och '+B:'i '+(A||B))+', ':'')+'går '+(Math.abs(d.x)>Math.abs(d.y)?'vågrätt':'lodrätt')+' i planen'+(ds.length?', '+ds.map(r=>pmm(r.l)+' till väggen '+pTo(r.v).replace(' i planen','')).join(' och '):'')};}
+/* matning för nya el-punkter: närmaste säkringsgrupp, kvarvarande punkt eller tidigare ny punkt (samma princip som i Inköp) */
+function pRoutes(D,lv){const E=r=>r.e.lv===lv&&EL[r.e.kind]&&EL[r.e.kind].grp==='el'&&r.e.kind!=='grp'&&r.e.kind!=='flamp',cz=ceilZ(lv),out=[],todo=D.newEl.filter(E);
+  const conn=els().filter(e=>e.kind==='grp'&&lvOf(e)===lv).map(e=>({p:elPos(e),z:e.z||0,g:e.gname||'säkringsgrupp',id:e.id,w:e.wall})).filter(c=>c.p).concat(D.keptEl.filter(E).map(r=>({p:r.p,z:r.e.z||0,g:'befintlig '+EL[r.e.kind].n.toLowerCase(),w:r.e.wall})));
+  while(todo.length){let b=null;for(const t of todo){const lk=t.e.gsel&&conn.some(c=>c.id===t.e.gsel);for(const c of conn){if(lk&&c.id!==t.e.gsel)continue;const h=Math.abs(t.p.x-c.p.x)+Math.abs(t.p.y-c.p.y),d=h+Math.max(0,cz-(t.e.z||0))+Math.max(0,cz-c.z);if(!b||d<b.d)b={t,c,d,h};}}
+    const t=b?b.t:todo[0],r={e:t.e,p:t.p,c:b?b.c:null,d:b?b.d:0,h:b?b.h:0,nr:out.length+1};if(b)r.path=[b.c.p,{x:t.p.x,y:b.c.p.y},t.p];
+    out.push(r);todo.splice(todo.indexOf(t),1);if(b||conn.length)conn.push({p:t.p,z:t.e.z||0,g:'ny punkt E'+r.nr,w:t.e.wall});}
+  return out;}
+function pPipes(vent){const ok=p=>isVentPipe(p)===vent,sig=p=>lvOf(p)+'|'+p.sys+'|'+(p.dim||0)+'|'+(p.z||0)+'|'+(p.pair?1:0)+'|'+JSON.stringify(p.pts.map(q=>[Math.round(q.x),Math.round(q.y)])),b=((S.base&&S.base.pipes)||[]).filter(ok),c=pipes().filter(ok),bs=new Set(b.map(sig)),cs=new Set(c.map(sig));
+  return{add:S.base?c.filter(p=>!bs.has(sig(p))):c,rem:S.base?b.filter(p=>!cs.has(sig(p))):[]};}
+/* liten karta över planet: grått = väggar, rött = rivs, grönt = nytt */
+function pMap(lv,o){const ws=S.walls.concat(S.base?S.base.walls:[]).filter(w=>lvOf(w)===lv);if(!ws.length)return'';const xs=ws.flatMap(w=>[w.a.x,w.b.x]),ys=ws.flatMap(w=>[w.a.y,w.b.y]),x0=Math.min(...xs)-700,y0=Math.min(...ys)-700,W=Math.max(...xs)-x0+700,H=Math.max(...ys)-y0+700,k=Math.max(W/760,H/430),u=n=>(n*k).toFixed(0),R=Math.round;
+  const q=(w,a,b)=>{const d=wdir(w),h=w.t/2;return[[a,h],[b,h],[b,-h],[a,-h]].map(([s,v])=>R(w.a.x+d.x*s-d.y*v)+','+R(w.a.y+d.y*s+d.x*v)).join(' ');};
+  let s=`<svg class="pmap" viewBox="${R(x0)} ${R(y0)} ${R(W)} ${R(H)}" style="max-width:${R(W/k)}px" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif">`,L='';
+  for(const f of S.slabs.filter(f=>f.kind==='floor'&&lvOf(f)===lv&&f.pts.length>2)){const cx=f.pts.reduce((a,p)=>a+p.x,0)/f.pts.length,cy=f.pts.reduce((a,p)=>a+p.y,0)/f.pts.length;s+=`<polygon points="${f.pts.map(p=>R(p.x)+','+R(p.y)).join(' ')}" fill="#f6f4ef"/><text x="${R(cx)}" y="${R(cy)}" font-size="${u(11)}" fill="#8a8f96" text-anchor="middle">${esc(f.name||'')}</text>`;}
+  for(const w of S.walls.filter(w=>lvOf(w)===lv))s+=`<polygon points="${q(w,0,wdir(w).L)}" fill="#b9bec5"/>`;
+  const used=[],lab=(x,y,t,c)=>{const r=8+Math.max(0,t.length-2)*2.2;for(let i=0;i<8&&used.some(p=>Math.hypot(p.x-x,p.y-y)<17*k);i++){const a=i*Math.PI/4;x+=Math.cos(a)*18*k;y+=Math.sin(a)*18*k;}used.push({x,y});L+=`<circle cx="${R(x)}" cy="${R(y)}" r="${u(r)}" fill="#fff" stroke="${c}" stroke-width="${u(1.5)}"/><text x="${R(x)}" y="${R(y+3.2*k)}" font-size="${u(9)}" font-weight="bold" fill="${c}" text-anchor="middle">${esc(t)}</text>`;};
+  for(const g of o.seg||[]){s+=`<polygon points="${q(g.s.w,g.s.from,g.s.to)}" fill="${g.c}" fill-opacity=".75" stroke="${g.c}" stroke-width="${u(1)}"/>`;const d=wdir(g.s.w),m=(g.s.from+g.s.to)/2,of=g.s.w.t/2+12*k;lab(g.s.w.a.x+d.x*m-d.y*of,g.s.w.a.y+d.y*m+d.x*of,g.t,g.c);}
+  for(const l of o.lines||[])s+=`<polyline points="${l.pts.map(p=>R(p.x)+','+R(p.y)).join(' ')}" fill="none" stroke="${l.c}" stroke-width="${u(2)}"${l.dash?` stroke-dasharray="${u(6)} ${u(4)}"`:''}/>`;
+  for(const p of o.pts||[])lab(p.p.x,p.p.y,p.t,p.c);
+  return s+L+'</svg>';}
+const PR='#c8313a',PG='#1a8a3a',PB='#1d5fa8',matN=f=>(FLOORMATS.find(m=>m.id===f.mat&&m.id!=='egen')||{n:'material ej angivet'}).n,isTile=f=>(FLOORMATS.find(m=>m.id===f.mat)||{}).pat==='tile';
+function prodSteps(){
+  const D=inkDiff(),O=prodOpts(),L=[],lvN=id=>(S.levels.find(l=>l.id===id)||{name:''}).name,ids=S.levels.map(l=>l.id),pl=lv=>S.levels.length>1?' – '+lvN(lv):'',bw=S.base?S.base.walls:S.walls;
+  const add=(fas,id,t,who,o)=>L.push(Object.assign({fas,id,t,who,do:[],vid:[],src:[]},o));
+  const isE=r=>EL[r.e.kind]&&EL[r.e.kind].grp==='el'&&r.e.kind!=='grp'&&r.e.kind!=='flamp',isK=k=>r=>EL[r.e.kind]&&EL[r.e.kind].grp===k,eN=e=>isRen(e)?renName(e):EL[e.kind].n+((e.n||1)>1?' ('+e.n+')':'');
+  const vp=pPipes(false),lp=pPipes(true),inS=(list,r)=>list.some(s=>s.w.id===r.w.id&&r.o.c>=s.from-5&&r.o.c<=s.to+5);
+  const nyHal=D.newOps.filter(r=>S.base&&!inS(D.added,r)),remHal=D.remOps.filter(r=>!inS(D.demol,r)),oN=r=>(r.o.kind==='door'?(r.o.fd?'Fönsterdörr ':'Dörr '):'Fönster ')+Math.round(r.o.w)+' × '+Math.round(r.o.h)+' mm';
+  const oW=(r,ws)=>{const g=pSeg({w:r.w,from:r.o.c-r.o.w/2,to:r.o.c+r.o.w/2},ws),b={x:-g.d.x,y:-g.d.y},l=pRay({x:g.c.x+g.n.x*(r.w.t/2+100),y:g.c.y+g.n.y*(r.w.t/2+100)},b,ws.filter(w=>lvOf(w)===lvOf(r.w)),r.w.id);
+    return[g.rooms.length>1?'mellan '+g.rooms.join(' och '):g.rooms.length?'i '+g.rooms[0]:'',(l!=null?'kanten '+pmm(l-r.o.w/2)+' från hörnet '+pTo(b):'kanten '+pmm(r.o.c-r.o.w/2)+' från väggens ände '+pTo(b))].filter(Boolean).join(', ');};
+  const fl=S.slabs.filter(f=>f.kind==='floor'&&f.pts.length>2),nf=fl.filter(f=>prodNy('f'+f.id)),st=stairs().filter(s=>prodNy('s'+s.id)),rel=(S.rel||[]).filter(r=>prodNy('r'+r.id)),bm=beams(),demB=D.demol.length||nyHal.length||st.length;
+  const under=(s,g,ny)=>fl.filter(f=>lvOf(f)===lvOf(s.w)&&prodNy('f'+f.id)===ny&&[.1,.3,.5,.7,.9].some(k=>{const c=s.from+s.len*k;return[-1,0,1].some(q=>inPoly({x:s.w.a.x+g.d.x*c+g.n.x*q*(s.w.t/2+100),y:s.w.a.y+g.d.y*c+g.n.y*q*(s.w.t/2+100)},f.pts));}));
+  const F=['1. Innan du börjar','2. Frånkoppling och rivning','3. Bärning, öppningar och trapphål','4. Golv, stomme och fönster','5. El, VS och ventilation i väggarna','6. Isolera och stäng väggarna','7. Ytskikt, golv och dörrar','8. Montage och inkoppling','9. Slutkontroll'];
+  // 1
+  add(F[0],'koll','Kontrollera bärande delar, lov och anmälan','kon',{txt:'Programmet vet inte vilka väggar som är bärande. Det måste avgöras innan något rivs.',do:[
+    ...(demB?['Låt en konstruktör bedöma om det som rivs eller öppnas är bärande: '+[D.demol.length?D.demol.length+(D.demol.length>1?' väggdelar rivs':' väggdel rivs'):'',nyHal.length?nyHal.length+(nyHal.length>1?' nya öppningar':' ny öppning')+' i befintlig vägg':'',st.length?st.length+' trapphål':''].filter(Boolean).join(', ')]:[]),
+    'Fråga kommunens byggnadsnämnd om arbetet kräver lov eller anmälan. Krävs anmälan ska du vänta på startbesked innan du börjar','Kontrollera vad försäkringsbolaget (och bostadsrättsföreningen) kräver','Stäm av ordning och tider med el- och VVS-företag'],vid:demB?['PMHgJR8rNxY','u12-GwjnAwg']:[],src:['bov','anm'],q:'bärande vägg så vet du'});
+  if(S.base||demB){const y=parseInt(O.ar)||0,old=!y||y<=1982;add(F[0],'asb','Undersök asbest och annat farligt material',old?'bada':'sj',{txt:(y?'Angivet byggår '+y+'. ':'Byggår är inte ifyllt (till vänster). ')+'Arbetsmiljöverket utgår från att byggnader uppförda fram till 1982 kan innehålla asbest.',
+    do:old?['Låt en sakkunnig ta prov på skivor, kakelfix, mattor, lim och rörisolering som berörs, innan rivningen','Riv inget som misstänks innehålla asbest. Låt ett företag med tillstånd sanera']:['Titta efter äldre material i väggar och golv som öppnas, och ta prov om du är osäker'],src:['asb'],q:'asbest prov renovering hus'});}
+  add(F[0],'forb','Förbered arbetsplatsen','sj',{do:['Töm rummen och täck golv och möbler som ska vara kvar','Stäng dörröppningar med plast så att dammet stannar, och täck ventilationsdon','Ta fram hörselskydd, skyddsglasögon, andningsskydd, handskar och skyddsskor','Ordna plats för rivningsmaterial och sortering','Fotografera väggar, golv och installationer före start'],q:'skydda golv dammskydd renovering'});
+  // 2
+  if(D.demol.length||D.remOps.length||D.remEl.length||vp.rem.length||lp.rem.length||nyHal.length)add(F[1],'av','Stäng av el och vatten där du ska riva','bada',{do:['Slå av säkringen för rummet och märk den så att ingen slår på den igen','Kontrollera med spänningsprovare att varje uttag, brytare och lamputtag är spänningslöst. Prova först provaren på en punkt som har spänning',...(vp.rem.length||D.remEl.some(isK('vs'))?['Stäng huvudavstängningen för vatten och töm ledningarna']:[]),'Sök efter dolda ledningar och rör med detektor i väggarna som ska rivas. Modellen visar bara det du själv har ritat in'],vid:['QaYj8wjGoUU','tFrkT5W0yvo','GIPChylUXEA'],src:['els'],q:'spänningsprova innan rivning'});
+  for(const lv of ids){const R=D.remEl.filter(r=>isE(r)&&r.e.lv===lv);if(!R.length)continue;const rid=new Set(R.map(r=>r.e.id)),lowr=e=>EL[e.kind].n.toLowerCase();
+    const anc=((S.base&&S.base.el)||[]).filter(e=>e.lv===lv&&EL[e.kind]&&EL[e.kind].grp==='el'&&e.kind!=='flamp'&&!rid.has(e.id)).map(e=>({e,p:pPos(e,bw)})).filter(x=>x.p);
+    const rows=R.map((r,i)=>{let b=null;for(const a of anc){const d=Math.abs(a.p.x-r.p.x)+Math.abs(a.p.y-r.p.y);if(!b||d<b.d)b={d,a};}return{r,t:'R'+(i+1),a:b&&b.a};});
+    add(F[1],'elr'+lv,'Koppla från och riv elkablar'+pl(lv),'el',{map:pMap(lv,{seg:D.demol.filter(s=>lvOf(s.w)===lv).map((s,i)=>({s,t:'V'+(i+1),c:PR})),lines:rows.filter(x=>x.a).map(x=>({pts:[x.a.p,{x:x.r.p.x,y:x.a.p.y},x.r.p],c:PR,dash:1})),pts:rows.map(x=>({p:x.r.p,t:x.t,c:PR}))}),
+      txt:'R = punkt som tas bort, V = vägg som rivs. Streckad linje är en antagen kabelväg till närmaste punkt som blir kvar. Den verkliga dragningen är okänd tills elektrikern har spårat kabeln.',
+      do:[...rows.map(x=>x.t+' '+eN(x.r.e)+'. '+pWhere(x.r.e,x.r.p,bw)+'. Koppla loss och ta bort kabeln'+(x.a?' bakåt mot närmaste kvarvarande '+lowr(x.a.e):'')),'Låt elektrikern kontrollera att punkter som ska vara kvar fortfarande har matning och jord','Kapa aldrig en kabel du hittar i väggen innan elektrikern har kontrollerat den'],vid:['dJj0yuuAx-I','QaYj8wjGoUU'],src:['els','kolla'],q:'elektriker river elkabel vägg renovering'});}
+  if(D.remEl.some(isK('vs'))||vp.rem.length)add(F[1],'vsr','Koppla från och riv VS','vvs',{do:[...D.remEl.filter(isK('vs')).map(r=>EL[r.e.kind].n+pl(r.e.lv)+'. '+pWhere(r.e,r.p,bw)),...vp.rem.map(p=>PIPES[p.sys].n+' '+p.dim+' mm'+pl(lvOf(p))+': '+f1(pipeLen(p)/1000*(p.pair?2:1))+' m tas bort'),'Proppa kvarvarande rör och avlopp så att inget läcker eller luktar'],vid:['o9PB1EGrSF0'],src:['sv'],q:'proppa vattenrör avlopp renovering'});
+  if(D.remEl.some(isK('vent'))||lp.rem.length)add(F[1],'ver','Riv ventilationsdon och kanaler','bada',{do:[...D.remEl.filter(isK('vent')).map(r=>EL[r.e.kind].n+pl(r.e.lv)+'. '+pWhere(r.e,r.p,bw)),...lp.rem.map(p=>PIPES[p.sys].n+' '+p.dim+' mm'+pl(lvOf(p))+': '+f1(pipeLen(p)/1000)+' m tas bort'),'Täta kvarvarande kanaler med lock'],src:['anm'],q:'demontera ventilationskanal'});
+  if(D.remOps.length)add(F[1],'ops','Ta bort dörrar och fönster','sj',{do:[...D.remOps.map(r=>oN(r)+pl(lvOf(r.w))+', '+oW(r,bw)),'Lossa foder och lister försiktigt om de ska återanvändas','Skär av fogen mellan karm och vägg, ta ur karmskruvarna och lyft ut karmen'],vid:['1j_2kTmsrLQ'],q:'ta bort dörrkarm innerdörr'});
+  if(bm.length)add(F[1],'stamp','Stämpa innan bärande vägg rivs','kon',{do:['Sätt stämp på båda sidor om väggen enligt konstruktörens anvisning, även på planet under om konstruktören kräver det'],vid:['PMHgJR8rNxY','x5AamkyqCms'],src:['bov'],q:'stämpa tak bärande vägg'});
+  for(const lv of ids){const R=D.demol.filter(s=>lvOf(s.w)===lv);if(!R.length)continue;
+    add(F[1],'rivv'+lv,'Riv väggarna'+pl(lv),'sj',{map:pMap(lv,{seg:R.map((s,i)=>({s,t:'V'+(i+1),c:PR}))}),txt:'Först när väggarna är bedömda av konstruktör och el och vatten är frånkopplat.',do:[...R.map((s,i)=>'V'+(i+1)+': '+pSeg(s,bw).txt+'. '+pmm(s.len)+' lång, '+pmm(s.h)+' hög, '+pmm(s.w.t)+' tjock'),'Ta bort golvlister, taklister och foder','Skär rent med kniv i hörnen mot tak och väggar som ska vara kvar, så att ytan där inte rivs sönder','Ta bort skivorna på ena sidan och titta efter kablar och rör innan du fortsätter','Ta ut isoleringen, riv skivorna på andra sidan och sedan de stående reglarna','Ta loss syll och hammarband sist. Dra ut eller slå in alla spikar'],mtrl:'Rivs: '+f1(R.reduce((a,s)=>a+s.net,0))+' m² vägg (efter avdrag för öppningar)',vid:['vLvBBP_SaO4','x5AamkyqCms'],q:'riva innervägg gips'});}
+  // 3
+  if(bm.length)add(F[2],'balk','Montera avväxlingsbalk','kon',{txt:'Balkarna är förberäknade i programmet. Konstruktören ska godkänna dem.',do:[...bm.map(b=>'Balk '+b.name+pl(b.lv)+(b.P&&b.P.L?': fri öppning '+pmm(b.P.L):'')+', längd '+f2(b.len/1000)+' m'),'Bygg upplag i båda ändar så att lasten förs ner till något som bär','Lyft balken på plats, kila upp och fäst den enligt konstruktörens ritning','Ta bort stämpen först när allt är fastsatt'],vid:['PMHgJR8rNxY'],src:['bov'],q:'montera balk bärande vägg avväxling'});
+  if(nyHal.length)add(F[2],'hal','Ta upp nya öppningar i befintlig vägg','bada',{do:[...nyHal.map(r=>oN(r)+pl(lvOf(r.w))+', '+oW(r,S.walls)+(r.o.sill?', underkant '+pmm(r.o.sill)+' över golv':'')),'Kontrollera karmens yttermått och drevmån i tillverkarens anvisning innan du sågar. Måtten ovan är öppningen i modellen','Rita upp öppningen, borra i hörnen och såga ur skivorna på en sida i taget','Kapa reglarna som är i vägen och sätt avväxling runt om'],vid:['eHcgUbZfvsk','Z0uKhe9XYa0'],src:['bov'],q:'ta upp dörröppning i vägg'});
+  if(st.length)add(F[2],'trh','Gör trapphål och montera trappa','bada',{do:[...st.map(s=>{const G=stairGeom(s);return'Trappa från '+lvN(s.lv)+': hål '+pmm(s.w)+' × '+pmm(s.d)+', '+G.n+' stigningar à '+f1(G.r)+' mm';}),'Låt konstruktören ange avväxlingen runt hålet innan bjälkar kapas','Skydda hålet med räcke eller lock från första stund','Mät våningshöjden på plats innan trappan beställs'],src:['bov'],q:'bygga trapphål avväxling bjälklag'});
+  // 4
+  for(const lv of ids){const A=D.added.filter(s=>lvOf(s.w)===lv);if(!A.length)continue;const seg=A.map((s,i)=>({s,t:'N'+(i+1),c:PG})),op=D.newOps.filter(r=>lvOf(r.w)===lv&&inS(A,r));
+    add(F[3],'mark'+lv,'Märk ut de nya väggarna på golvet'+pl(lv),'sj',{map:pMap(lv,{seg}),txt:'Måtten går till färdig väggyta i modellen. Mät alltid på plats.',do:[...A.map((s,i)=>'N'+(i+1)+': '+pSeg(s,S.walls).txt+'. Längd '+pmm(s.len)+', väggtjocklek '+pmm(s.w.t)),'Slå snörslag för båda sidor och kontrollera vinkeln (måtta 3-4-5)',...op.map(r=>'Märk ut '+oN(r).toLowerCase()+', '+oW(r,S.walls))],vid:['kRV4vq-SMgU'],q:'märka ut innervägg snörslå'});
+    const cut=A.map((s,i)=>{const g=pSeg(s,S.walls);return{s,i,g,f:under(s,g,false)};}).filter(x=>x.f.length);
+    if(O.saga&&cut.length){const tile=cut.some(x=>x.f.some(isTile)),tra=cut.some(x=>x.f.some(f=>!isTile(f)));add(F[3],'saga'+lv,'Såga upp golvet där väggarna ska stå'+pl(lv),'sj',{map:pMap(lv,{seg:cut.map(x=>({s:x.s,t:'N'+(x.i+1),c:PG}))}),txt:'Då står syllen på undergolvet och golvet kan röra sig på båda sidor. Spelet '+pmm(O.spel)+' per sida är ett antagande. Ändra det till vänster efter golvets läggningsanvisning.',
+      do:['Läs golvets läggningsanvisning: är golvet flytande, limmat eller spikat, och hur stor rörelsefog ska det ha?','Sök efter golvvärme, rör och kablar i golvet innan du sågar',
+        ...cut.map(x=>'N'+(x.i+1)+' ('+[...new Set(x.f.map(f=>(f.name||'golv')+', '+matN(f)+(f.t?', '+pmm(f.t)+' tjockt':'')))].join(' / ')+'): två parallella snitt, '+pmm(x.s.w.t+2*O.spel)+' isär och '+pmm(x.s.len)+' långa. '+x.g.ds.map(r=>'Snittet '+pTo(r.v).replace(' i planen','')+' ligger '+pmm(r.l-O.spel)+' från väggen på den sidan').join('. ')),
+        'Ställ sågdjupet till golvets tjocklek och provsåga på en plats som ändå ska bort',...(tra?['Trä, laminat och vinyl: såga längs styrskena med sänksåg']:[]),...(tile?['Klinker: skär med vinkelslip och diamantklinga. Dammsug vid klingan']:[]),'Avsluta de sista centimetrarna vid väggen med multiverktyg','Lyft bort remsan, spara hela bitar till lagningar och dammsug undergolvet'],vid:['2lAo7f-ziGE','KM_0EIGx1Mo','mbzpLcowiFU'],q:'såga upp parkettgolv sänksåg vägg'});}
+    const wt=A.map(s=>wtypes().find(x=>x.id===s.w.typ)||null);
+    add(F[3],'stom'+lv,'Bygg väggstommen'+pl(lv),'sj',{map:pMap(lv,{seg}),do:['Lägg syllisolering, rikta syllen efter snörslaget och fäst den i undergolvet. Undvik rör och golvvärme','Lod upp till taket och fäst hammarbandet. Leta upp takreglarna eller sätt kortlingar att fästa i',
+      ...A.map((s,i)=>{const t=wt[i],w=s.w,sned=w.h2>0&&Math.abs(w.h2-w.h)>1,th=t?parseInt(t.stud)||45:45;return'N'+(i+1)+': '+(t?(Math.ceil(s.len/Math.max(100,t.cc))+1)+' stående reglar '+t.stud+', c/c '+t.cc+' mm, '+(sned?'kapas efter lutningen (väggen är '+pmm(w.h)+' hög i ena änden och '+pmm(w.h2)+' i andra)':'ca '+pmm(s.h-2*th)+' långa (vägghöjd '+pmm(s.h)+' minus syll och hammarband)')+'. Mät varje regel på plats':'välj väggtyp under Inköp & rivning så räknas reglarna ut')+'. Syll och hammarband '+pmm(s.len)+' vardera';}),
+      ...op.map(r=>oN(r)+', '+oW(r,S.walls)+': extra regel på varje sida och avväxling över'+(r.o.sill?' och under (underkant '+pmm(r.o.sill)+')':'')+'. Kontrollera karmens yttermått'),'Sätt kortlingar där något tungt ska hänga: skåp, tv, tvättställ, radiator, ledstång','Kontrollera lod, linje och diagonal innan skivorna sätts'],
+      mtrl:wt.some(Boolean)?'Mängder för reglar, isolering och skivor finns under Inköp & rivning, avsnitt 5':'',vid:['kRV4vq-SMgU','R46tjJWtjh4','l1swfXqv0hQ'],q:'bygga innervägg träreglar'});}
+  if(remHal.length)add(F[3],'igen','Sätt igen gamla öppningar','sj',{txt:'Öppningar i väggar som är kvar. Byts dörren eller fönstret mot ett nytt på samma plats anpassas hålet i stället.',do:[...remHal.map(r=>oN(r)+pl(lvOf(r.w))+', '+oW(r,bw)),'Regla upp hålet med samma djup som väggen, isolera och sätt skivor i liv med befintlig yta','I yttervägg: bygg vindskydd, isolering, ångspärr och fasad i samma ordning som väggen har'],vid:['R46tjJWtjh4'],q:'sätta igen dörröppning gips'});
+  {const win=D.newOps.filter(r=>r.o.kind==='window'||r.o.fd);if(win.length)add(F[3],'fon','Montera fönster och fönsterdörrar','sj',{do:[...win.map(r=>oN(r)+pl(lvOf(r.w))+', '+oW(r,S.walls)+(r.o.sill?', underkant '+pmm(r.o.sill)+' över golv':'')),'Ställ karmen på klossar, kila i lod och våg och kontrollera diagonalmåtten','Skruva karmen, prova att bågen går lätt, dreva och täta enligt tillverkarens anvisning'],vid:['7VusrEh_ktQ','1j_2kTmsrLQ'],q:'montera fönster steg för steg'});}
+  if(rel.length)add(F[3],'takf','Sätt takfönster och bygg takkupor','bada',{do:[...rel.map(r=>r.fh?'Takkupa '+pmm(r.w)+' bred, fasadhöjd '+pmm(r.fh):'Takfönster '+pmm(r.w)+' × '+pmm(r.l)),'Kapa inga takstolar utan konstruktörens anvisning','Använd fallskydd och ha presenning framme innan taket öppnas','Följ tillverkarens anvisning för avväxling, intäckning, isolering och ångspärr'],vid:['5SEizYevRKA','oX-HyyKti_M'],src:['anm'],q:'montera takfönster steg för steg'});
+  // 5
+  if(D.added.length)add(F[4],'skiva1','Sätt skivor på väggens ena sida','sj',{txt:'Ena sidan stängs först, så att dosor, rör och isolering kan läggas från den andra.',do:['Kapa skivorna så att de går fritt från golvet','Låt skarvarna hamna mitt på en regel','Har väggen flera lager: förskjut skarvarna'],vid:['MR-_7tUndRc','MUPaCNjAb_4'],q:'sätta gipsskivor innervägg'});
+  for(const lv of ids){const R=pRoutes(D,lv);if(!R.length)continue;const W=S.walls.filter(w=>lvOf(w)===lv);
+    add(F[4],'eln'+lv,'Dra ny el: dosor, rör och kabel'+pl(lv),'el',{map:pMap(lv,{lines:R.filter(r=>r.path).map(r=>({pts:r.path,c:PG,dash:1})),pts:[...els().filter(e=>e.kind==='grp'&&lvOf(e)===lv).map(e=>({p:elPos(e),t:'G',c:PB})).filter(x=>x.p),...R.map(r=>({p:r.p,t:'E'+r.nr,c:PG}))]}),
+      txt:'E = ny punkt, G = säkringsgrupp. Streckad linje är ett förslag: upp till taket ('+pmm(ceilZ(lv))+'), vinkelrätt och ner till punkten. Elföretaget bestämmer väg, kabel, säkring och jordfelsbrytare.'+(R.some(r=>!r.c)?' Ingen matning är utsatt på planet: placera en Säkringsgrupp under El så ritas dragningen.':''),
+      do:['Gå igenom alla lägen och höjder med elektrikern innan dosorna sätts',...R.map(r=>'E'+r.nr+' '+eN(r.e)+'. '+pWhere(r.e,r.p,S.walls)+(r.c?'. Matas från '+r.c.g+': ca '+f1(r.d/1000)+' m, varav '+f1(r.h/1000)+' m längs taket'+pThru(pCross(r.path,W,[r.e.wall,r.c.w])):'')),
+        'Fäst dosorna på regel eller kortling så att framkanten hamnar i liv med färdig skiva. Räkna med antalet skivlager','Lägg rör från dosa till dosa med mjuka böjar och klamra dem','Fotografera väggen med tumstock synlig innan den stängs'],vid:['yAwPZsuLCHU','mZBXD3I7tgE','XQSj1XlJe9g','x7R2rBT9mds'],src:['els','kolla'],q:'elinstallation dosor rör regelvägg'});}
+  for(const lv of ids){const p=vp.add.filter(p=>lvOf(p)===lv),e=D.newEl.filter(r=>isK('vs')(r)&&r.e.lv===lv),W=S.walls.filter(w=>lvOf(w)===lv);if(!p.length&&!e.length)continue;
+    add(F[4],'vsn'+lv,'Dra vatten, avlopp och värme'+pl(lv),'vvs',{map:pMap(lv,{lines:p.map(x=>({pts:x.pts,c:PIPES[x.sys].c})),pts:e.map((r,i)=>({p:r.p,t:'VS'+(i+1),c:PB}))}),do:[...p.map(x=>PIPES[x.sys].n+' '+x.dim+' mm: '+f1(pipeLen(x)/1000*(x.pair?2:1))+' m'+(x.pair?' (fram och retur)':'')+', '+(x.z<0?pmm(-x.z)+' under golv':pmm(x.z||0)+' över golv')+', '+Math.max(0,x.pts.length-2)+(x.pts.length===3?' böj':' böjar')+pThru(pCross(x.pts,W,[]))+(x.note?'. '+x.note:'')),...e.map((r,i)=>'VS'+(i+1)+' '+EL[r.e.kind].n+(r.e.kind==='rad'?' '+(r.e.w||800)+' × '+(r.e.h||500):'')+'. '+pWhere(r.e,r.p,S.walls)),'Låt VVS-företaget bestämma dimension, fall på avlopp och var skarvar får sitta','Täthetskontrollera innan väggar och golv stängs, och spara protokollet','Fotografera rörens läge'],vid:['o9PB1EGrSF0','pEHL_i6OPVQ','ukbGu53KqdU',...(e.some(r=>r.e.kind==='gb'||r.e.kind==='dusch')?['txGM3gZo2ig']:[])],src:['sv','anm'],q:'dra vatten och avlopp renovering'});}
+  for(const lv of ids){const p=lp.add.filter(p=>lvOf(p)===lv),e=D.newEl.filter(r=>isK('vent')(r)&&r.e.lv===lv),W=S.walls.filter(w=>lvOf(w)===lv);if(!p.length&&!e.length)continue;
+    add(F[4],'ven'+lv,'Dra ventilation'+pl(lv),'bada',{map:pMap(lv,{lines:p.map(x=>({pts:x.pts,c:PIPES[x.sys].c})),pts:e.map((r,i)=>({p:r.p,t:'L'+(i+1),c:PG}))}),do:[...p.map(x=>PIPES[x.sys].n+' '+x.dim+' mm: '+f1(pipeLen(x)/1000)+' m, '+pmm(x.z||0)+' över golv'+pThru(pCross(x.pts,W,[]))+(x.note?'. '+x.note:'')),...e.map((r,i)=>'L'+(i+1)+' '+EL[r.e.kind].n+'. '+pWhere(r.e,r.p,S.walls)+(r.e.flow?', '+nf1(r.e.flow)+' l/s':'')),'Fråga kommunen om ändringen av ventilationen kräver anmälan','Ta hål, sätt genomföringar och täta mot ångspärr och vindskydd','Isolera kanaler i kalla utrymmen och gör det möjligt att rensa dem','Låt elföretaget ansluta fläkt och aggregat'],vid:['ZJyf36YlG9I','qCoYclz1YQo',...(e.some(r=>r.e.kind==='kf')?['-dVnmmiZ-A8']:[]),...(e.some(r=>r.e.kind==='ff')?['TNqpi1rH4Og']:[])],src:['anm'],q:'installera ventilation kanal don'});}
+  // 6
+  if(D.added.length)add(F[5],'iso','Isolera och sätt skivor på andra sidan','sj',{txt:'Stäng inte väggen förrän el och VS är klara, kontrollerade och fotograferade.',do:['Få klartecken från el- och VVS-företag','Skär isoleringen så att den fyller facket utan att tryckas ihop','I yttervägg: sätt ångspärr på den varma sidan, tejpa skarvar och täta runt dosor och rör','Mät in dosorna och ta hål för dem innan skivan sätts','Sätt skivorna med skarvarna förskjutna mot andra sidan'],mtrl:[...inkCalc(D).values()].filter(r=>r.t).map(r=>r.t.name+': isolering '+f1(r.t.ins>0?r.net:0)+' m², gips '+f1(r.t.gips>0?r.net*r.t.gipsLayers*r.t.gipsSides:0)+' m² totalt'+(r.t.osbSides>0&&r.t.osb>0?', OSB '+f1(r.net*r.t.osbSides)+' m²':'')+' (netto)').join('. '),vid:['MR-_7tUndRc','MUPaCNjAb_4'],q:'isolera innervägg sätta gips'});
+  // 7
+  const touch=[...new Set(D.added.concat(D.demol).flatMap(s=>pSeg(s,S.walls).rooms))],vat=D.newEl.filter(r=>r.e.kind==='dusch'||r.e.kind==='gb'),dr=D.newOps.filter(r=>r.o.kind==='door'&&!r.o.fd);
+  if(vat.length)add(F[6],'vat','Tätskikt och kakel i våtrum','vat',{do:[...[...new Set(vat.map(r=>pRoom(r.p,r.e.lv)||lvN(r.e.lv)))].map(r=>'Våtrum: '+r),'Låt ett behörigt företag göra tätskiktet och begär kvalitetsdokument','Sätt kakel och klinker först när tätskiktet är kontrollerat och har torkat enligt anvisningen','Foga, och mjukfoga i hörn och vinklar'],vid:['nxXATAcDCpE','pkQTivLa-9U','VMR-HFkk2zI','jXs1v6ENnGw'],src:['bkr'],q:'tätskikt badrum steg för steg'});
+  if(D.added.length||D.demol.length||remHal.length||nyHal.length)add(F[6],'spack','Laga och spackla','sj',{do:[...D.demol.map(s=>'Laga tak och anslutande väggar där väggen satt'+pl(lvOf(s.w))+': '+pmm(s.len)+' × '+pmm(s.w.t)+', '+(pSeg(s,S.walls).rooms.join(' / ')||'se kartan')),'Lägg remsa och spackel i skarvar och hörn. Låt torka mellan varven','Spackla skruvhål, slipa och kontrollera med släpljus','Dammsug och torka av före grundning'],vid:['9Oi95-jjbF8','aEZ11lM8HzY'],q:'spackla gipsskarvar'});
+  if(D.added.length||D.demol.length||remHal.length||nyHal.length)add(F[6],'mal','Grunda och måla eller tapetsera','sj',{do:[...(touch.length?['Rum som berörs: '+touch.join(', ')]:[]),'Maskera och täck golv, dosor och karmar','Måla taket först, sedan väggarna. Pensla hörn och kanter och rolla vått i vått','Följ burkens anvisning för torktid mellan strykningarna'],vid:['U7BjWFpyRxs','ngrC3Q7-dr4'],q:'måla gipsvägg'});
+  {const lag=D.demol.map(s=>({s,g:pSeg(s,S.walls)})).filter(x=>under(x.s,x.g,false).length||!under(x.s,x.g,true).length);
+   if(lag.length)add(F[6],'lagg','Laga golvet där väggar har stått','sj',{do:[...lag.map(x=>'Remsa '+pmm(x.s.len)+' × ca '+pmm(x.s.w.t)+pl(lvOf(x.s.w))+', '+x.g.txt),'Jämför golvhöjden på båda sidor och fyll upp undergolvet vid behov','Välj lösning: fläta in nya brädor, lägg en remsa eller list, eller lägg nytt golv i hela rummet',...(O.saga&&D.added.length?['Prova om bitarna du sågade ur för de nya väggarna kan användas']:[])],vid:['nvwHqSdzbic','eJVdO0-As5Y','Kwy8IoZQU5w'],q:'laga parkett efter riven vägg'});}
+  if(nf.length)add(F[6],'golv','Lägg nytt golv','sj',{do:[...nf.map(f=>(f.name||'Golv')+pl(lvOf(f))+': '+matN(f)+', '+f1(polyArea(f.pts)/1e6)+' m²'+(f.art?', '+f.art:'')),'Kontrollera att undergolvet är plant, torrt och rent enligt golvets anvisning','Låt golvet acklimatisera sig enligt tillverkaren','Planera raderna så att den sista inte blir för smal, och lämna rörelsefog mot väggar, rör och trösklar'],mtrl:'Totalt '+f1(nf.reduce((a,f)=>a+polyArea(f.pts)/1e6,0))+' m² netto. Lägg till spill',vid:nf.every(isTile)?['VMR-HFkk2zI','jXs1v6ENnGw']:['jx0OMBcr1Q8','r_rHa5_0xt0','BW_FbIthAmU'],q:nf.every(isTile)?'lägga klinker golv':'lägga parkettgolv'});
+  if(dr.length)add(F[6],'dorr','Montera dörrar','sj',{do:[...dr.map(r=>oN(r)+pl(lvOf(r.w))+', '+oW(r,S.walls)),'Ställ karmen på färdigt golv eller klossar i golvets höjd. Kila i lod på gångjärnssidan först','Skruva karmen, häng dörren och justera tills springan är jämn','Dreva och kapa kilarna'],vid:['l9EiOVhffnM','jpBbwvrzt2A','scS19bJyU94'],q:'montera innerdörr'});
+  if(D.added.length||D.demol.length||nf.length||D.newOps.length)add(F[6],'list','Sätt lister och foder','sj',{do:['Sätt foder runt dörrar och fönster, sedan golvlister och taklister','Fäst golvlisten i väggen, inte i ett flytande golv','Gera hörnen, spackla spikhål och foga mot väggen'],vid:['hxFscflIztg','-RIacnVATm0'],q:'sätta golvlister foder'});
+  // 8
+  const ch=D.keptEl.filter(r=>isE(r)&&elChanged(r.b,r.e)),nE=D.newEl.filter(isE),nV=D.newEl.filter(isK('vs')),nL=D.newEl.filter(isK('vent')),ren=l=>l.some(r=>isRen(r.e)),utp=l=>l.some(r=>isRen(r.e)&&r.e.mont==='utp');
+  const artT=l=>{const m=new Map();for(const r of l)if(isRen(r.e))for(const a of renArts(r.e)){const x=m.get(a.t)||{a,n:0};x.n+=a.n;m.set(a.t,x);}return[...m.values()].map(x=>x.n+' st '+x.a.t+' ('+(x.a.art||'art.nr ej hittat')+')').join(', ');};
+  if(nE.length)add(F[7],'elm','Montera uttag, brytare och lampor på de nya punkterna','el',{do:[...nE.map(r=>eN(r.e)+pl(r.e.lv)+'. '+pWhere(r.e,r.p,S.walls)),'Låt elföretaget koppla in, prova och lämna dokumentation','Uppdatera gruppförteckningen i elcentralen'],mtrl:artT(nE),vid:[...(ren(nE)?['p8BjizOxd0M']:[]),...(utp(nE)?['fu3RGwWbP8Q','G8LSUwx80YY']:[]),'R4xiMdt_fC0',...(nE.some(r=>r.e.kind==='ceil')?['piUI6Lln-Jk']:[])],src:['els','kolla'],q:'montera vägguttag strömbrytare'+(ren(nE)?' Renova':'')});
+  if(ch.length)add(F[7],'elb','Byt uttag och brytare på befintlig plats','bada',{txt:'Enligt Elsäkerhetsverket får du själv byta befintligt uttag eller strömbrytare för högst 16 A i egen dosa, om du har kunskapen och arbetet kan kontrolleras. Att byta ojordat uttag mot jordat får bara ett elinstallationsföretag göra.',do:[...ch.map(r=>eN(r.b)+' byts till '+eN(r.e)+pl(r.e.lv)+'. '+pWhere(r.e,r.p,S.walls)),'Slå av säkringen och kontrollera med spänningsprovare att det är spänningslöst','Fotografera hur ledarna sitter innan du lossar dem. Är något oklart: stanna och ring elföretaget','Låt arbetet kontrolleras innan du tar det i bruk'],mtrl:artT(ch),vid:[...(ren(ch)?['p8BjizOxd0M']:[]),...(utp(ch)?['G8LSUwx80YY']:[]),'_2WHPCVXvIY','dJj0yuuAx-I','QaYj8wjGoUU'],src:['els','elu','elb'],q:'byta strömbrytare vägguttag säkert'});
+  if(nV.length)add(F[7],'vsm','Montera radiatorer, porslin och blandare','vvs',{do:[...nV.map(x=>EL[x.e.kind].n+pl(x.e.lv)+'. '+pWhere(x.e,x.p,S.walls)),'Täta skruvhål i våtrum enligt tätskiktets anvisning','Fyll på, lufta radiatorer och kontrollera alla kopplingar igen nästa dag'],vid:['pEHL_i6OPVQ',...(nV.some(x=>x.e.kind==='rad')?['22pi8qtaaL0']:[])],src:['sv'],q:'montera radiator wc tvättställ'});
+  if(nL.length)add(F[7],'vem','Montera don och injustera luftflöden','bada',{do:[...nL.map(x=>EL[x.e.kind].n+pl(x.e.lv)+(x.e.flow?': '+nf1(x.e.flow)+' l/s':': flöde ej angivet')),'Mät och injustera flödena, och spara protokollet'],vid:['qCoYclz1YQo'],q:'injustera ventilation don'});
+  for(const[g,t,v]of[['kok','Montera köket',['-_9nkQp86Eo','_1okVjBsC3s','JDa5Qhf_8J0']],['garderob','Montera garderober',['9r4DJHJV79s']]]){const f=S.furn.filter(f=>f.ik&&(g==='garderob')===(f.ik.g==='garderob'));if(f.length&&prodNy('ik'+g))add(F[7],'ik'+g,t,'bada',{do:[f.length+' delar enligt modellen, se Inköp & rivning','Kontrollera att väggen bär och att det finns kortlingar','Väg av stommarna och fäst dem i väggen enligt monteringsanvisningen',...(g==='kok'?['Låt VVS- och elföretag koppla in vatten och fast el']:[])],vid:v,q:g==='kok'?'montera IKEA METOD kök':'montera IKEA PAX'});}
+  {const r=rails().filter(r=>prodNy('k'+r.id));if(r.length||st.length)add(F[7],'rack','Montera räcken och ledstänger','sj',{do:[...r.map(x=>(RAILT[x.typ]||'Räcke')+pl(lvOf(x))+': '+f1(gLen(x.pts)/1000)+' m'+(x.h?', höjd '+pmm(x.h):'')),'Kontrollera höjd och barnsäkerhet mot gällande regler','Fäst i bärande virke, inte bara i skivan'],q:'montera trappräcke ledstång'});}
+  // 9
+  add(F[8],'slut','Kontrollera och dokumentera','bada',{do:[...(nE.length||ch.length||D.remEl.some(isE)?['El: prova alla uttag, brytare och jordfelsbrytare. Spara elföretagets dokumentation']:[]),...(vp.add.length||nV.length?['VS: spara täthetsprotokoll och intyg. Titta efter läckage igen efter några dagar']:[]),'Kontrollera att dörrar och fönster går lätt och sluter tätt','Spara foton från öppna väggar, kvitton och anvisningar','Krävdes lov eller anmälan: fråga kommunen om slutbesked innan du börjar använda det du byggt','Lämna rivningsmaterialet sorterat till återvinning'],src:['anm'],q:'renovering slutkontroll checklista'});
+  return L;
+}
+function prodRender(){
+  const O=prodOpts(),op=$('#docOpts'),nav=$('#docList'),box=$('#docSheets'),top=box.scrollTop;$('#docTitle').textContent='Produktion';op.innerHTML='';nav.innerHTML='';box.innerHTML='';
+  const h=(t,b=op)=>{const e=document.createElement('h3');e.textContent=t;b.append(e);},note=(t,b=op)=>{const n=document.createElement('div');n.className='note';n.textContent=t;b.append(n);return n;},re=()=>{persist();prodRender();};
+  const chk=(l,v,f)=>{const r=document.createElement('label'),i=document.createElement('input');r.className='pchk';i.type='checkbox';i.checked=v;i.onchange=()=>{f(i.checked);re();};r.append(i,l);op.append(r);};
+  const L=prodSteps(),key=(s,t)=>s.id+'|'+pHash(t),nD=s=>s.do.filter(t=>O.done[key(s,t)]).length,tot=L.reduce((a,s)=>a+s.do.length,0),dn=L.reduce((a,s)=>a+nD(s),0);
+  h('Framsteg');note(dn+' av '+tot+' moment klara ('+Math.round(dn/tot*100)+' %)');{const b=document.createElement('div');b.className='pbar';b.innerHTML='<i style="width:'+dn/tot*100+'%"></i>';op.append(b);}
+  chk('Dölj steg som är klara',O.dolj,v=>O.dolj=v);
+  h('Förutsättningar');op.append(mkRow('Husets byggår',mkTxt(O.ar,v=>{O.ar=v.trim();re();},'t.ex. 1974')));chk('Såga upp befintligt golv under nya väggar',O.saga,v=>O.saga=v);
+  if(O.saga)op.append(mkRow('Spel per sida (mm)',mkNum('pspel',O.spel,v=>{O.spel=Math.max(0,v);re();})));
+  const ln=x=>S.levels.length>1?' ('+(S.levels.find(l=>l.id===lvOf(x))||{}).name+')':'';
+  const it=[...S.slabs.filter(f=>f.kind==='floor'&&f.pts.length>2).map(f=>['f'+f.id,'Golv: '+(f.name||'namnlöst')+ln(f)]),...stairs().map((s,i)=>['s'+s.id,'Trappa '+(i+1)]),...(S.rel||[]).map((r,i)=>['r'+r.id,(r.fh?'Takkupa ':'Takfönster ')+(i+1)]),...rails().map((r,i)=>['k'+r.id,'Räcke '+(i+1)]),...[['ikkok','Kök',f=>f.ik.g!=='garderob'],['ikgarderob','Garderob',f=>f.ik.g==='garderob']].filter(x=>S.furn.some(f=>f.ik&&x[2](f)))];
+  if(it.length){h('Vad är nytt?');note('Golv, trappor, tak och inredning sparas inte i det befintliga tillståndet. Bocka i det som ska göras nytt.');for(const[id,t]of it)chk(t,prodNy(id),v=>O.ny[id]=v);}
+  {const b=document.createElement('div');b.className='btns';b.append(mkBtn('Rensa alla bockar',()=>{if(confirm('Ta bort alla avbockningar i guiden?')){O.done={};re();}},'danger'));op.append(b);}
+  const t0=document.createElement('div');t0.className='anaCard';t0.innerHTML='<h2>Produktion'+(S.name?' – '+esc(S.name):'')+'</h2>';
+  note((S.base?'Guiden bygger på skillnaden mellan sparat befintligt ('+S.base.date+') och nytt.':'Inget befintligt tillstånd är sparat, så allt i modellen räknas som nytt och ingen rivning visas. Spara det befintliga under Inköp & rivning för att få med rivningen.')+' Mått och platser är hämtade ur modellen: mät på plats. Arbetsråden är allmänna och ersätter inte tillverkarens anvisning, konstruktör eller behörig installatör. Klippen är valda efter titel och kanal och är inte granskade i detalj.',t0);
+  if(S.base&&!S.base.el)note('Det befintliga tillståndet sparades innan el fanns i programmet. Därför räknas all el som ny.',t0);
+  else if(S.base&&!S.base.el.length)note('Ingen befintlig el är inritad. Rita in befintliga uttag och brytare under fliken Befintligt, så visar guiden var el ska rivas.',t0);box.append(t0);
+  let fas='',nr=0;for(const s of L){nr++;const k=nD(s),full=k===s.do.length;if(O.dolj&&full)continue;
+    if(s.fas!==fas){fas=s.fas;const e=document.createElement('h2');e.className='pfas';e.textContent=fas;box.append(e);h(fas,nav);}
+    const c=document.createElement('div');c.className='anaCard prodS'+(full?' klar':'');c.dataset.s=s.id;c.innerHTML='<h2>Steg '+nr+'. '+esc(s.t)+'</h2><span class="pwho" style="background:'+PWHO[s.who][1]+'">'+PWHO[s.who][0]+'</span><span class="pcnt">'+k+' av '+s.do.length+' klara</span>';
+    if(s.txt)note(s.txt,c);if(s.map){const m=document.createElement('div');m.innerHTML=s.map;c.append(m);}
+    const u=document.createElement('div');u.className='pdo';for(const t of s.do){const l=document.createElement('label'),i=document.createElement('input'),q=key(s,t);i.type='checkbox';i.checked=!!O.done[q];i.toggleAttribute('checked',i.checked);if(i.checked)l.className='on';i.onchange=()=>{if(i.checked)O.done[q]=1;else delete O.done[q];re();};const x=document.createElement('span');x.textContent=t;l.append(i,x);u.append(l);}c.append(u);
+    if(s.mtrl)note('',c).innerHTML='<b>Material:</b> '+esc(s.mtrl);
+    const v=document.createElement('div');v.className='pvid';for(const id of new Set(s.vid)){const V=PVID[id];if(!V)continue;const a=document.createElement('a');a.href='https://www.youtube.com/watch?v='+id;a.target='_blank';a.rel='noopener';a.innerHTML='<img loading="lazy" alt="" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/'+id+'/mqdefault.jpg"><span><b>'+esc(V[0])+'</b><br>'+esc(V[1])+(V[2]?' · '+V[2]:'')+'</span>';a.querySelector('img').onerror=e=>e.target.remove();v.append(a);}
+    if(v.children.length)c.append(v);
+    const f=document.createElement('div');f.className='note plnk';const lk=(t,u)=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent=t;f.append(a);};if(s.q)lk('Sök fler klipp på YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(s.q));for(const x of s.src)lk(PSRC[x][0],PSRC[x][1]);c.append(f);
+    const n=mkTxt(O.note[s.id],t=>{if(t)O.note[s.id]=t;else delete O.note[s.id];persist();},'Egen anteckning, t.ex. vem och när');n.classList.add('pnote');c.append(n);
+    const b=document.createElement('button');b.className='pnav'+(full?' klar':'');b.textContent=(full?'✓ ':'')+nr+'. '+s.t;b.onclick=()=>c.scrollIntoView({behavior:'smooth',block:'start'});nav.append(b);box.append(c);}
+  box.scrollTop=top;
+}
+function prodPrint(){const w=window.open('','_blank');if(!w){alert('Utskriften blockerades. Tillåt popup-fönster.');return;}
+  const src=$('#docSheets'),b=src.cloneNode(true),val=[...src.querySelectorAll('.pnote')].map(i=>i.value);b.querySelectorAll('img').forEach(i=>i.remove());b.querySelectorAll('.pnote').forEach((i,k)=>{const d=document.createElement('div');d.textContent=val[k]?'Anteckning: '+val[k]:'';i.replaceWith(d);});
+  b.querySelectorAll('.pvid a').forEach(a=>{const s=document.createElement('small');s.textContent=' '+a.href;a.append(s);});
+  w.document.write('<!doctype html><meta charset="utf-8"><title>'+esc((S.name||'Projekt')+' – Produktion')+'</title><style>*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{font:12px Arial,sans-serif;margin:12mm}h2{font-size:15px;margin:0 0 4px;break-after:avoid}.pfas{font-size:18px;margin:8mm 0 3mm;border-bottom:2px solid #c8313a}.anaCard{margin-bottom:7mm}.pwho{color:#fff;padding:1px 6px;border-radius:3px}.pcnt{margin-left:8px;color:#666}.pdo label{display:flex;gap:6px;margin:3px 0;break-inside:avoid}.pmap{display:block;width:100%;max-height:95mm;break-inside:avoid;margin:3mm 0}.note{color:#444;margin:4px 0}.pvid a{display:block;color:#222}.pvid br,.plnk{display:none}small{color:#666}</style>'+b.innerHTML);w.document.close();setTimeout(()=>w.print(),250);}
+{const _dr=docRender;docRender=function(){if(DOC.kind==='prod'){$('#docAll').textContent='Skriv ut / PDF';return prodRender();}_dr();};}
+{const _dp=docPrint;docPrint=function(i){if(DOC.kind==='prod')return prodPrint();_dp(i);};}
+{const _pc=printCur;printCur=function(){if(curTab()==='prod')return prodPrint();_pc();};}
+STABS.push(['prod','Produktion']);
+/* ===PRODUKTION-SLUT=== */
 PANELS.splice(PANELS.findIndex(p=>p.id==='sol'),0,{id:'gard',zone:(LAY.zones&&LAY.zones.gard)||'L',t:'Trädgård och tomt'});
 IC.gard='<circle cx="8" cy="6.2" r="4.3"/><path d="M8 10.5v4M5.5 14.5h5"/>';
 STABS.splice(STABS.findIndex(x=>x[0]==='bl')+1,0,['gard','Trädgård']);
