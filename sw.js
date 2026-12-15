@@ -1,6 +1,6 @@
 // Byggtjänst offline: sparar programmets filer i webbläsaren så att det startar utan nät (installera via "Lägg till på hemskärmen" / "Installera app").
 // Egna filer: nätet först (nyaste versionen), cachen om nätet saknas. Projekten ligger kvar i webbläsarens lagring på varje enhet.
-const C = 'byggtjanst-202612152111';
+const C = 'byggtjanst-202612152122';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-256.png', 'icon-512.png', 'icon-maskable-512.png',
   'lib/three.min.js', 'lib/OrbitControls.js', 'lib/pdf.min.js', 'lib/pdf.worker.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

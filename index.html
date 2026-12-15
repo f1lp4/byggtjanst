@@ -277,7 +277,6 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
 <svg viewBox="0 0 16 16"><path d="M1.8 11.2 11.2 1.8l3 3-9.4 9.4zM4.6 8.4l1.4 1.4M6.4 6.6l2 2M8.2 4.8l1.4 1.4M10 3l2 2"/></svg></button><button data-m="klipp" title="Sax: klicka på en vägg för att dela den i två där du klickar · X">
 <svg viewBox="0 0 16 16"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><path d="M5.4 10.6 12.5 2M10.6 10.6 3.5 2"/></svg></button><button data-m="align" title="Justera: klicka en yta som står kvar, sedan ytan som ska flyttas i linje med den · A">
 <svg viewBox="0 0 16 16"><path d="M2 1.5v13"/><path d="M4 4h9v3H4zM4 9.5h6v3H4z" class="acc"/></svg></button></span></div>
-  <div class="grp" id="instGrp" aria-label="Installera" hidden><button class="tb" id="bInst" title="Spara Byggtjänst som app på datorn, med egen ikon och eget fönster"><svg viewBox="0 0 16 16"><path d="M8 2v7.5M4.8 6.8 8 10l3.2-3.2M2.5 11v2.5h11V11"/></svg>Installera app</button></div>
   <div class="grp" aria-label="Handlingar">
     <button class="tb" id="bBl" title="Bygglovsritningar per kommun">Bygglov…</button>
     <button class="tb" id="bInk" title="Befintligt tillstånd, rivning, nytt och inköpsspec">Inköp &amp; rivning…</button>
@@ -4973,23 +4972,6 @@ function renderTabs(){
 
 /* ---------- menyrad ---------- */
 const clickId=id=>()=>{const b=$('#'+id);if(b&&!b.disabled)b.click();};
-/* ---------- installera som app (webbversionen) ----------
-   Chrome/Edge skickar beforeinstallprompt när sidan går att installera; då visas knappen i verktygsraden.
-   Övriga fall (Safari, redan installerad, lokal fil) får en kort anvisning via Hjälp > Installera som app. */
-const WEBBURL='https://f1lp4.github.io/byggtjanst/';
-let instEvt=null;
-const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;$('#instGrp').hidden=isApp();});
-addEventListener('appinstalled',()=>{instEvt=null;$('#instGrp').hidden=true;});
-async function installApp(){
-  if(isApp()){alert('Byggtjänst körs redan som app.');return;}
-  if(instEvt){const e=instEvt;instEvt=null;$('#instGrp').hidden=true;e.prompt();await e.userChoice;return;}
-  if(location.protocol==='file:'){
-    if(confirm('Den lokala filen kan inte installeras som app, det kan bara webbversionen.\n\nProjekten följer inte med automatiskt: spara dem som projektfil (Ctrl+S) här och öppna dem i appen.\n\nÖppna webbversionen nu?'))open(WEBBURL,'_blank','noopener');
-    return;}
-  alert('Installera från webbläsarens meny:\n\nEdge: ⋯ > Fler verktyg > Appar > Installera den här webbplatsen som en app\nChrome: ⋮ > Casta, spara och dela > Installera sidan som app\nSafari på iPad/iPhone: Dela > Lägg till på hemskärmen\nSafari på Mac: Arkiv > Lägg till i Dock\n\nÄr appen redan installerad finns den i Startmenyn.');
-}
-$('#bInst').onclick=()=>installApp();
 const MENUS=[
  ['Arkiv',()=>[{t:'Nytt projekt',f:clickId('bNew')},{t:'Öppna projektfil…',f:clickId('bLoad')},{t:'Spara projektfil',kb:'Ctrl+S',f:clickId('bSave')},{t:'Skriv ut det som visas…',kb:'Ctrl+P',f:()=>printCur()},{t:'Projektuppgifter…',f:()=>openInfo()},{t:'Skapa kopia…',f:projCopy},'-',
    {t:'Lägg in skiss (bild/PDF)…',f:clickId('bImg')},{t:'Importera DXF…',f:clickId('bDxf')},{t:'Exempelrum',f:clickId('bEx')},'-',
@@ -5007,7 +4989,7 @@ const MENUS=[
    ...Object.keys(EL).filter(k=>EL[k].grp==='el').map(k=>({t:'El: '+EL[k].n,f:()=>startEl(k)})),'-',
    ...Object.keys(PIPES).map(k=>({t:(PIPES[k].grp==='vent'?'Ventilation: ':'VS: ')+PIPES[k].n,f:()=>startPipe(k)})),...Object.keys(EL).filter(k=>EL[k].grp==='vs').map(k=>({t:'VS: '+EL[k].n,f:()=>startEl(k)})),...Object.keys(EL).filter(k=>EL[k].grp==='vent').map(k=>({t:'Ventilation: '+EL[k].n,f:()=>startEl(k)}))]],
  ['Beräkna',()=>[{t:'Avväxlingsbalk…',f:()=>openBeam(sel&&sel.kind==='wall'?wallById(sel.id):null)}]],
- ['Hjälp',()=>[{t:'Installera som app…',f:()=>installApp()},{t:'Kortkommandon…',f:()=>alert('V markera · W vägg · D dörr · F fönster · K skala\nCtrl+Z/Y ångra/gör om · Ctrl+C/X/V kopiera/klipp ut/klistra in · Delete ta bort\nShift = 90° · Esc avbryter\nPlan: mellanknapp/högerknapp/mellanslag = panorera, hjul = zooma\n3D: vänster = markera och dra möbler, uttag och lampor · höger eller Alt + vänster = rotera · mittenknapp (hjulet) = flytta · hjul = zooma\nKnapparna Pil / Hand / Rotera i 3D-vyn bestämmer vad vänsterdrag gör (bra på laptop)')},
+ ['Hjälp',()=>[{t:'Kortkommandon…',f:()=>alert('V markera · W vägg · D dörr · F fönster · K skala\nCtrl+Z/Y ångra/gör om · Ctrl+C/X/V kopiera/klipp ut/klistra in · Delete ta bort\nShift = 90° · Esc avbryter\nPlan: mellanknapp/högerknapp/mellanslag = panorera, hjul = zooma\n3D: vänster = markera och dra möbler, uttag och lampor · höger eller Alt + vänster = rotera · mittenknapp (hjulet) = flytta · hjul = zooma\nKnapparna Pil / Hand / Rotera i 3D-vyn bestämmer vad vänsterdrag gör (bra på laptop)')},
    {t:'Om Byggtjänst',f:()=>alert('Byggtjänst – planritning, 3D, bygglov och inköp för renovering.\nKörs lokalt i webbläsaren. Projekten sparas i webbläsaren och som .json-filer.')}]]
 ];
 (function(){const mb=$('#menubar');for(const[name,items]of MENUS){const b=document.createElement('button');b.className='mb';b.textContent=name;
