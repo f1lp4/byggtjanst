@@ -3350,7 +3350,8 @@ function buildRoofs(){
   const mk=(c,tr)=>new THREE.MeshStandardMaterial({color:c,roughness:.9,side:THREE.DoubleSide,transparent:trans,opacity:trans?tr:1,depthWrite:!trans});
   const wm=mk(0xece8df,.3);
   const glass=new THREE.MeshStandardMaterial({color:0x9ecbea,transparent:true,opacity:.35,roughness:.1,side:THREE.DoubleSide});
-  for(const R of S.roofs)if(!R.hide&&!S.hideRoofs)roofPlanes(R).forEach((r,pi)=>{
+  for(const R of S.roofs)if((!R.hide&&!S.hideRoofs)||S.rel.some(x=>x.roof===R.id&&x.kind==='skylight'))roofPlanes(R).forEach((r,pi)=>{
+    const showR=!R.hide&&!S.hideRoofs; // dolda tak: takfönstren ritas ändå, med ram
     const rm=roofCovMat(R,trans,.25),pk=roofCov(R),flatM=mk(roofCol(R),.3);
     const G=roofGeom(r),sA=Math.sin(G.al),cA=Math.max(Math.cos(G.al),0.05),h0=roofH0(r),oh=roofOH(r),[g0,g1]=gavelUt(r);
     const grp=new THREE.Group();grp.userData.roof=R.id;grp.position.set(r.a.x*M,lvBase(lvOf(r))*M,r.a.y*M);
@@ -3375,7 +3376,7 @@ function buildRoofs(){
         if(Math.abs(ar)/2>1000)shape.holes.push(new THREE.Path(poly.map(p=>new V2(p.u,p.s))));
       }
     }
-    for(const e of S.rel.filter(x=>x.roof===r.id&&relSide(x)===pi)){
+    for(const e of S.rel.filter(x=>x.roof===r.id&&relSide(x)===pi&&(showR||x.kind==='skylight'))){
       const u0=e.u-e.w/2,u1=e.u+e.w/2;let s0,s1;
       if(e.kind==='skylight'){s0=e.s-e.l/2;s1=e.s+e.l/2;}
       else{const rn=relRuns(e,r,G);s0=rn[0]/cA;s1=Math.min(rn[1]/cA,G.sTot-20);}
@@ -3383,11 +3384,12 @@ function buildRoofs(){
       shape.holes.push(new THREE.Path([new V2(u0,s0),new V2(u1,s0),new V2(u1,s1),new V2(u0,s1)]));
       extras.push({e,u0,u1,s0,s1});
     }
-    const roofMesh=new THREE.Mesh(mapGeo(new THREE.ShapeGeometry(shape)),rm);roofMesh.castShadow=true;roofMesh.receiveShadow=true;grp.add(roofMesh);
+    if(showR){const roofMesh=new THREE.Mesh(mapGeo(new THREE.ShapeGeometry(shape)),rm);roofMesh.castShadow=true;roofMesh.receiveShadow=true;grp.add(roofMesh);}
     for(const x of extras){
       const e=x.e,n0=grp.children.length;
       if(e.kind==='skylight'){
         const gm=new THREE.Mesh(mapGeo(new THREE.ShapeGeometry(new THREE.Shape([new V2(x.u0,x.s0),new V2(x.u1,x.s0),new V2(x.u1,x.s1),new V2(x.u0,x.s1)]))),glass);grp.add(gm);
+        if(!showR){const fr=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[x.u0,x.s0],[x.u1,x.s0],[x.u1,x.s1],[x.u0,x.s1]].map(([u,s])=>new V3(u*M,(h0+s*sA)*M,s*cA*M))),new THREE.LineBasicMaterial({color:0x2b6cb0}));grp.add(fr);}
       }else{
         const rn=relRuns(e,r,G),r0=rn[0],r1=rn[1],T=100,hr=z=>h0+z*G.tan,yb=hr(r0),ht=yb+e.fh;
         const ww=Math.max(0,Math.min(e.ww,e.w-2*T-100)),wh=Math.max(0,Math.min(e.wh,e.fh-e.sill-100)),wx0=e.u-ww/2,wx1=e.u+ww/2,wy0=yb+e.sill,wy1=wy0+wh;
@@ -3418,7 +3420,7 @@ function buildRoofs(){
       }
       for(let i=n0;i<grp.children.length;i++)grp.children[i].userData.rel=e.id; // går att dra i 3D
     }
-    if(R.type==='sadel'&&pi===0&&!R.pen&&(pk==='panna'||pk==='plat')){ // nockpannor respektive nockplåt
+    if(showR&&R.type==='sadel'&&pi===0&&!R.pen&&(pk==='panna'||pk==='plat')){ // nockpannor respektive nockplåt
       const rr=pk==='panna'?110:45,n=pk==='panna'?Math.max(1,Math.round((G.L+g0+g1)/400)):1,l=(G.L+g0+g1)/n;
       for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(rr*M,(pk==='panna'?rr*.88:rr)*M,l*M,14),flatM);m.rotation.z=Math.PI/2;m.position.set(((i+.5)*l-g0)*M,(h0+G.sTot*sA-(pk==='panna'?45:20))*M,G.sTot*cA*M);m.castShadow=true;m.receiveShadow=true;grp.add(m);}}
     roofGroup.add(grp);
@@ -4100,7 +4102,7 @@ function wtypes(){if(!Array.isArray(S.wt)||!S.wt.length)S.wt=defWT();return S.wt
 const wallHm=w=>((w.h||0)+(w.h2>0?w.h2:(w.h||0)))/2;
 function saveBase(){
   if(S.base&&!confirm('Ersätta det sparade befintliga tillståndet med nuvarande modell?'))return;
-  S.base={date:new Date().toISOString().slice(0,16).replace('T',' '),walls:JSON.parse(JSON.stringify(S.walls)),open:JSON.parse(JSON.stringify(S.open)),el:JSON.parse(JSON.stringify(els())),pipes:JSON.parse(JSON.stringify(pipes())),furn:JSON.parse(JSON.stringify(S.furn)),slabs:JSON.parse(JSON.stringify(S.slabs)),levels:JSON.parse(JSON.stringify(S.levels))};
+  S.base={date:new Date().toISOString().slice(0,16).replace('T',' '),walls:JSON.parse(JSON.stringify(S.walls)),open:JSON.parse(JSON.stringify(S.open)),el:JSON.parse(JSON.stringify(els())),pipes:JSON.parse(JSON.stringify(pipes())),...Object.fromEntries(BEFX.map(k=>[k,JSON.parse(JSON.stringify(S[k]||[]))])),levels:JSON.parse(JSON.stringify(S.levels))};
   S.diffOn=true;persist();renderLvBar();draw();renderInk();
 }
 function clearBase(){if(!S.base||!confirm('Ta bort det sparade befintliga tillståndet?'))return;S.base=null;persist();renderLvBar();draw();renderInk();}
@@ -5313,6 +5315,7 @@ document.querySelectorAll('.grip').forEach(gp=>gp.addEventListener('pointerdown'
 
 /* ---------- tillstånd: befintligt (endast visning), ändringar, nytt ---------- */
 var baseView=null;
+const BEFX=['furn','slabs','roofs','rel','stairs','rails','beams']; // egen kopia i befintligt, följer inte med till Nytt
 function enterBase(){
   if(!S.base||baseView)return;
   const J=o=>JSON.parse(JSON.stringify(o||[]));
@@ -5333,14 +5336,14 @@ var befPrev=null;
 const befJ=v=>v===undefined?v:JSON.parse(JSON.stringify(v));
 function befOpen(){
   // golv och möbler: egen kopia i befintligt (följer inte med till Nytt). Äldre sparat befintligt saknar dem: kopian tas första gången här
-  if(!S.base.furn)S.base.furn=befJ(S.furn);if(!S.base.slabs)S.base.slabs=befJ(S.slabs);
-  baseView={walls:S.walls,open:S.open,el:S.el,pipes:S.pipes,furn:S.furn,slabs:S.slabs};
-  S.walls=befJ(S.base.walls||[]);S.open=befJ(S.base.open||[]);S.el=befJ(S.base.el||[]);S.pipes=befJ(S.base.pipes||[]);S.furn=befJ(S.base.furn);S.slabs=befJ(S.base.slabs);
+  for(const k of BEFX)if(!S.base[k])S.base[k]=befJ(S[k]||[]);
+  baseView={walls:S.walls,open:S.open,el:S.el,pipes:S.pipes};for(const k of BEFX)baseView[k]=S[k];
+  S.walls=befJ(S.base.walls||[]);S.open=befJ(S.base.open||[]);S.el=befJ(S.base.el||[]);S.pipes=befJ(S.base.pipes||[]);for(const k of BEFX)S[k]=befJ(S.base[k]);
   befPrev=befJ({walls:S.walls,open:S.open,el:S.el,pipes:S.pipes});
 }
 function serS(){
   if(!baseView)return S;
-  return{...S,walls:baseView.walls,open:baseView.open,el:baseView.el,pipes:baseView.pipes,furn:baseView.furn,slabs:baseView.slabs,base:{...S.base,walls:S.walls,open:S.open,el:S.el,pipes:S.pipes,furn:S.furn,slabs:S.slabs}};
+  return{...S,walls:baseView.walls,open:baseView.open,el:baseView.el,pipes:baseView.pipes,...Object.fromEntries(BEFX.map(k=>[k,baseView[k]])),base:{...S.base,walls:S.walls,open:S.open,el:S.el,pipes:S.pipes,...Object.fromEntries(BEFX.map(k=>[k,S[k]]))}};
 }
 function befSync(){
   if(!baseView||!befPrev||!S.base)return;
@@ -5361,7 +5364,7 @@ function befSync(){
       const i=cur.findIndex(x=>x.id===o.id);if(i>=0&&js(cur[i])===js(o))cur.splice(i,1);}
   }
   befPrev=befJ({walls:S.walls,open:S.open,el:S.el,pipes:S.pipes});
-  Object.assign(S.base,{walls:S.walls,open:S.open,el:S.el,pipes:S.pipes,furn:S.furn,slabs:S.slabs});
+  Object.assign(S.base,{walls:S.walls,open:S.open,el:S.el,pipes:S.pipes},Object.fromEntries(BEFX.map(k=>[k,S[k]])));
 }
 function setViewState(s){
   if(s==='bef'){if(!S.base){alert('Inget befintligt tillstånd är sparat. Spara det under Inköp & rivning (eller Arkiv-menyn) först.');return;}enterBase();}
