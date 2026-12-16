@@ -4123,7 +4123,7 @@ function inkDiff(){
   const pos=(ws,o)=>{const w=ws.find(x=>x.id===o.wall);if(!w)return null;const d=wdir(w);return{x:w.a.x+d.x*o.c,y:w.a.y+d.y*o.c,w};};
   const used=new Set(),remOps=[],newOps=[];
   for(const o of bo){const p=pos(bw,o);if(!p)continue;
-    const m=co.find(q=>!used.has(q.id)&&q.kind===o.kind&&Math.abs(q.w-o.w)<5&&Math.abs(q.h-o.h)<5&&Math.abs((q.sill||0)-(o.sill||0))<5&&(()=>{const r=pos(cw,q);return r&&Math.hypot(r.x-p.x,r.y-p.y)<30;})());
+    const m=co.find(q=>!used.has(q.id)&&q.kind===o.kind&&!q.fd===!o.fd&&Math.abs(q.w-o.w)<5&&(o.fd||(Math.abs(q.h-o.h)<5&&Math.abs((q.sill||0)-(o.sill||0))<5))&&(()=>{const r=pos(cw,q);return r&&Math.hypot(r.x-p.x,r.y-p.y)<30;})());
     if(m)used.add(m.id);else remOps.push({o,w:p.w,p});}
   for(const q of co){if(used.has(q.id))continue;const p=pos(cw,q);if(p)newOps.push({o:q,w:p.w,p});}
   // el och belysning: samma typ, antal, höjd och läge (±30 mm) = oförändrad
