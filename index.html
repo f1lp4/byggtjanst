@@ -4092,7 +4092,7 @@ function wtypes(){if(!Array.isArray(S.wt)||!S.wt.length)S.wt=defWT();return S.wt
 const wallHm=w=>((w.h||0)+(w.h2>0?w.h2:(w.h||0)))/2;
 function saveBase(){
   if(S.base&&!confirm('Ersätta det sparade befintliga tillståndet med nuvarande modell?'))return;
-  S.base={date:new Date().toISOString().slice(0,16).replace('T',' '),walls:JSON.parse(JSON.stringify(S.walls)),open:JSON.parse(JSON.stringify(S.open)),el:JSON.parse(JSON.stringify(els())),pipes:JSON.parse(JSON.stringify(pipes())),levels:JSON.parse(JSON.stringify(S.levels))};
+  S.base={date:new Date().toISOString().slice(0,16).replace('T',' '),walls:JSON.parse(JSON.stringify(S.walls)),open:JSON.parse(JSON.stringify(S.open)),el:JSON.parse(JSON.stringify(els())),pipes:JSON.parse(JSON.stringify(pipes())),furn:JSON.parse(JSON.stringify(S.furn)),slabs:JSON.parse(JSON.stringify(S.slabs)),levels:JSON.parse(JSON.stringify(S.levels))};
   S.diffOn=true;persist();renderLvBar();draw();renderInk();
 }
 function clearBase(){if(!S.base||!confirm('Ta bort det sparade befintliga tillståndet?'))return;S.base=null;persist();renderLvBar();draw();renderInk();}
@@ -5324,13 +5324,15 @@ function leaveBase(){
 var befPrev=null;
 const befJ=v=>v===undefined?v:JSON.parse(JSON.stringify(v));
 function befOpen(){
-  baseView={walls:S.walls,open:S.open,el:S.el,pipes:S.pipes};
-  S.walls=befJ(S.base.walls||[]);S.open=befJ(S.base.open||[]);S.el=befJ(S.base.el||[]);S.pipes=befJ(S.base.pipes||[]);
+  // golv och möbler: egen kopia i befintligt (följer inte med till Nytt). Äldre sparat befintligt saknar dem: kopian tas första gången här
+  if(!S.base.furn)S.base.furn=befJ(S.furn);if(!S.base.slabs)S.base.slabs=befJ(S.slabs);
+  baseView={walls:S.walls,open:S.open,el:S.el,pipes:S.pipes,furn:S.furn,slabs:S.slabs};
+  S.walls=befJ(S.base.walls||[]);S.open=befJ(S.base.open||[]);S.el=befJ(S.base.el||[]);S.pipes=befJ(S.base.pipes||[]);S.furn=befJ(S.base.furn);S.slabs=befJ(S.base.slabs);
   befPrev=befJ({walls:S.walls,open:S.open,el:S.el,pipes:S.pipes});
 }
 function serS(){
   if(!baseView)return S;
-  return{...S,walls:baseView.walls,open:baseView.open,el:baseView.el,pipes:baseView.pipes,base:{...S.base,walls:S.walls,open:S.open,el:S.el,pipes:S.pipes}};
+  return{...S,walls:baseView.walls,open:baseView.open,el:baseView.el,pipes:baseView.pipes,furn:baseView.furn,slabs:baseView.slabs,base:{...S.base,walls:S.walls,open:S.open,el:S.el,pipes:S.pipes,furn:S.furn,slabs:S.slabs}};
 }
 function befSync(){
   if(!baseView||!befPrev||!S.base)return;
@@ -5351,7 +5353,7 @@ function befSync(){
       const i=cur.findIndex(x=>x.id===o.id);if(i>=0&&js(cur[i])===js(o))cur.splice(i,1);}
   }
   befPrev=befJ({walls:S.walls,open:S.open,el:S.el,pipes:S.pipes});
-  Object.assign(S.base,{walls:S.walls,open:S.open,el:S.el,pipes:S.pipes});
+  Object.assign(S.base,{walls:S.walls,open:S.open,el:S.el,pipes:S.pipes,furn:S.furn,slabs:S.slabs});
 }
 function setViewState(s){
   if(s==='bef'){if(!S.base){alert('Inget befintligt tillstånd är sparat. Spara det under Inköp & rivning (eller Arkiv-menyn) först.');return;}enterBase();}
