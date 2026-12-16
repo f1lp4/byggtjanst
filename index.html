@@ -585,6 +585,10 @@ const CAT={
  bhog:{n:'Högskåp badrum',w:400,d:300,h:1900,c:'#f1efe9',p:[[0,0,0,1,1,1],[0,.03,.5,.92,.46,.02,'#e6e2d8'],[0,.52,.5,.92,.45,.02,'#e6e2d8']]},
  bunder:{n:'Tvättställsskåp',w:800,d:480,h:600,z:250,c:'#f1efe9',p:[[0,0,0,1,1,1],[-.25,.05,.5,.46,.9,.02,'#e6e2d8'],[.25,.05,.5,.46,.9,.02,'#e6e2d8']]},
  bspegel:{n:'Spegelskåp',w:600,d:150,h:700,z:1000,c:'#dfe6ea',p:[[0,0,0,1,1,1],[0,.04,.5,.92,.92,.02,'#b9d3e0']]},
+ // String (String Furniture). Mått från nordicnest.se 2026-12-17: hyllplan 58 cm bred, djup 20 eller 30 cm, 2 cm tjocka; golvgavel 200x30 cm; String Pocket Längd 60, Bredd 50, Djup 15 cm (axlarna anges inte).
+ // ANTAGANDEN: höjden 2000 mm (golvgavelns 200 cm), antal hyllplan (5), gavelns tjocklek och att Pocket är 600 hög, 500 bred, 150 djup (hängs på vägg, höjd över golv sätts för hand). Kontrollera mot tillverkarens måttbild.
+ string:{n:'String hylla standard (golvgavel 200×30)',w:600,d:300,h:2000,c:'#f1efe9',p:[[-.485,0,0,.03,1,1,'#2b2b2b'],[.485,0,0,.03,1,1,'#2b2b2b'],[0,.03,0,.96,.02,1,'#d9b98c'],[0,.26,0,.96,.02,1,'#d9b98c'],[0,.5,0,.96,.02,1,'#d9b98c'],[0,.74,0,.96,.02,1,'#d9b98c'],[0,.97,0,.96,.02,1,'#d9b98c']]},
+ pocket:{n:'String Pocket (60 × 50 × 15)',w:500,d:150,h:600,c:'#f1efe9',p:[[-.46,0,0,.06,1,1,'#2b2b2b'],[.46,0,0,.06,1,1,'#2b2b2b'],[0,.04,0,.86,.03,1,'#d9b98c'],[0,.5,0,.86,.03,1,'#d9b98c'],[0,.95,0,.86,.03,1,'#d9b98c']]},
  box:{n:'Låda',w:500,d:500,h:500,c:'#999999',p:[[0,0,0,1,1,1]]}
 };
 /* Väggmonterad tv, vit ram och svart skärm. Bildytan räknas ur diagonalen för 16:9: bredd = tum × 25,4 × 0,8716, höjd = tum × 25,4 × 0,4903.
@@ -2666,7 +2670,7 @@ const CAT_GRP=[
  ['Säng',['bed','bed90','kura','modulo']],
  ['Bord',['table','desk']],
  ['Stol',['chair','officechair']],
- ['Förvaring',['shelf','blast','eket','tvb','trofast1','trofast2','trofast3']],
+ ['Förvaring',['shelf','blast','eket','tvb','trofast1','trofast2','trofast3','string','pocket']],
  ['Tv',['tv32','tv40','tv43','tv50','tv55','tv65','tv75']],
  ['Badrum och tvätt',['wc','sink','tub','shower','wash','bhog','bunder','bspegel']]];
 {const skip=k=>/^(base|fridge|stove|ward)$/.test(k)||k.startsWith('ik_');
