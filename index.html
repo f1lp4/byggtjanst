@@ -6420,16 +6420,21 @@ function drawAcc(g,px){
 function kalkOpts(){S.kalk=Object.assign({tim:'',pal:'',rows:{}},S.kalk||{});return S.kalk;}
 function kalkRows(){
   const R=[],add=(grp,key,t,u,q)=>{if(q>0.0001)R.push({grp,key,t,u,q});},sum=(m,k,v)=>m.set(k,(m.get(k)||0)+v);
-  const vt=new Map();for(const w of S.walls){const t=wtypes().find(t=>t.id===w.typ)||wtypes()[0];sum(vt,t.name,wdir(w).L*wallHm(w)/1e6);}
+  // bara nytt: det som skiljer mot sparat befintligt (utan sparat befintligt räknas allt). Golv, trappor och räcken: avbockning under Produktion → Vad är nytt? går först, annars jämförs med befintligt.
+  const D=S.base?inkDiff():null,newC=(pre,key,x)=>{const v=prodOpts().ny[pre+x.id];if(v!=null)return v;if(!S.base)return true;const bl=S.base[key];if(!bl)return false;const o=bl.find(y=>y.id===x.id);return !o||JSON.stringify(o)!==JSON.stringify(x);};
+  const vt=new Map();if(D){for(const s of D.added){const t=wtypes().find(t=>t.id===s.w.typ)||wtypes()[0];sum(vt,t.name,s.len*s.h/1e6);}}
+  else for(const w of S.walls){const t=wtypes().find(t=>t.id===w.typ)||wtypes()[0];sum(vt,t.name,wdir(w).L*wallHm(w)/1e6);}
+  const nOpen=D?D.newOps.map(r=>r.o):S.open,nStairs=stairs().filter(s=>newC('s','stairs',s)),nRails=rails().filter(r=>newC('k','rails',r)),nFloors=S.slabs.filter(s=>s.kind==='floor'&&s.pts.length>2&&newC('f','slabs',s));
+  const nEl=D?[...D.newEl.map(r=>r.e),...D.keptEl.filter(r=>elChanged(r.b,r.e)).map(r=>r.e)]:els(),nPipes=D?[...pPipes(false).add,...pPipes(true).add]:pipes();
   for(const[k,v]of vt)add('Bygg','v:'+k,'Vägg: '+k+' (brutto, en sida)','m²',v);
-  const gm=new Map();for(const s of S.slabs.filter(s=>s.kind==='floor'&&s.pts.length>2))sum(gm,s.mat||'Ej angivet',polyArea(s.pts)/1e6);for(const[k,v]of gm)add('Bygg','g:'+k,'Golv: '+k,'m²',v);
-  add('Bygg','dorr','Dörrar','st',S.open.filter(o=>o.kind==='door'&&!o.fd).length);add('Bygg','fonster','Fönster och fönsterdörrar','st',S.open.filter(o=>o.kind!=='door'||o.fd).length);
-  add('Bygg','trappa','Trappor','st',stairs().length);
-  let hl=0;for(const st of stairs())for(const L of stairRails(st))for(let i=1;i<L.length;i++)hl+=Math.hypot(L[i].x-L[i-1].x,L[i].y-L[i-1].y,L[i].z-L[i-1].z)/1000;add('Bygg','handl','Handledare (trappor)','m',hl);
-  const rl=new Map();for(const r of rails())sum(rl,RAILT[r.typ]||'Räcke',gLen(r.pts)/1000);for(const[k,v]of rl)add('Bygg','r:'+k,k,'m',v);
-  const ec=new Map();for(const e of els())if(EL[e.kind])sum(ec,EL[e.kind].grp+'|'+(isRen(e)?renName(e):EL[e.kind].n),isRen(e)?1:e.n||1);
+  const gm=new Map();for(const s of nFloors)sum(gm,s.mat||'Ej angivet',polyArea(s.pts)/1e6);for(const[k,v]of gm)add('Bygg','g:'+k,'Golv: '+k,'m²',v);
+  add('Bygg','dorr','Dörrar','st',nOpen.filter(o=>o.kind==='door'&&!o.fd).length);add('Bygg','fonster','Fönster och fönsterdörrar','st',nOpen.filter(o=>o.kind!=='door'||o.fd).length);
+  add('Bygg','trappa','Trappor','st',nStairs.length);
+  let hl=0;for(const st of nStairs)for(const L of stairRails(st))for(let i=1;i<L.length;i++)hl+=Math.hypot(L[i].x-L[i-1].x,L[i].y-L[i-1].y,L[i].z-L[i-1].z)/1000;add('Bygg','handl','Handledare (trappor)','m',hl);
+  const rl=new Map();for(const r of nRails)sum(rl,RAILT[r.typ]||'Räcke',gLen(r.pts)/1000);for(const[k,v]of rl)add('Bygg','r:'+k,k,'m',v);
+  const ec=new Map();for(const e of nEl)if(EL[e.kind])sum(ec,EL[e.kind].grp+'|'+(isRen(e)?renName(e):EL[e.kind].n),isRen(e)?1:e.n||1);
   for(const[k,v]of ec){const[g,n]=k.split('|');add(g==='el'?'El':g==='vs'?'VS':'Ventilation','e:'+k,n,'st',v);}
-  const pc=new Map();for(const p of pipes())sum(pc,p.sys+'|'+(p.dim||''),pipeLen(p)/1000*(p.pair?2:1));
+  const pc=new Map();for(const p of nPipes)sum(pc,p.sys+'|'+(p.dim||''),pipeLen(p)/1000*(p.pair?2:1));
   for(const[k,v]of pc){const[s,d]=k.split('|');add(isVentPipe({sys:s})?'Ventilation':'VS','p:'+k,(PIPES[s]?PIPES[s].n:s)+(d?' '+d:''),'m',v);}
   const G=gd(),Mx=gardMassor();
   for(const[k,v]of Mx.byK)add('Mark','y:'+k,'Yta: '+(GY[k]||{n:k}).n,'m²',v);
@@ -6523,7 +6528,7 @@ function kalkRender(){
   const K=kalkOpts();const h=t=>{const e=document.createElement('h3');e.textContent=t;op.append(e);};
   const inp=(key,lab,ph)=>{const r=document.createElement('div');r.className='row';const l=document.createElement('label');l.textContent=lab;const i=document.createElement('input');i.type='text';i.value=K[key]||'';i.placeholder=ph||'';i.onchange=()=>{K[key]=i.value.trim();persist();kalkRender();};r.append(l,i);op.append(r);};
   h('Kalkyl: indata');inp('tim','Timpris arbete (kr/h)','eget pris');inp('pal','Påslag / risk (%)','0');
-  const n=document.createElement('div');n.className='note';n.textContent='Mängderna kommer ur modellen. Skriv egna à-priser (material/UE per enhet) och arbetstid per enhet. Programmet har inga priser inlagda. Tomma rader räknas inte.';op.append(n);
+  const n=document.createElement('div');n.className='note';n.textContent=(S.base?'Visar bara det som är nytt jämfört med sparat befintligt ('+S.base.date+'). ':'Inget befintligt är sparat, så allt i modellen räknas som nytt. ')+'Mängderna kommer ur modellen. Skriv egna à-priser (material/UE per enhet) och arbetstid per enhet. Programmet har inga priser inlagda. Tomma rader räknas inte.';op.append(n);
   const C=kalkCalc(),b=document.createElement('div');b.className='btns';
   b.append(mkBtn('Exportera CSV (Excel)',()=>{const rows=[['Grupp','Post','Mängd','Enhet','À-pris (kr)','Tid (h/enhet)','Summa (kr)']].concat(C.rows.map(r=>[r.grp,r.t,nf(r.q,2),r.u,r.ap==null?'':nf(r.ap,2),r.h==null?'':nf(r.h,2),r.s==null?'':nf(r.s,0)]));
     rows.push([],['','Summa','','','','',nf(C.tot,0)],['','Påslag '+nf(C.pal*100,0)+' %','','','','',nf(C.tot2-C.tot,0)],['','Totalt','','','','',nf(C.tot2,0)]);
@@ -6535,7 +6540,7 @@ function kalkRender(){
     const ts=document.createElement('td');ts.className='num';ts.textContent=r.s==null?'':nf(r.s,0);tr.append(ts);t.append(tr);}
   const foot=(lab,v)=>{const tr=document.createElement('tr');tr.className='sum';tr.innerHTML=`<td></td><td><b>${esc(lab)}</b></td><td></td><td></td><td></td><td></td><td class="num"><b>${v}</b></td>`;t.append(tr);};
   foot('Summa',nf(C.tot,0));if(C.pal)foot('Påslag '+nf(C.pal*100,0)+' %',nf(C.tot2-C.tot,0));foot('Totalt exkl. moms',nf(C.tot2,0));
-  card.append(t);const n2=document.createElement('div');n2.className='note';n2.textContent='Väggarea = mittlinje × medelhöjd, utan avdrag för öppningar. Markmängder enligt lagren under Trädgårdsritning (antaganden). Kontrollera mängderna innan priset används.';card.append(n2);box.append(card);
+  card.append(t);const n2=document.createElement('div');n2.className='note';n2.textContent=(S.base?'Bara nytt: nya väggdelar, öppningar, el, VS och ventilation enligt Ändringar. Golv, trappor och räcken: det som är ändrat mot befintligt, eller det du bockat som nytt under Produktion (Vad är nytt?). ':'')+'Väggarea = mittlinje × medelhöjd, utan avdrag för öppningar. Markmängder enligt lagren under Trädgårdsritning (antaganden). Kontrollera mängderna innan priset används.';card.append(n2);box.append(card);
 }
 function anaPrint(){const box=$('#docSheets');const w=window.open('','_blank');if(!w){alert('Utskriften blockerades. Tillåt popup-fönster.');return;}
   w.document.write('<!doctype html><meta charset="utf-8"><title>'+esc((S.name||'Projekt')+' – '+$('#docTitle').textContent)+'</title><style>body{font:12px Arial,sans-serif;margin:15mm}h2{font-size:16px}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #bbb;padding:3px 5px;text-align:left}.num{text-align:right}.note{color:#444;margin:4px 0}input{border:0;width:70px}details{display:block}details>*{display:block}.anaCard{break-inside:avoid;margin-bottom:10mm}</style>'+box.innerHTML);
