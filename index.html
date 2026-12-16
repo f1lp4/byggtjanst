@@ -178,8 +178,9 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
 #ink,#bl,#doc,#rum,#vent{top:var(--ovTop,0px)}
 #doc{position:fixed;inset:var(--ovTop,0px) 0 0 0;z-index:50;background:var(--bg);display:flex}#doc[hidden]{display:none}
 #doc .blSide .row input[type=text]{width:120px}
-#infoDlg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:flex;align-items:center;justify-content:center}#infoDlg[hidden]{display:none}
-#infoDlg .dlg{background:var(--panel);border-radius:10px;padding:14px 16px;width:480px;max-height:88vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+#infoDlg,#shDlg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:flex;align-items:center;justify-content:center}#infoDlg[hidden],#shDlg[hidden]{display:none}
+#infoDlg .dlg,#shDlg .dlg{background:var(--panel);border-radius:10px;padding:14px 16px;width:480px;max-height:88vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+#shDlg textarea{width:100%;box-sizing:border-box;height:84px;font:11px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px}#verSeg{margin-left:8px}#verSeg button.on{font-weight:600}
 #infoDlg .row input[type=text],#infoDlg .row select{width:250px}
 #cvPrint{display:none}
 #beamDlg{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto}#beamDlg[hidden]{display:none}#beamDlg h3{margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}#beamDlg .row label{flex:1}#beamDlg .row input,#beamDlg .row select{width:220px}
@@ -263,6 +264,7 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
   <div class="grp" aria-label="Fil, ångra och gör om">
     <button class="tb tbi" id="bSave" title="Spara projektfil (.json) till datorn · Ctrl+S" aria-label="Spara projektfil"><svg viewBox="0 0 16 16"><path d="M2.5 2.5h9l2 2v9h-11z"/><path d="M5 2.5v3.5h5.5V2.5" class="acc"/><path d="M4.5 13.5V9.5h7v4"/></svg></button>
     <button class="tb tbi" id="bLoad" title="Öppna projektfil (.json)" aria-label="Öppna projektfil"><svg viewBox="0 0 16 16"><path d="M1.5 4.5v8h11l2-5.5h-11l-2 5.5"/><path d="M1.5 4.5V3h4l1.5 1.5h5V7"/></svg></button>
+    <button class="tb tbi" id="bShare" title="Dela projektet som länk. Mottagaren får en egen kopia och kan skicka tillbaka sin version." aria-label="Dela länk"><svg viewBox="0 0 16 16"><circle cx="12" cy="3.5" r="1.8"/><circle cx="4" cy="8" r="1.8"/><circle cx="12" cy="12.5" r="1.8"/><path d="M5.7 7.1l4.6-2.7M5.7 8.9l4.6 2.7"/></svg></button>
     <button class="tb tbi" id="bUndo" title="Ångra (Ctrl+Z)" aria-label="Ångra"><svg viewBox="0 0 16 16"><path d="M5.5 3.5 2.5 6.5l3 3"/><path d="M2.8 6.5h6.7a4 4 0 0 1 0 8H7"/></svg></button>
     <button class="tb tbi" id="bRedo" title="Gör om (Ctrl+Y)" aria-label="Gör om"><svg viewBox="0 0 16 16"><path d="M10.5 3.5l3 3-3 3"/><path d="M13.2 6.5H6.5a4 4 0 0 0 0 8H9"/></svg></button>
   </div>
@@ -272,7 +274,7 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
     <button class="tb tbi" id="bPaste" title="Klistra in (Ctrl+V)" aria-label="Klistra in"><svg viewBox="0 0 16 16"><path d="M5.5 2.5h5v2h-5z"/><path d="M5.5 3.5h-2v10h9v-10h-2"/></svg></button>
   </div>
   <div class="grp" aria-label="Vy"><div class="seg" id="viewSeg"><button data-v="split" class="on" title="Plan och 3D bredvid varandra">Delad</button><button data-v="plan">Plan</button><button data-v="3d">3D</button></div></div>
-  <div class="grp" aria-label="Tillstånd"><div class="seg" id="stateSeg"><button data-s="bef" title="Befintligt tillstånd. Det du ritar här följer med till Nytt">Befintligt</button><button data-s="diff" class="on" title="Nuvarande modell med nytt skrafferat och rivet rödstreckat">Ändringar</button><button data-s="ny" title="Nuvarande modell utan markeringar">Nytt</button></div></div>
+  <div class="grp" aria-label="Tillstånd"><div class="seg" id="stateSeg"><button data-s="bef" title="Befintligt tillstånd. Det du ritar här följer med till Nytt">Befintligt</button><button data-s="diff" class="on" title="Nuvarande modell med nytt skrafferat och rivet rödstreckat">Ändringar</button><button data-s="ny" title="Nuvarande modell utan markeringar">Nytt</button></div><div class="seg" id="verSeg" hidden aria-label="Versioner av samma projekt"></div></div>
   <div class="grp" aria-label="Visa">
     <button class="tb tbt" id="tEl" aria-pressed="true" title="Visa eller dölj el och belysning (plan och 3D)"><svg viewBox="0 0 16 16"><path d="M9 1.5 3.5 9h4L6.5 14.5 12.5 6.5h-4z" class="acc"/></svg>El</button>
     <button class="tb tbt" id="tVs" aria-pressed="true" title="Visa eller dölj VS: avlopp, vatten, värme (plan och 3D)"><svg viewBox="0 0 16 16"><path d="M8 1.8C8 1.8 3.5 7 3.5 10a4.5 4.5 0 0 0 9 0C12.5 7 8 1.8 8 1.8z" class="blu"/></svg>VS</button>
@@ -481,6 +483,12 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
   </div>
   <div class="blMain" id="docSheets"></div>
 </div>
+<div id="shDlg" hidden><div class="dlg">
+  <b style="font-size:15px">Dela projektet som länk</b>
+  <div class="note" id="shInfo"></div>
+  <textarea id="shUrl" readonly></textarea>
+  <div class="btns"><button id="shCopy" class="on">Kopiera länk</button><button id="shSend" hidden>Dela…</button><button id="shFile">Spara som fil i stället</button><button id="shClose">Stäng</button></div>
+</div></div>
 <div id="infoDlg" hidden><div class="dlg">
   <b style="font-size:15px" id="infoH">Projektuppgifter</b>
   <div id="infoBody"></div>
@@ -5400,7 +5408,7 @@ function renderTabs(){
 /* ---------- menyrad ---------- */
 const clickId=id=>()=>{const b=$('#'+id);if(b&&!b.disabled)b.click();};
 const MENUS=[
- ['Arkiv',()=>[{t:'Nytt projekt',f:clickId('bNew')},{t:'Öppna projektfil…',f:clickId('bLoad')},{t:'Spara projektfil',kb:'Ctrl+S',f:clickId('bSave')},{t:'Skriv ut det som visas…',kb:'Ctrl+P',f:()=>printCur()},{t:'Projektuppgifter…',f:()=>openInfo()},{t:'Skapa kopia…',f:projCopy},'-',
+ ['Arkiv',()=>[{t:'Nytt projekt',f:clickId('bNew')},{t:'Öppna projektfil…',f:clickId('bLoad')},{t:'Spara projektfil',kb:'Ctrl+S',f:clickId('bSave')},{t:'Skriv ut det som visas…',kb:'Ctrl+P',f:()=>printCur()},{t:'Projektuppgifter…',f:()=>openInfo()},{t:'Skapa kopia…',f:projCopy},{t:'Dela länk…',f:()=>shareLink()},'-',
    {t:'Lägg in skiss (bild/PDF)…',f:clickId('bImg')},{t:'Importera DXF…',f:clickId('bDxf')},{t:'Exempelrum',f:clickId('bEx')},'-',
    {t:'Spara nuvarande som befintligt',f:()=>{leaveBase();saveBase();updStateSeg();}},'-',{t:'Rumsförteckning',f:()=>setTab('rum')},{t:'Inköp & rivning',f:()=>setTab('ink')},{t:'Bygglov',f:()=>setTab('bl')},{t:'Elschema',f:()=>setTab('el')},{t:'VS-ritning',f:()=>setTab('vs')},{t:'Ventilation',f:()=>setTab('vent')},{t:'Produktion: steg för steg',f:()=>setTab('prod')}]],
  ['Redigera',()=>[{t:'Ångra',kb:'Ctrl+Z',f:clickId('bUndo'),dis:$('#bUndo').disabled},{t:'Gör om',kb:'Ctrl+Y',f:clickId('bRedo'),dis:$('#bRedo').disabled},'-',
@@ -6942,16 +6950,59 @@ if(init3()){resize3();loop();}
 loadBg(()=>{computeTips();resize2();fitView();centerCam();});
 computeTips();resize2();renderSTabs();
 window.addEventListener('load',()=>{resize2();resize3();fitView();centerCam();setOvTop();});
-// Delningslänk ...#p=<deflate-raw, base64url>: projektet finns bara i länken (delen efter # skickas aldrig till servern).
-(async()=>{const m=location.hash.match(/^#p=([\w-]+)/);if(!m)return;
+/* ---------- DELA LÄNK OCH VERSIONER ----------
+   Länken ...#p=<deflate-raw, base64url> innehåller hela projektet (delen efter # skickas aldrig till servern).
+   Projektet får ett pid (id för "samma projekt") och by (vem som delade). Tar man emot ett projekt med ett pid man redan har
+   läggs det som en egen version bredvid (knapp efter Befintligt/Ändringar/Nytt) i stället för att skriva över något. */
+const LSN='bt-namn',LSV='hus-skiss-ver';
+const myName=()=>{let n=localStorage.getItem(LSN)||'';if(!n){n=(prompt('Ditt namn (visas som avsändare på det du delar):','')||'').trim();if(n)try{localStorage.setItem(LSN,n);}catch(e){}}return n;};
+const newPid=()=>(window.crypto&&crypto.randomUUID?crypto.randomUUID():'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
+const verRead=()=>{try{return JSON.parse(localStorage.getItem(LSV)||'{}');}catch(e){return{};}};
+{const _ps=projSave;projSave=function(){_ps();if(S.pid&&S.name){const V=verRead();(V[S.pid]=V[S.pid]||{})[S.name]=S.by||'';try{localStorage.setItem(LSV,JSON.stringify(V));}catch(e){}}if(typeof verSeg==='function')verSeg();};}
+function verList(){if(!S.pid)return[];const V=(verRead()[S.pid])||{},L=projList();return Object.keys(V).filter(n=>L[n]||n===S.name).map(n=>({n,by:V[n]}));}
+function verSeg(){const b=$('#verSeg');if(!b)return;const v=verList();b.hidden=v.length<2;b.innerHTML='';if(v.length<2)return;
+  for(const x of v){const e=document.createElement('button');e.textContent='⎇ '+(x.n===S.name?(S.by||x.by||'Min'):(x.by||x.n));e.classList.toggle('on',x.n===S.name);e.title=x.n===S.name?'Du är i den här versionen':'Öppna versionen "'+x.n+'". Befintligt, Ändringar och Nytt gäller då den versionen.';
+    e.onclick=()=>{if(x.n!==S.name){leaveBase();projLoad(x.n);renderTabs();}};b.append(e);}}
+{const _u=updStateSeg;updStateSeg=function(){_u();verSeg();const st=$('#stState');if(st&&S.pid&&verList().length>1)st.textContent+=' · version: '+(S.by||'min');};}
+const b64u=u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const packProj=async o=>b64u(new Uint8Array(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()));
+async function shareLink(){
+  if(!window.CompressionStream){alert('Webbläsaren saknar stöd för att packa länken. Spara projektfilen och skicka den i stället.');return;}
+  leaveBase();const nm=myName();if(!nm)return;
+  S.pid=S.pid||newPid();S.by=nm;persist();projSave();updStateSeg();
+  const o=JSON.parse(JSON.stringify(serS())),hadImg=!!o.img;o.img=null;
+  const code=await packProj(o),root=/^https?:$/.test(location.protocol)?location.origin+location.pathname:'https://f1lp4.github.io/byggtjanst/',url=root+'#p='+code;
+  $('#shUrl').value=url;$('#shSend').hidden=!navigator.share;
+  $('#shInfo').innerHTML='Länken innehåller <b>hela ritningen</b> ('+url.length.toLocaleString('sv-SE')+' tecken). Alla som får länken kan läsa och kopiera den, så skicka den bara till den du vill dela med. Mottagaren får en egen kopia och kan skicka tillbaka sin version, som då visas som en egen version bredvid din.'
+    +(hadImg?'<br><b>Bakgrundsbilden följer inte med</b> (för stor för en länk).':'')+(url.length>30000?'<br><b>Länken är lång.</b> Vissa chattar och mejlprogram kapar långa länkar. Spara då som fil i stället.':'');
+  $('#shDlg').hidden=false;$('#shUrl').select();
+}
+$('#bShare').onclick=()=>shareLink();$('#shClose').onclick=()=>{$('#shDlg').hidden=true;};
+$('#shCopy').onclick=()=>{const u=$('#shUrl').value;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$('#shCopy').textContent='Kopierad ✓';setTimeout(()=>$('#shCopy').textContent='Kopiera länk',2000);},()=>{$('#shUrl').select();document.execCommand('copy');});};
+$('#shSend').onclick=()=>{navigator.share({title:'Byggtjänst: '+(S.name||'projekt'),url:$('#shUrl').value}).catch(()=>{});};
+$('#shFile').onclick=()=>{$('#shDlg').hidden=true;$('#bSave').click();};
+async function importLink(d0){
+  if(!d0||!Array.isArray(d0.walls))throw 0;
+  const by=String(d0.by||'').trim()||'avsändaren',L=projList(),orig=d0.name||'Delat projekt';let same=null,pidHit=false;
+  if(d0.pid)for(const n of Object.keys(L)){try{const q=JSON.parse(L[n]);if(q.pid===d0.pid){pidHit=true;if((q.by||'')===by){same=n;break;}}}catch(e){}}
+  if(S.pid===d0.pid&&d0.pid){pidHit=true;if((S.by||'')===by&&!same)same=S.name;}
+  let bn=orig;for(const x of[by,...Object.values(verRead()[d0.pid]||{})])if(x&&bn.endsWith(' – '+x))bn=bn.slice(0,-(x.length+3));
+  const nm=same||(pidHit?uniqueName(bn+' – '+by):uniqueName(orig));
+  const msg=same?'Du har redan '+by+'s version ("'+same+'"). Ersätta den med den nya från länken?'
+    :pidHit?by+' har skickat sin version av ett projekt du redan har. Den läggs som en egen version, "'+nm+'", bredvid din. Ditt projekt ändras inte. Fortsätta?'
+    :'Öppna projektet "'+orig+'" från '+(by==='avsändaren'?'länken':by)+'? Det sparas som en egen kopia i den här webbläsaren.';
+  if(!confirm(msg))return;
+  leaveBase();projSave();d0.name=nm;S=Object.assign(fresh(),d0);S.by=by;norm();resetHist();sel=null;multi=[];
+  if(!TABS.includes(nm)){TABS.push(nm);saveTabs();}
+  loadBg(()=>{dirty={walls:true,furn:true};renderProps();computeTips();fitView();persist();renderTabs();renderSTabs();updStateSeg();});
+}
+async function openHashLink(){const m=location.hash.match(/^#p=([\w-]+)/);if(!m)return;
   history.replaceState(null,'',location.pathname+location.search);
   try{const b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),u=Uint8Array.from(b,c=>c.charCodeAt(0));
-    const d0=JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
-    if(!d0||!Array.isArray(d0.walls))throw 0;if(!d0.name)d0.name='Delat projekt';
-    if(!confirm('Öppna projektet "'+d0.name+'" från länken? Det sparas i den här webbläsaren.'))return;
-    projSave();S=Object.assign(fresh(),d0);norm();resetHist();sel=null;
-    loadBg(()=>{dirty={walls:true,furn:true};renderProps();computeTips();fitView();persist();renderTabs();renderSTabs();});
-  }catch(e){alert('Länken innehåller inget giltigt projekt.');}})();
+    await importLink(JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()));
+  }catch(e){alert('Länken innehåller inget giltigt projekt.');}}
+updStateSeg();
+openHashLink();addEventListener('hashchange',openHashLink);
 </script>
 </body>
 </html>
