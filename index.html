@@ -185,6 +185,8 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
 #cvPrint{display:none}
 #beamDlg{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto}#beamDlg[hidden]{display:none}#beamDlg h3{margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}#beamDlg .row label{flex:1}#beamDlg .row input,#beamDlg .row select{width:220px}
 #ink .inkWrap{max-width:1150px;margin:0 auto;padding:14px 18px 60px}
+#inkMap{position:fixed;right:14px;top:calc(var(--ovTop,0px) + 56px);width:min(430px,40vw);max-height:calc(100vh - var(--ovTop,0px) - 80px);overflow:auto;z-index:55;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;box-shadow:0 4px 20px rgba(0,0,0,.35);color-scheme:light}#inkMap[hidden]{display:none}#inkMap .pmap{display:block;width:100%;height:auto;border:1px solid #e2e5e9;border-radius:4px;background:#fff;margin:6px 0}
+#ink.inkMapOn .inkWrap{margin-right:min(450px,42vw);margin-left:18px}table.inkT tr.hl{cursor:pointer}table.inkT tr.hl:hover td{background:rgba(62,139,71,.16)}table.inkT tr.selRow td{background:rgba(62,139,71,.3)}@media print{#inkMap{display:none!important}}
 #ink h3{margin:20px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .inkT{border-collapse:collapse;font-size:13px;margin:4px 0 8px;background:var(--panel)}
 .inkT th,.inkT td{border:1px solid var(--line);padding:3px 7px;text-align:left;vertical-align:middle}
@@ -459,7 +461,8 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
   <div class="row"><b style="flex:1;font-size:16px">Inköp &amp; rivning</b>
     <button id="inkCopy">Kopiera (Excel)</button> <button id="inkCsv">Ladda ner CSV</button> <button id="inkPrint">Skriv ut</button> <button id="inkClose">Stäng (Esc)</button></div>
   <div id="inkBody"></div>
-</div></div>
+</div>
+<div id="inkMap" hidden><div class="row"><b id="inkMapT" style="flex:1;font-size:13px"></b><button id="inkMapX" title="Stäng rutan">×</button></div><div class="note">Klicka på en rad i tabellerna för att se var den sitter i planen.</div><div id="inkMapB"></div></div></div>
 <div id="vent" hidden><div class="inkWrap">
   <div class="row"><b style="flex:1;font-size:16px">Ventilation och fukt</b> <button id="ventPrint">Skriv ut</button> <button id="ventClose">Stäng (Esc)</button></div>
   <div id="ventBody"></div>
@@ -4201,18 +4204,31 @@ function inkCalc(D){
 const f1=n=>(Math.round(n*10)/10).toFixed(1).replace('.',','),f2=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',');
 let INK_CSV=[];
 function cellText(c){if(c instanceof HTMLSelectElement)return c.selectedOptions[0]?c.selectedOptions[0].textContent:'';if(c instanceof HTMLInputElement)return c.value;if(c instanceof Node)return c.textContent;return c==null?'':String(c);}
-function inkTable(box,title,head,rows,totalRows){
+/* rutan till höger i Inköp & rivning: visar var en rad sitter i planen (pMap från Produktion). sp = {segs,ops,pts,lines,ws,c} */
+function inkShow(sp,label){
+  const B=$('#inkMapB');B.innerHTML='';$('#inkMapT').textContent=label||'';const c=sp.c||'#c8313a',ord=S.levels.map(l=>l.id);
+  const lvs=[...new Set([...(sp.segs||[]).map(s=>lvOf(s.w)),...(sp.ops||[]).map(r=>lvOf(r.w)),...(sp.pts||[]).map(p=>p.lv),...(sp.lines||[]).map(l=>l.lv)])].filter(x=>x!=null).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
+  for(const lv of lvs){let n=0;
+    const o={ws:sp.ws,seg:(sp.segs||[]).filter(s=>lvOf(s.w)===lv).map(s=>({s,t:String(++n),c})),ops:(sp.ops||[]).filter(r=>lvOf(r.w)===lv).map(r=>({r,t:String(++n),c})),
+      pts:(sp.pts||[]).filter(p=>p.lv===lv).map(p=>({p:p.p,t:String(++n),c:p.c||c})),lines:(sp.lines||[]).filter(l=>l.lv===lv).map(l=>({pts:l.pts,c:l.c||c,dash:l.dash}))};
+    if(ord.length>1){const h=document.createElement('div');h.className='note';h.innerHTML='<b>'+esc((S.levels.find(l=>l.id===lv)||{}).name||'')+'</b>';B.append(h);}
+    const d=document.createElement('div');d.innerHTML=pMap(lv,o)||'<div class="note">Inget att rita på det här planet.</div>';B.append(d);}
+  if(!lvs.length)B.innerHTML='<div class="note">Raden har ingen plats i planen.</div>';
+  $('#inkMap').hidden=false;$('#ink').classList.add('inkMapOn');
+}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='inkMapX'){$('#inkMap').hidden=true;$('#ink').classList.remove('inkMapOn');document.querySelectorAll('tr.selRow').forEach(x=>x.classList.remove('selRow'));}});
+function inkTable(box,title,head,rows,totalRows,hl){
   const t=document.createElement('table');t.className='inkT';
   const tr0=document.createElement('tr');for(const h of head){const c=document.createElement('th');c.textContent=h;tr0.append(c);}t.append(tr0);
-  const add=(r,cls)=>{const tr=document.createElement('tr');if(cls)tr.className=cls;for(const c of r){const td=document.createElement('td');if(c instanceof Node)td.append(c);else td.textContent=c==null?'':String(c);tr.append(td);}t.append(tr);};
-  for(const r of rows)add(r);for(const r of(totalRows||[]))add(r,'tot');
+  const add=(r,cls)=>{const tr=document.createElement('tr');if(cls)tr.className=cls;for(const c of r){const td=document.createElement('td');if(c instanceof Node)td.append(c);else td.textContent=c==null?'':String(c);tr.append(td);}t.append(tr);return tr;};
+  rows.forEach((r,i)=>{const tr=add(r);if(hl&&hl[i]){tr.classList.add('hl');tr.title='Klicka för att se var den sitter i planen';tr.onclick=e=>{if(e.target.closest('select,input,button,a'))return;t.querySelectorAll('tr.selRow').forEach(x=>x.classList.remove('selRow'));tr.classList.add('selRow');inkShow(hl[i],[...tr.children].slice(0,3).map(c=>c.textContent).filter(Boolean).join(' · '));};}});for(const r of(totalRows||[]))add(r,'tot');
   box.append(t);
   INK_CSV.push([title],head,...rows.concat(totalRows||[]).map(r=>r.map(cellText)),[]);
 }
 function openSig(o){return(o.kind==='door'?(o.fd?'Fönsterdörr '+(o.glass==='half'?'halvglasad ':'helglasad '):(o.dm&&DORRM[o.dm]?(DORRM[o.dm].y?'Ytterdörr':'Innerdörr')+' ('+DORRM[o.dm].n.toLowerCase()+') ':'Dörr ')):'Fönster ')+Math.round(o.w)+' × '+Math.round(o.h)+(o.kind==='window'?' (bröstning '+Math.round(o.sill||0)+')':'');}
-function groupCount(list){const m=new Map();for(const x of list){const k=openSig(x.o);const r=m.get(k)||{k,n:0};r.n++;m.set(k,r);}return[...m.values()];}
+function groupCount(list){const m=new Map();for(const x of list){const k=openSig(x.o);const r=m.get(k)||{k,n:0,items:[]};r.n++;r.items.push(x);m.set(k,r);}return[...m.values()];}
 function renderInk(){
-  const box=$('#inkBody');box.innerHTML='';INK_CSV=[[ 'Inköp & rivning – '+(S.name||'')+' – '+new Date().toISOString().slice(0,10)],[]];
+  $('#inkMap').hidden=true;$('#ink').classList.remove('inkMapOn');const box=$('#inkBody');box.innerHTML='';INK_CSV=[[ 'Inköp & rivning – '+(S.name||'')+' – '+new Date().toISOString().slice(0,10)],[]];
   const D=inkDiff(),wts=wtypes(),lvName=id=>(S.levels.find(l=>l.id===id)||{name:''}).name;
   const sec=t=>{const h=document.createElement('h3');h.textContent=t;box.append(h);};
   const note=t=>{const n=document.createElement('div');n.className='note';n.textContent=t;box.append(n);};
@@ -4239,12 +4255,12 @@ function renderInk(){
   sec('3. Rivning');
   if(!S.base)note('Spara befintligt tillstånd under 1 för att få rivningsmängder.');
   else{
-    const g=new Map();for(const s of D.demol){const k=s.w.lv+'|'+s.w.t+'|'+Math.round(s.h);const r=g.get(k)||{lv:s.w.lv,t:s.w.t,h:s.h,len:0,gross:0,net:0};r.len+=s.len/1000;r.gross+=s.gross;r.net+=s.net;g.set(k,r);}
+    const g=new Map();for(const s of D.demol){const k=s.w.lv+'|'+s.w.t+'|'+Math.round(s.h);const r=g.get(k)||{lv:s.w.lv,t:s.w.t,h:s.h,len:0,gross:0,net:0,segs:[]};r.segs.push(s);r.len+=s.len/1000;r.gross+=s.gross;r.net+=s.net;g.set(k,r);}
     const rows=[...g.values()].map(r=>[lvName(r.lv),Math.round(r.t)+' mm',f2(r.len),f2(r.h/1000),f1(r.gross),f1(r.net)]);
     const tg=[...g.values()].reduce((a,r)=>({len:a.len+r.len,gross:a.gross+r.gross,net:a.net+r.net}),{len:0,gross:0,net:0});
-    if(rows.length)inkTable(box,'Rivning väggar',['Plan','Tjocklek','Längd (m)','Höjd (m)','m² vägg brutto','m² vägg netto (efter öppningar)'],rows,[['Summa','',f2(tg.len),'',f1(tg.gross),f1(tg.net)]]);else note('Inga väggar rivs.');
+    if(rows.length)inkTable(box,'Rivning väggar',['Plan','Tjocklek','Längd (m)','Höjd (m)','m² vägg brutto','m² vägg netto (efter öppningar)'],rows,[['Summa','',f2(tg.len),'',f1(tg.gross),f1(tg.net)]],[...g.values()].map(r=>({segs:r.segs,ws:S.base.walls,c:'#c8313a'})));else note('Inga väggar rivs.');
     const ro=groupCount(D.remOps);
-    if(ro.length)inkTable(box,'Rivna dörrar och fönster',['Typ och mått','Antal'],ro.map(r=>[r.k,r.n]),[['Summa',ro.reduce((a,r)=>a+r.n,0)]]);else note('Inga dörrar eller fönster tas bort.');
+    if(ro.length)inkTable(box,'Rivna dörrar och fönster',['Typ och mått','Antal'],ro.map(r=>[r.k,r.n]),[['Summa',ro.reduce((a,r)=>a+r.n,0)]],ro.map(r=>({ops:r.items,ws:S.base.walls,c:'#c8313a'})));else note('Inga dörrar eller fönster tas bort.');
   }
   // 4 nytt
   sec('4. Nytt');
@@ -4253,11 +4269,11 @@ function renderInk(){
     const sel=w=>{const s=document.createElement('select');const o0=document.createElement('option');o0.value=0;o0.textContent='— välj —';s.append(o0);for(const t of wts){const o=document.createElement('option');o.value=t.id;o.textContent=t.name+' ('+t.stud+')';s.append(o);}
       s.value=String(w.typ||0);s.onchange=()=>{w.typ=+s.value||0;persist();renderInk();};return s;};
     const rows=D.added.map(a=>[lvName(a.w.lv),'Vägg '+a.w.id,Math.round(a.w.t)+' mm',f2(a.len/1000),f2(a.h/1000),f1(a.net),sel(a.w)]);
-    inkTable(box,'Nya väggar',['Plan','Vägg','Tjocklek','Längd (m)','Höjd (m)','m² netto','Väggtyp'],rows,[['Summa','','',f2(D.added.reduce((s,a)=>s+a.len/1000,0)),'',f1(D.added.reduce((s,a)=>s+a.net,0)),'']]);
+    inkTable(box,'Nya väggar',['Plan','Vägg','Tjocklek','Längd (m)','Höjd (m)','m² netto','Väggtyp'],rows,[['Summa','','',f2(D.added.reduce((s,a)=>s+a.len/1000,0)),'',f1(D.added.reduce((s,a)=>s+a.net,0)),'']],D.added.map(a=>({segs:[a],c:'#1a8a3a'})));
     btns([['Sätt alla nya väggar till …',()=>{const names=wts.map((t,i)=>(i+1)+' = '+t.name).join(', ');const v=parseInt(prompt('Vilken väggtyp? ('+names+')','1'));if(v>=1&&v<=wts.length){for(const a of D.added)a.w.typ=wts[v-1].id;persist();renderInk();}}]]);
   }
   {const no=groupCount(D.newOps);
-   if(no.length)inkTable(box,'Nya dörrar och fönster',['Typ och mått','Antal'],no.map(r=>[r.k,r.n]),[['Summa',no.reduce((a,r)=>a+r.n,0)]]);
+   if(no.length)inkTable(box,'Nya dörrar och fönster',['Typ och mått','Antal'],no.map(r=>[r.k,r.n]),[['Summa',no.reduce((a,r)=>a+r.n,0)]],no.map(r=>({ops:r.items,c:'#1a8a3a'})));
    else note(S.base?'Inga nya dörrar eller fönster.':'');}
   // 5 material
   sec('5. Material till nya väggar');
@@ -4272,7 +4288,7 @@ function renderInk(){
     trows.push([t.name,f2(r.len),f1(r.net),t.stud+': '+f1(r.lm)+' lm ('+r.studs+' st stående)',t.ins>0?t.ins+' mm: '+f1(r.net)+' m²':'–',t.osbSides>0&&t.osb>0?t.osb+' mm: '+f1(r.net*t.osbSides)+' m²':'–',t.gips>0?t.gips+' mm × '+t.gipsLayers+' lager × '+t.gipsSides+' sida(or): '+f1(r.net*t.gipsLayers*t.gipsSides)+' m²':'–']);
     add(tot.reg,t.stud,r.lm);if(t.ins>0)add(tot.ins,t.ins,r.net);if(t.osbSides>0&&t.osb>0)add(tot.osb,t.osb,r.net*t.osbSides);if(t.gips>0)add(tot.gips,t.gips,r.net*t.gipsLayers*t.gipsSides);
   }
-  if(trows.length){inkTable(box,'Material per väggtyp (netto)',['Väggtyp','Längd (m)','m² netto','Regel','Isolering','OSB','Gips'],trows);
+  if(trows.length){inkTable(box,'Material per väggtyp (netto)',['Väggtyp','Längd (m)','m² netto','Regel','Isolering','OSB','Gips'],trows,undefined,[...T.values()].map(r=>({segs:D.added.filter(a=>{const tt=wtypes().find(x=>x.id===a.w.typ)||null;return(tt?tt.id:0)===(r.t?r.t.id:0);}),c:'#1a8a3a'})));
     const mr=[];const fm=(m,mat,unit,fn)=>{for(const[k,v]of[...m.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'sv',{numeric:true})))mr.push([mat,fn(k),unit,f1(v),f1(v*(1+spill/100))]);};
     fm(tot.reg,'Regel','lm',k=>k+' mm');fm(tot.ins,'Isolering','m²',k=>k+' mm');fm(tot.osb,'OSB','m²',k=>k+' mm');fm(tot.gips,'Gips','m²',k=>k+' mm');
     inkTable(box,'Inköpsspec: totalt',['Material','Dimension','Enhet','Netto','Att köpa (inkl. spill '+spill+' %)'],mr);
@@ -4282,7 +4298,7 @@ function renderInk(){
   sec('6. El och belysning');
   const elName=e=>isRen(e)?renName(e):EL[e.kind].n+(e.kind==='outlet'?((e.n||1)>1?' ('+e.n+'-dubbel)':' (enkelt)'):e.kind==='sw'?((e.n||1)>1?' ('+e.n+' vippor)':''):'')+(e.kind==='rad'?' '+(e.w||800)+' × '+(e.h||500):'');
   const isG=g=>r=>EL[r.e.kind]&&EL[r.e.kind].grp===g&&r.e.kind!=='grp';
-  const grpCount=(list)=>{const g=new Map();for(const r of list){const k=r.e.lv+'|'+elName(r.e);const x=g.get(k)||{lv:r.e.lv,t:elName(r.e),c:0};x.c++;g.set(k,x);}return[...g.values()];};
+  const grpCount=(list)=>{const g=new Map();for(const r of list){const k=r.e.lv+'|'+elName(r.e);const x=g.get(k)||{lv:r.e.lv,t:elName(r.e),c:0,items:[]};x.c++;x.items.push(r);g.set(k,x);}return[...g.values()];};
   const ink=S.ink=S.ink||{};
   {const nE=D.newEl.filter(isG('el')),rE=D.remEl.filter(isG('el')),kE=D.keptEl.filter(isG('el'));
   if(!els().some(e=>EL[e.kind]&&EL[e.kind].grp==='el')&&!rE.length)note('Inga uttag, brytare eller lampor utsatta.');
@@ -4293,12 +4309,12 @@ function renderInk(){
     {const l=document.createElement('label');l.append('Antagen längd när planet saknar både säkringsgrupp och befintlig punkt (m): ',ni(ink.elDef,v=>{ink.elDef=Math.max(0,v);},'60px'),'  Marginal per ny punkt (m): ',ni(ink.elSlack,v=>{ink.elSlack=Math.max(0,v);},'60px'));box.append(l);}
     note('All kabel räknas som ny. Kabel till borttagna punkter rivs och slängs. Kabeltyperna är förslag att ändra. All elinstallation ska utföras eller kontrolleras av behörig elinstallatör, som avgör dimension, säkring och dragning.');
     if(S.base&&D.elBase){const rg=grpCount(rE);
-      if(rg.length)inkTable(box,'El som tas bort eller flyttas (kabel rivs)',['Plan','Typ','Antal'],rg.map(r=>[lvName(r.lv),r.t,r.c]),[['Summa','',rE.length]]);else note('Ingen el tas bort eller flyttas.');}
+      if(rg.length)inkTable(box,'El som tas bort eller flyttas (kabel rivs)',['Plan','Typ','Antal'],rg.map(r=>[lvName(r.lv),r.t,r.c]),[['Summa','',rE.length]],rg.map(r=>({pts:r.items.filter(i=>i.p).map(i=>({p:i.p,lv:i.e.lv})),ws:S.base.walls,c:'#c8313a'})));else note('Ingen el tas bort eller flyttas.');}
     {const ch=kE.filter(r=>elChanged(r.b,r.e));if(ch.length)inkTable(box,'Apparater som byts på samma plats (kabeln är kvar)',['Plan','Från','Till','Antal'],[...ch.reduce((m,r)=>{const a=elName(r.b),b=elName(r.e),k=r.e.lv+a+b,x=m.get(k)||[lvName(r.e.lv),a,b,0];x[3]++;return m.set(k,x);},new Map()).values()]);
      const rn=new Map();for(const r of nE.concat(ch))if(isRen(r.e))for(const a of renArts(r.e)){const x=rn.get(a.t)||[a.t,a.art||'ej hittat',a.enr||'',0];x[3]+=a.n;rn.set(a.t,x);}
      if(rn.size){inkTable(box,'Schneider Renova: artiklar',['Artikel','Art.nr','E-nr','Antal'],[...rn.values()]);note('Artikelnummer från elgrossisten.se '+REN_HAMTAT+'. Kontrollera numren, och om ramen ingår till 2-vägsuttag, före köp.');}}
     // kabel: varje ny punkt kopplas till närmaste anslutna punkt: säkringsgrupp, kvarsittande punkt eller tidigare ny punkt. Vinkelrät dragning + upp till tak och ned.
-    const cab=new Map(),rows=[];const add=(k,v)=>cab.set(k,(cab.get(k)||0)+v);
+    const cab=new Map(),rows=[],rowHl=[];const add=(k,v)=>cab.set(k,(cab.get(k)||0)+v);
     for(const lv of[...new Set(nE.map(r=>r.e.lv))]){
       const cz=ceilZ(lv),gr=els().filter(e=>e.kind==='grp'&&e.lv===lv).map(e=>({p:elPos(e),z:e.z||0,g:e.gname||'säkringsgrupp'})).filter(c=>c.p);
       const conn=gr.concat(kE.filter(r=>r.e.lv===lv&&r.p).map(r=>({p:r.p,z:r.e.z||0,g:'befintlig punkt'}))),todo=nE.filter(r=>r.e.lv===lv);
@@ -4308,12 +4324,12 @@ function renderInk(){
         let t,d,anchor;
         if(best){t=best.t;d=best.d/1000;anchor=best.c.g;}else{t=todo[0];d=ink.elDef;anchor='antaget (ingen grupp markerad)';}
         const m=d+ink.elSlack,type=t.e.kind==='outlet'?ink.cabOut:ink.cabLight;
-        add(type,m);rows.push([lvName(lv),elName(t.e)+(t.e.note?' – '+t.e.note:''),type,f1(m),anchor]);
+        add(type,m);rows.push([lvName(lv),elName(t.e)+(t.e.note?' – '+t.e.note:''),type,f1(m),anchor]);rowHl.push({pts:[{p:t.p,lv}],lines:best?[{pts:[best.c.p,{x:t.p.x,y:best.c.p.y},t.p],lv,dash:1}]:[],c:'#1a8a3a'});
         todo.splice(todo.indexOf(t),1);conn.push({p:t.p,z:t.e.z||0,g:'ny '+EL[t.e.kind].n.toLowerCase()});
       }
     }
     if(rows.length){
-      inkTable(box,'Nya el-punkter och uppskattad kabel',['Plan','Punkt','Kabel','Längd (m)','Kopplas från'],rows,[['Summa','','',f1([...cab.values()].reduce((a,b)=>a+b,0)),'']]);
+      inkTable(box,'Nya el-punkter och uppskattad kabel',['Plan','Punkt','Kabel','Längd (m)','Kopplas från'],rows,[['Summa','','',f1([...cab.values()].reduce((a,b)=>a+b,0)),'']],rowHl);
       const m=[];for(const[k,v]of cab)m.push(['Kabel '+k,'m',f1(v),f1(v*(1+spill/100))]);
       const cnt=(f)=>nE.filter(r=>f(r.e));
       const nOut=cnt(e=>e.kind==='outlet'&&!isRen(e)).reduce((a,r)=>a+(r.e.n||1),0),nSw=cnt(e=>e.kind==='sw'&&!isRen(e)).reduce((a,r)=>a+(r.e.n||1),0);
@@ -4333,13 +4349,13 @@ function renderInk(){
    if(!nV.length&&!rV.length&&!newP.length&&!remP.length)note('Ingen VS utsatt eller ändrad.');
    else{
     if(S.base&&!S.base.pipes&&cp.length)note('Det sparade befintliga tillståndet gjordes innan ledningar fanns. Spara om det för att jämföra. Tills dess räknas alla ledningar som nya.');
-    const rg=grpCount(rV);if(rg.length)inkTable(box,'VS-utrustning som tas bort eller flyttas',['Plan','Typ','Antal'],rg.map(r=>[lvName(r.lv),r.t,r.c]),[['Summa','',rV.length]]);
-    const ng=grpCount(nV);if(ng.length)inkTable(box,'Ny VS-utrustning',['Plan','Typ','Antal'],ng.map(r=>[lvName(r.lv),r.t,r.c]),[['Summa','',nV.length]]);
+    const rg=grpCount(rV);if(rg.length)inkTable(box,'VS-utrustning som tas bort eller flyttas',['Plan','Typ','Antal'],rg.map(r=>[lvName(r.lv),r.t,r.c]),[['Summa','',rV.length]],rg.map(r=>({pts:r.items.filter(i=>i.p).map(i=>({p:i.p,lv:i.e.lv})),ws:S.base.walls,c:'#c8313a'})));
+    const ng=grpCount(nV);if(ng.length)inkTable(box,'Ny VS-utrustning',['Plan','Typ','Antal'],ng.map(r=>[lvName(r.lv),r.t,r.c]),[['Summa','',nV.length]],ng.map(r=>({pts:r.items.filter(i=>i.p).map(i=>({p:i.p,lv:i.e.lv})),c:'#1a8a3a'})));
     const pl=p=>pipeLen(p)/1000*(p.pair?2:1);
-    if(remP.length){const m=new Map();for(const p of remP){const k=p.sys+'|'+p.dim;const x=m.get(k)||{s:p.sys,d:p.dim,l:0};x.l+=pl(p);m.set(k,x);}
-      inkTable(box,'Ledningar som rivs',['System','Dimension (mm)','Längd (m)'],[...m.values()].map(x=>[PIPES[x.s].n,x.d,f1(x.l)]));}
-    if(newP.length){const m=new Map();for(const p of newP){const k=p.sys+'|'+p.dim;const x=m.get(k)||{s:p.sys,d:p.dim,l:0,n:0};x.l+=pl(p);x.n+=Math.max(0,p.pts.length-2);m.set(k,x);}
-      inkTable(box,'Inköpsspec ledningar',['System','Dimension (mm)','Längd netto (m)','Att köpa (inkl. spill '+spill+' %)','Böjar/riktningsändringar (st)'],[...m.values()].map(x=>[PIPES[x.s].n,x.d,f1(x.l),f1(x.l*(1+spill/100)),x.n]));
+    if(remP.length){const m=new Map();for(const p of remP){const k=p.sys+'|'+p.dim;const x=m.get(k)||{s:p.sys,d:p.dim,l:0,ps:[]};x.ps.push(p);x.l+=pl(p);m.set(k,x);}
+      inkTable(box,'Ledningar som rivs',['System','Dimension (mm)','Längd (m)'],[...m.values()].map(x=>[PIPES[x.s].n,x.d,f1(x.l)]),undefined,[...m.values()].map(x=>({lines:x.ps.map(p=>({pts:p.pts,lv:lvOf(p)})),ws:S.base.walls,c:'#c8313a'})));}
+    if(newP.length){const m=new Map();for(const p of newP){const k=p.sys+'|'+p.dim;const x=m.get(k)||{s:p.sys,d:p.dim,l:0,n:0,ps:[]};x.ps.push(p);x.l+=pl(p);x.n+=Math.max(0,p.pts.length-2);m.set(k,x);}
+      inkTable(box,'Inköpsspec ledningar',['System','Dimension (mm)','Längd netto (m)','Att köpa (inkl. spill '+spill+' %)','Böjar/riktningsändringar (st)'],[...m.values()].map(x=>[PIPES[x.s].n,x.d,f1(x.l),f1(x.l*(1+spill/100)),x.n]),undefined,[...m.values()].map(x=>({lines:x.ps.map(p=>({pts:p.pts,lv:lvOf(p)})),c:'#1a8a3a'})));
       note('Längd räknas i planen längs ledningen. Lodräta delar (upp till tappställen, ned genom bjälklag) ingår inte. Värmeledning med fram och retur räknas dubbelt. Dimensioner och material är förslag. VS-installation och tätskikt ska utföras av behörig installatör (t.ex. Säker Vatten).');}
    }}
   // 8 Balkar
