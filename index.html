@@ -900,6 +900,26 @@ function tileTex(c,tw,th,fc,fb,lay){
       g.fillStyle='rgba(255,255,255,.10)';g.fillRect(x+gp/2,j*ty+gp/2,tx-gp,Math.max(1,(ty-gp)*.08));}} // lite glans i överkant
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1000/Wmm,1000/Hmm);t.anisotropy=4;return _ktex[key]=t;
 }
+/* Fasadmaterial (utseende i 3D, förenklat): panel = stående/liggande brädor bw mm, puts, tegel, plåt (stående falsar c/c 500). */
+const FAS=[['panel','Träpanel'],['puts','Puts'],['tegel','Tegel'],['plat','Plåt']];
+const FAS_COLS=[['Falu rödfärg','#8a2e22'],['Vit','#f1efe8'],['Ljusgrå','#b9bcbc'],['Grå','#7c8083'],['Svart','#2b2c2e'],['Gul','#d8b95a'],['Grön','#5b6f5a'],['Blå','#4a6580'],['Obehandlat trä','#b08a5a']];
+const _ftex={};
+function fasTex(k,c,bw,ori){
+  bw=Math.max(40,bw||120);const key=[k,c,bw,ori].join('|');if(_ftex[key])return _ftex[key];
+  const sh=(hex,f)=>{const n=parseInt(hex.slice(1),16),q=v=>Math.max(0,Math.min(255,Math.round(v*f)));return 'rgb('+q(n>>16&255)+','+q(n>>8&255)+','+q(n&255)+')';};
+  let sd=5;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  const cv=document.createElement('canvas');let sz=1000,rx=1,ry=1;
+  if(k==='panel'||k==='plat'){const b=k==='plat'?500:bw,n=Math.max(2,Math.round(1000/b));sz=n*b;const S2=1024,u=S2/sz;cv.width=cv.height=S2;const g=cv.getContext('2d');g.fillStyle=c;g.fillRect(0,0,S2,S2);
+    for(let i=0;i<n;i++){g.fillStyle=sh(c,.94+.1*rnd());const x=i*b*u,w=b*u;
+      if(ori==='l')g.fillRect(0,x,S2,w);else g.fillRect(x,0,w,S2);
+      g.fillStyle=sh(c,k==='plat'?.8:.6);const l=Math.max(2,(k==='plat'?3:bw>90?3:2));
+      if(ori==='l')g.fillRect(0,x,S2,l);else g.fillRect(x,0,l,S2);}
+    if(k==='panel')for(let i=0;i<60;i++){g.fillStyle='rgba(0,0,0,.05)';if(ori==='l')g.fillRect(rnd()*S2,rnd()*S2,30+rnd()*120,1);else g.fillRect(rnd()*S2,rnd()*S2,1,30+rnd()*120);}}
+  else if(k==='tegel'){sz=1000;const S2=1024,u=S2/sz,bh=75,bl=250,rows=Math.round(sz/bh)||13;cv.width=cv.height=S2;const g=cv.getContext('2d');g.fillStyle=sh(c,.75);g.fillRect(0,0,S2,S2);
+    for(let j=0;j<rows;j++){const off=j%2?bl/2:0;for(let i=-1;i<=sz/bl+1;i++){g.fillStyle=sh(c,.9+.2*rnd());g.fillRect((i*bl+off+5)*u,(j*bh+5)*u,(bl-10)*u,(bh-10)*u);}}sz=rows*bh;}
+  else{cv.width=cv.height=512;const g=cv.getContext('2d');g.fillStyle=c;g.fillRect(0,0,512,512);for(let i=0;i<6000;i++){g.fillStyle=rnd()<.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.07)';g.fillRect(rnd()*512,rnd()*512,2,2);}sz=1000;}
+  const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(1000/sz,1000/sz);tx.anisotropy=4;return _ftex[key]=tx;
+}
 const KAKEL_SIZES=[[100,100],[150,150],[200,200],[100,300],[150,300],[200,400],[300,600],[600,600]];
 const FOG_COLS=[['Vit','#f2f1ec'],['Ljusgrå','#c9c9c6'],['Grå','#8e8e8c'],['Antracit','#4a4b4d'],['Svart','#262626']];
 /* kind 'plank': 11 brädor à ca 90 mm, längd ca 2,4 m (en skarv per bräda). kind 'tile': opt = plattstorlek i mm (100–300). */
@@ -2273,8 +2293,8 @@ function finBlock(P,w,k,rng){
     if(rng)setFinRange(w,k,rng.s0,rng.s1,f);
     else{w.fin=w.fin||{};w.fin['s'+k]=f;w.finR=(w.finR||[]).filter(r=>r.k!==k);} // hela sidan ersätter delarna
     changed();renderProps();};
-  const ty=document.createElement('select');ty.innerHTML='<option value="std">Standard</option><option value="maling">Målad</option><option value="tapet">Tapet</option><option value="kakel">Kakel</option>';ty.value=cur.k||'std';
-  ty.onchange=()=>set(ty.value==='kakel'?{k:'kakel',c:cur.k==='kakel'?cur.c:'#f4f2ec'}:{k:ty.value,c:cur.c||'#e9e4d8'});P.append(mkRow('Ytskikt',ty));
+  const ty=document.createElement('select');ty.innerHTML='<option value="std">Standard</option><option value="maling">Målad</option><option value="tapet">Tapet</option><option value="kakel">Kakel</option><optgroup label="Fasad (utsida)">'+FAS.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</optgroup>';ty.value=cur.k||'std';
+  ty.onchange=()=>{const v=ty.value;if(FAS.some(x=>x[0]===v)){set({k:v,c:FAS.some(x=>x[0]===cur.k)?cur.c:FAS_COLS[0][1],bw:cur.bw||(v==='panel'?120:0),ori:cur.ori||'s'});}else set(v==='kakel'?{k:'kakel',c:cur.k==='kakel'?cur.c:'#f4f2ec'}:{k:v,c:FAS.some(x=>x[0]===cur.k)?'#e9e4d8':(cur.c||'#e9e4d8')});};P.append(mkRow('Ytskikt',ty));
   if(cur.k==='kakel'){
     const col=document.createElement('input');col.type='color';col.value=cur.c||'#f4f2ec';col.onchange=()=>set({c:col.value});P.append(mkRow('Plattornas färg (skärm)',col));
     const sw=document.createElement('div');sw.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px';
@@ -2291,6 +2311,18 @@ function finBlock(P,w,k,rng){
     P.append(mkRow('Artikelnr / kulör',mkTxt(cur.code,v=>set({code:v}))));
     imgBlock(P,cur,set,600,'Bildens bredd i verkligheten (mm)');
     const n=document.createElement('div');n.className='note';n.textContent='Kaklet ritas på hela väggytan i 3D. Fogbredd och plattstorlek är dina val; kontrollera mot tillverkarens anvisning och branschregler för våtrum.';P.append(n);
+  }
+  if(FAS.some(x=>x[0]===cur.k)){
+    const col=document.createElement('input');col.type='color';col.value=cur.c||'#8a2e22';col.onchange=()=>set({c:col.value});P.append(mkRow('Kulör (skärm)',col));
+    const sw=document.createElement('div');sw.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px';
+    for(const x of FAS_COLS){const b=document.createElement('button');b.title=x[0];b.style.cssText='width:22px;height:22px;padding:0;border:1px solid #888;border-radius:4px;background:'+x[1];b.onclick=()=>set({c:x[1]});sw.append(b);}P.append(sw);
+    if(cur.k==='panel'){P.append(mkRow('Riktning',mkSel(['Stående','Liggande'],cur.ori==='l'?'Liggande':'Stående',v=>set({ori:v==='Liggande'?'l':'s'}))));
+      P.append(mkRow('Panelbredd (mm)',mkNum('fbw',cur.bw||120,v=>{if(v>=40&&v<=300)set({bw:v});})));}
+    P.append(mkRow('Märke / profil',mkTxt(cur.brand,v=>set({brand:v}),'t.ex. 22×145 släthyvlad')));
+    const b=document.createElement('div');b.className='btns';
+    b.append(mkBtn('Fasad på alla ytterväggar',()=>{let n=0;for(const x of S.walls){const kk=extSide(x);if(!kk)continue;x.fin=x.fin||{};x.fin['s'+kk]=Object.assign({},cur);x.finR=(x.finR||[]).filter(r=>r.k!==kk);n++;}
+      changed();renderProps();$('#hint').textContent=n?'Fasad satt på '+n+' ytterväggar (utsidan).':'Hittar inga ytterväggar. Rita golv per rum så avgörs vad som är utsida, eller markera väggen som yttervägg.';}));P.append(b);
+    const n=document.createElement('div');n.className='note';n.textContent='Fasaden ritas förenklat i 3D. Verklig uppbyggnad (läkt, vindskydd, luftspalt, brandkrav) bestäms av konstruktionen. Mängd under Inköp & rivning.';P.append(n);
   }
   if(cur.k==='maling'||cur.k==='tapet'){
     const col=document.createElement('input');col.type='color';col.value=cur.c||'#e9e4d8';col.onchange=()=>set({c:col.value});
@@ -3153,6 +3185,16 @@ function trimQty(){const D=trimParts(),m=new Map(),add=(k,st,h,l)=>{const q=k+'|
   for(const g of D.golv)add('Golvlist',g.st,g.h,g.s1-g.s0);for(const t of D.tak){let l=0;for(let i=1;i<t.ss.length;i++)l+=Math.hypot(t.ss[i]-t.ss[i-1],t.top(t.ss[i],0)-t.top(t.ss[i-1],0));add('Taklist',t.st,t.h,l);}
   for(const f of D.foder)add(f.r.inne?'Foder inne':'Foder ute',f.st,f.b,2*(f.yt-f.yb)+(f.e-f.a)*(f.win?2:1)+(f.st==='modern'?f.b*(f.win?4:2):0));
   return[...m].map(([k,v])=>{const[a,b,c]=k.split('|');return[a,LISTN[b],+c,v/1000];});}
+function fasInk(box,sec,note,spill){
+  sec('Fasad (utsida)');const m=new Map();
+  for(const w of S.walls){for(const k of[1,2]){const f=w.fin&&w.fin['s'+k];if(!f||!FAS.some(x=>x[0]===f.k))continue;
+    const nm=(FAS.find(x=>x[0]===f.k)||[])[1]+(f.k==='panel'?' '+(f.ori==='l'?'liggande':'stående')+' '+(f.bw||120)+' mm':'')+(f.brand?' '+f.brand:'')+' ('+(FAS_COLS.find(x=>x[1]===f.c)||['egen kulör'])[0]+')';
+    let a=wdir(w).L*w.h/1e6;for(const o of S.open.filter(o=>o.wall===w.id))a-=o.w*o.h/1e6;
+    const r=m.get(nm)||{a:0,s:[]};r.a+=Math.max(0,a);r.s.push({w,from:0,to:wdir(w).L,len:wdir(w).L,h:w.h});m.set(nm,r);}}
+  if(!m.size){note('Ingen fasad vald. Markera en yttervägg och välj Ytskikt → Träpanel, Puts, Tegel eller Plåt (eller "Fasad på alla ytterväggar").');return;}
+  inkTable(box,'Fasad, m² netto (väggens längd × höjd minus dörrar och fönster)',['Fasad','m² netto','Att köpa (inkl. spill '+spill+' %)'],[...m.entries()].map(([k,r])=>[k,f1(r.a),f1(r.a*(1+spill/100))]),undefined,[...m.values()].map(r=>({segs:r.s,c:'#1a6fb0'})));
+  note('Gavelspetsar över takfot, hörnbrädor, foder, droppbleck och läkt ingår inte. Panelens verkliga täckande bredd beror på profil (överlapp/spont), kontrollera mot tillverkaren.');
+}
 function trimInk(box,sec,note,spill){const q=trimQty();sec('Lister och foder');if(!q.length){note('Inga lister eller foder valda. Välj stil under Verktyg, avsnittet Lister och foder.');return;}
   inkTable(box,'Lister och foder',['Del','Stil','Höjd/bredd (mm)','Netto (m)','Att köpa (inkl. spill '+spill+' %)'],q.map(r=>[r[0],r[1],r[2],f1(r[3]),f1(r[3]*(1+spill/100))]));
   note('Gäller alla rum och öppningar i modellen, även befintliga. Golvlist räknas utan dörröppningar. Hörnklotsar och socklar till allmogefoder räknas inte som antal. Listernas mått är förslag, välj profil hos leverantören.');}
@@ -3241,6 +3283,7 @@ function buildWalls(){
   const finMat=f=>{
     if(f&&f.k==='kakel'){const map=f.img?imgTex(f.img,f.iw||600,f.rot):tileTex(f.c||'#f4f2ec',f.tw||200,f.th||200,f.fc||'#c9c9c6',f.fb==null?2:f.fb,f.lay||'rak');
       return new THREE.MeshStandardMaterial({color:0xffffff,map,roughness:.35,transparent:trans,opacity:trans?.3:1,depthWrite:!trans});}
+    if(f&&FAS.some(x=>x[0]===f.k))return new THREE.MeshStandardMaterial({color:0xffffff,map:fasTex(f.k,f.c||'#8a2e22',f.bw,f.ori),roughness:.85,transparent:trans,opacity:trans?.3:1,depthWrite:!trans});
     if(!f||(f.k!=='maling'&&f.k!=='tapet'))return mat;
     const c=f.c||'#e9e4d8',pat=f.k==='tapet'&&f.pat&&f.pat!=='none'?f.pat:null,map=f.k==='tapet'&&f.img?imgTex(f.img,f.iw||500,f.rot):(pat?patTex(pat,c,0,f.rot):null);
     return new THREE.MeshStandardMaterial({color:map?0xffffff:c,map,roughness:.9,transparent:trans,opacity:trans?.3:1,depthWrite:!trans});
@@ -4372,6 +4415,7 @@ function renderInk(){
    if(!rows.length)note('Ingen vägg, yta eller tak har ett recept valt. Välj Färdig konstruktion under Egenskaper.');
    else{inkTable(box,'Skikt och mängder',['Del','Skikt','Dimension','Enhet','Netto','Att köpa (inkl. spill '+spill+' %)'],rows);
     note('Mängd = yta × skikt. Skikt med c/c räknas som löpmeter (yta / c/c). Bjälklag och tak räknas på hela ytan, oavsett om de är befintliga eller nya, och utan takutsprång. Skikt utan angiven tjocklek bestämmer du själv. Kontrollera mot källan och konstruktören.');}}
+  fasInk(box,sec,note,spill);
   trimInk(box,sec,note,spill);
   ikeaInk(box,sec,note);
 }
@@ -6388,6 +6432,13 @@ function isExtWall(w){
   const outside=p=>fl.length?!fl.some(f=>inPoly(p,f.pts)):!(hull&&inPoly(p,hull));
   const side=sg=>{const n={x:-d.y*sg,y:d.x*sg},off=w.t/2+150;let o=0;for(let i=1;i<=5;i++){const s=d.L*i/6;if(outside({x:w.a.x+d.x*s+n.x*off,y:w.a.y+d.y*s+n.y*off}))o++;}return o;};
   const a=side(1),b=side(-1);return(a>=3)!==(b>=3);
+}
+/* Vilken sida (1 eller 2) av en yttervägg som vetter utåt, annars 0 */
+function extSide(w){
+  if(!isExtWall(w))return 0;const lv=lvOf(w),fl=S.slabs.filter(s=>lvOf(s)===lv&&s.kind==='floor'&&s.pts.length>2),hull=gHull(lv),d=wdir(w);if(d.L<1)return 0;
+  const outside=p=>fl.length?!fl.some(f=>inPoly(p,f.pts)):!(hull&&inPoly(p,hull));
+  const side=sg=>{const n={x:-d.y*sg,y:d.x*sg},off=w.t/2+150;let o=0;for(let i=1;i<=5;i++){const s=d.L*i/6;if(outside({x:w.a.x+d.x*s+n.x*off,y:w.a.y+d.y*s+n.y*off}))o++;}return o;};
+  const a=side(1),b=side(-1);return a>b?1:b>a?2:0;
 }
 function energyData(){
   const O=enOpts(),R={walls:[],Aw:0,Awin:0,Adoor:0,Aroof:0,Afloor:0};
