@@ -576,6 +576,15 @@ const CAT={
  sink:{n:'Handfat',w:600,d:450,h:850,c:'#f5f5f5',p:[[0,0,0,.25,.8,.3],[0,.8,0,1,.2,1]]},
  tub:{n:'Badkar',w:1700,d:700,h:560,c:'#f2f2f2',p:[[0,0,0,1,1,1]]},
  shower:{n:'Dusch',w:900,d:900,h:2000,c:'#e8e8e8',p:[[0,0,0,1,.02,1],[0,0,0,1,1,1,'#99ccdd',.2]]},
+ // IKEA TROFAST. Mått och art.nr från ikea.com 2026-12-17: kombination med lådor 99x44x56 cm (395.749.45), 46x30x94 cm (295.333.09, tyska sidan, kontrollera mot svenska sortimentet),
+ // 46x30x145 cm (995.754.71). Formen förenklad: antalet lådor och deras färg är antaganden, ändra under Egenskaper.
+ trofast1:{n:'TROFAST 99×44×56 (IKEA)',w:990,d:440,h:560,c:'#f1efe9',p:[[0,0,0,1,1,1],[-0.333,0.03,.5,0.3,0.44,.02,'#d9b98c'],[0.0,0.03,.5,0.3,0.44,.02,'#d9b98c'],[0.333,0.03,.5,0.3,0.44,.02,'#d9b98c'],[-0.333,0.5,.5,0.3,0.44,.02,'#d9b98c'],[0.0,0.5,.5,0.3,0.44,.02,'#d9b98c'],[0.333,0.5,.5,0.3,0.44,.02,'#d9b98c']]},
+ trofast2:{n:'TROFAST 46×30×94 (IKEA)',w:460,d:300,h:940,c:'#f1efe9',p:[[0,0,0,1,1,1],[0.0,0.03,.5,0.9,0.127,.02,'#d9b98c'],[0.0,0.187,.5,0.9,0.127,.02,'#d9b98c'],[0.0,0.343,.5,0.9,0.127,.02,'#d9b98c'],[0.0,0.5,.5,0.9,0.127,.02,'#d9b98c'],[0.0,0.657,.5,0.9,0.127,.02,'#d9b98c'],[0.0,0.813,.5,0.9,0.127,.02,'#d9b98c']]},
+ trofast3:{n:'TROFAST 46×30×145 (IKEA)',w:460,d:300,h:1450,c:'#f1efe9',p:[[0,0,0,1,1,1],[0.0,0.03,.5,0.9,0.074,.02,'#d9b98c'],[0.0,0.134,.5,0.9,0.074,.02,'#d9b98c'],[0.0,0.239,.5,0.9,0.074,.02,'#d9b98c'],[0.0,0.343,.5,0.9,0.074,.02,'#d9b98c'],[0.0,0.448,.5,0.9,0.074,.02,'#d9b98c'],[0.0,0.552,.5,0.9,0.074,.02,'#d9b98c'],[0.0,0.657,.5,0.9,0.074,.02,'#d9b98c'],[0.0,0.761,.5,0.9,0.074,.02,'#d9b98c'],[0.0,0.866,.5,0.9,0.074,.02,'#d9b98c']]},
+ // Badrumsförvaring: vanliga standardmått (antagande, inte en viss modell). Ändra mått under Egenskaper.
+ bhog:{n:'Högskåp badrum',w:400,d:300,h:1900,c:'#f1efe9',p:[[0,0,0,1,1,1],[0,.03,.5,.92,.46,.02,'#e6e2d8'],[0,.52,.5,.92,.45,.02,'#e6e2d8']]},
+ bunder:{n:'Tvättställsskåp',w:800,d:480,h:600,z:250,c:'#f1efe9',p:[[0,0,0,1,1,1],[-.25,.05,.5,.46,.9,.02,'#e6e2d8'],[.25,.05,.5,.46,.9,.02,'#e6e2d8']]},
+ bspegel:{n:'Spegelskåp',w:600,d:150,h:700,z:1000,c:'#dfe6ea',p:[[0,0,0,1,1,1],[0,.04,.5,.92,.92,.02,'#b9d3e0']]},
  box:{n:'Låda',w:500,d:500,h:500,c:'#999999',p:[[0,0,0,1,1,1]]}
 };
 /* Väggmonterad tv, vit ram och svart skärm. Bildytan räknas ur diagonalen för 16:9: bredd = tum × 25,4 × 0,8716, höjd = tum × 25,4 × 0,4903.
@@ -2657,9 +2666,9 @@ const CAT_GRP=[
  ['Säng',['bed','bed90','kura','modulo']],
  ['Bord',['table','desk']],
  ['Stol',['chair','officechair']],
- ['Förvaring',['shelf','blast','eket','tvb']],
+ ['Förvaring',['shelf','blast','eket','tvb','trofast1','trofast2','trofast3']],
  ['Tv',['tv32','tv40','tv43','tv50','tv55','tv65','tv75']],
- ['Badrum och tvätt',['wc','sink','tub','shower','wash']]];
+ ['Badrum och tvätt',['wc','sink','tub','shower','wash','bhog','bunder','bspegel']]];
 {const skip=k=>/^(base|fridge|stove|ward)$/.test(k)||k.startsWith('ik_');
  const used=new Set(CAT_GRP.flatMap(g=>g[1]));const rest=Object.keys(CAT).filter(k=>!skip(k)&&!used.has(k));
  const G=CAT_GRP.map(([n,ks])=>[n,ks.filter(k=>CAT[k])]).filter(g=>g[1].length);if(rest.length)G.push(['Övrigt',rest]);
