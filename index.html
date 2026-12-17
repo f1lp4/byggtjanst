@@ -2320,8 +2320,9 @@ function finBlock(P,w,k,rng){
       P.append(mkRow('Panelbredd (mm)',mkNum('fbw',cur.bw||120,v=>{if(v>=40&&v<=300)set({bw:v});})));}
     P.append(mkRow('Märke / profil',mkTxt(cur.brand,v=>set({brand:v}),'t.ex. 22×145 släthyvlad')));
     const b=document.createElement('div');b.className='btns';
-    b.append(mkBtn('Fasad på alla ytterväggar',()=>{let n=0;for(const x of S.walls){const kk=extSide(x);if(!kk)continue;x.fin=x.fin||{};x.fin['s'+kk]=Object.assign({},cur);x.finR=(x.finR||[]).filter(r=>r.k!==kk);n++;}
-      changed();renderProps();$('#hint').textContent=n?'Fasad satt på '+n+' ytterväggar (utsidan).':'Hittar inga ytterväggar. Rita golv per rum så avgörs vad som är utsida, eller markera väggen som yttervägg.';}));P.append(b);
+    const runt=(alla)=>{let n=0;for(const x of S.walls){if(!alla&&lvOf(x)!==lvOf(w))continue;const kk=extSide(x);if(!kk)continue;x.fin=x.fin||{};x.fin['s'+kk]=Object.assign({},cur);x.finR=(x.finR||[]).filter(r=>r.k!==kk);n++;}
+      changed();renderProps();$('#hint').textContent=n?'Fasaden satt på utsidan av '+n+' ytterväggar.':'Hittar inga ytterväggar. Rita golv per rum så avgörs vad som är utsida, eller markera väggen som yttervägg.';};
+    b.append(mkBtn('Färga hela fasaden runt huset (detta plan)',()=>runt(false)),mkBtn('Färga hela fasaden (alla plan)',()=>runt(true)));P.append(b);
     const n=document.createElement('div');n.className='note';n.textContent='Fasaden ritas förenklat i 3D. Verklig uppbyggnad (läkt, vindskydd, luftspalt, brandkrav) bestäms av konstruktionen. Mängd under Inköp & rivning.';P.append(n);
   }
   if(cur.k==='maling'||cur.k==='tapet'){
