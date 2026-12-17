@@ -2934,6 +2934,16 @@ $('#wallsT').onchange=()=>{dirty.walls=true;};
 function updRoofBtn(){const b=$('#bRoofs');if(b)b.textContent=S.hideRoofs?'Visa tak':'Dölj tak';}
 $('#bRoofs').onclick=()=>{S.hideRoofs=!S.hideRoofs;if(S.hideRoofs&&sel&&sel.kind==='roof')select(null);changed();updRoofBtn();};
 function disposeGroup(grp){while(grp.children.length){const o=grp.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>m.dispose());}});}}
+/* Förlängning av väggände i 3D (mm, negativ = kortas). Vid ett hörn där två väggar möts förlänger den ena (lägst id) sig över hörnet och den andra kortas till den förstas insida, så ytorna inte ligger i samma plan (annars flimrar det). Rak fortsättning: ingen förlängning. */
+function wEnd3(w,p){
+  const O=S.walls.filter(o=>o!==w&&lvOf(o)===lvOf(w)&&[o.a,o.b].some(v=>Math.hypot(v.x-p.x,v.y-p.y)<1));
+  if(!O.length)return 0;if(O.length>1)return w.t/2;const o=O[0];
+  const dw=wdir(w),dO=wdir(o),aw=Math.hypot(w.a.x-p.x,w.a.y-p.y)<1?1:-1,ao=Math.hypot(o.a.x-p.x,o.a.y-p.y)<1?1:-1;
+  const ux=dw.x*aw,uy=dw.y*aw,vx=dO.x*ao,vy=dO.y*ao,cs=ux*vx+uy*vy,sn=Math.max(.5,Math.abs(ux*vy-uy*vx));
+  if(Math.abs(ux*vy-uy*vx)<.2)return cs<0?0:w.t/2;
+  const first=String(w.id).localeCompare(String(o.id),'sv',{numeric:true})<0;
+  return first?Math.min(o.t/2/sn,o.t*2):-Math.min(o.t/2/sn,o.t*2);
+}
 function sharedEnd(w,p){return S.walls.some(o=>o!==w&&lvOf(o)===lvOf(w)&&([o.a,o.b].some(v=>Math.hypot(v.x-p.x,v.y-p.y)<1)));}
 /* ---------- Detaljerade 3D-modeller: köksskåp, PAX, vitvaror, dörrar och fönster ----------
    Egen enkel geometri (lådor/cylindrar), inte IKEAs 3D-modeller. Mått på skåp/stommar från artikeln.
@@ -3157,7 +3167,7 @@ function buildTrim(grps,trans){
   const sweep=(a,rings)=>{for(let i=0;i<rings.length-1;i++){const p=rings[i],q=rings[i+1];for(let k=0;k<p.length-1;k++){tri(a,p[k],q[k],q[k+1]);tri(a,p[k],q[k+1],p[k+1]);}}
     for(const r of[rings[0],rings[rings.length-1]])for(let k=1;k<r.length-1;k++)tri(a,r[0],r[k],r[k+1]);};
   const box=(a,x0,x1,y0,y1,z0,z1)=>sweep(a,[[[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[x0,y0,z0]],[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],[x1,y0,z0]]]);
-  const E=w=>sharedEnd(w,w.a)?w.t/2:0;
+  const E=w=>wEnd3(w,w.a);
   for(const g of D.golv){const w=g.r.w,e=E(w),z=o=>g.r.sg*(w.t/2+o),P=trimProf('golv',g.st,g.h);
     sweep(A(w),[[g.s0,-g.m0],[g.s1,g.m1]].map(([s,m])=>P.map(([o,y])=>[e+s+m*o,g.y0+y,z(o)])));}
   for(const t of D.tak){const w=t.r.w,e=E(w),z=o=>t.r.sg*(w.t/2+o),P=trimProf('tak',t.st,t.h),n=t.ss.length-1;
@@ -3291,7 +3301,7 @@ function buildWalls(){
   };
   const trimG=new Map();
   for(const w of S.walls){
-    const d=wdir(w),e0=sharedEnd(w,w.a)?w.t/2:0,e1=sharedEnd(w,w.b)?w.t/2:0,L2=d.L+e0+e1,H=w.h;
+    const d=wdir(w),e0=wEnd3(w,w.a),e1=wEnd3(w,w.b),L2=d.L+e0+e1,H=w.h;
     const grp=new THREE.Group();grp.userData.wall=w.id;
     const fmc=new Map(),finMatC=f=>{const k=f?JSON.stringify(f):'';if(!fmc.has(k))fmc.set(k,finMat(f));return fmc.get(k);};
     let m1=finMatC(w.fin&&w.fin.s1),m2=finMatC(w.fin&&w.fin.s2);
@@ -3334,7 +3344,13 @@ function buildWalls(){
       open3D(grp,o,x0,x1,top,w.t);
 
     }
-    poly(cur,L2,0);wallGroup.add(grp);trimG.set(w.id,grp);
+    poly(cur,L2,0);
+    { // bjälklagskant: ytterväggen på en övre våning fortsätter ned över bjälklagets tjocklek, så det inte blir ett hål mellan planen
+      const lv=lvOf(w),sl=S.slabs.find(s=>s.kind==='slab'&&lvOf(s)===lv&&s.pts.length>2);
+      if(lvBase(lv)>0&&sl&&sl.t>0&&isExtWall(w)){const dh=Math.min(sl.t,lvBase(lv)),bx=new THREE.Mesh(new THREE.BoxGeometry(L2*M,dh*M,w.t*M),[mat,mat,mat,mat,finMatC(finAt(w,1,d.L/2)),finMatC(finAt(w,2,d.L/2))]);
+        bx.position.set(L2/2*M,-dh/2*M,0);bx.castShadow=true;bx.receiveShadow=true;grp.add(bx);}
+    }
+    wallGroup.add(grp);trimG.set(w.id,grp);
   }
   buildTrim(trimG,trans);
   // golv
