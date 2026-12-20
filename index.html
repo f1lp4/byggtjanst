@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Byggtjänst</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%233E8B47'/%3E%3Cpath d='M32 13 13 31h5.5v17h27V31H51z' fill='%23fff'/%3E%3Ccircle cx='32' cy='38' r='7.2' fill='%233E8B47'/%3E%3C/svg%3E">
 <style>
@@ -256,6 +256,83 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
   html.rumPrint #rum .inkWrap .row,html.rumPrint #rum button{display:none!important}
   html.rumPrint #rum input{border:0;padding:0;background:none}
 }
+</style>
+<style>
+/* ---------- telefon och surfplatta ----------
+   Klasser på <html> (sätts av devDetect): touch = pekskärm, mob = telefon, pad = surfplatta,
+   kompakt = panelerna lägger sig över ritningen i stället för att ta plats bredvid, liggande/staende = skärmens läge. */
+.app{height:100vh;height:100dvh}
+.tbRow{display:contents}
+#mobBar,#touchBar{display:none}
+.center{position:relative}
+#dxfDlg .dlg,#infoDlg .dlg,#shDlg .dlg{max-width:94vw}
+html.touch body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+html.touch input,html.touch select,html.touch textarea{font-size:16px} /* mindre text får iPhone/iPad att zooma in sidan */
+html.touch #ctxMenu{max-height:calc(100dvh - 8px);overflow:auto}
+html.touch #ctxMenu>div{padding:10px 16px!important}
+html.touch .menubar .mb{padding:6px 10px}
+html.touch .rbtn{width:36px;height:36px}
+/* knappar för det man annars gör med Esc, Enter eller dubbelklick */
+html.touch #touchBar:not([hidden]){display:flex;gap:6px;position:absolute;left:10px;bottom:10px;z-index:7}
+#touchBar button{min-height:40px;padding:6px 14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#touchBar #tbKlar{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+/* kompakt: panelerna öppnas ovanpå ritningen */
+html.kompakt .app{--wL:0px!important;--wR:0px!important}
+html.kompakt .grip{display:none}
+html.kompakt #zoneL,html.kompakt #zoneR{position:fixed;top:var(--ovTop,0px);bottom:var(--botH,26px);width:min(340px,calc(100vw - 96px));z-index:40;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+html.kompakt #zoneL{left:40px}html.kompakt #zoneR{right:40px}
+html.kompakt .app.noL #zoneL,html.kompakt .app.noR #zoneR{display:none}
+html.kompakt .pnlHead{padding:8px 8px 8px 14px;font-size:14px}
+html.kompakt .pnlHead .x{font-size:22px;padding:0 10px;min-height:36px}
+html.kompakt.staende body.v-split #stage{flex-direction:column}
+html.kompakt.staende body.v-split .pane{border-right:0;border-bottom:1px solid var(--line)}
+/* telefon: verktygsraden nertill, panelerna glider upp underifrån */
+html.mob .app{grid-template-columns:0 0 minmax(0,1fr) 0 0;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+  grid-template-areas:"top top top top top" "tabs tabs tabs tabs tabs" "railL zoneL center zoneR railR" "railL zoneL zoneB zoneR railR" "mbar mbar mbar mbar mbar" "status status status status status"}
+html.mob #railL,html.mob #railR,html.mob #railB{display:none}
+html.mob #mobBar{grid-area:mbar;display:flex;gap:2px;overflow-x:auto;padding:4px 6px;background:var(--panel);border-top:1px solid var(--line);scrollbar-width:none}
+html.mob #mobBar .rbtn{width:auto;min-width:50px;height:46px;position:relative;display:flex;flex-direction:column;gap:2px;padding:3px 4px}
+html.mob #mobBar .rbtn svg{width:19px;height:19px}
+html.mob #mobBar .rbtn span{font-size:9.5px;line-height:1;white-space:nowrap}
+html.mob .brand{display:none}
+html.mob .grp[aria-label="Fil, ångra och gör om"]{order:1;border-left:0;padding-left:0}html.mob .grp[aria-label=Vy]{order:2}html.mob .grp[aria-label=Navigering]{order:3}html.mob .grp[aria-label=Visa]{order:4}html.mob .grp[aria-label=Tillstånd]{order:5}html.mob .grp[aria-label=Urklipp]{order:6}html.mob .grp[aria-label=Handlingar]{order:7}
+html.mob #stLv{white-space:nowrap}
+html.mob #mobBar .rbtn.dot::after{content:'';position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--red,#c8313a)}
+html.mob #zoneL,html.mob #zoneR{left:0;right:0;width:auto;top:auto;bottom:var(--botH,70px);height:min(58dvh,calc(100dvh - var(--ovTop,0px) - var(--botH,70px) - 30px));border:1px solid var(--line);border-radius:14px 14px 0 0}
+html.mob .zbody{height:min(var(--hB,190px),40dvh)}
+html.mob .top{padding:max(3px,env(safe-area-inset-top)) 6px 4px;gap:4px}
+html.mob .menubar{margin:0;overflow-x:auto;scrollbar-width:none}
+html.mob .tbRow{display:flex;flex-basis:100%;flex-wrap:nowrap;align-items:center;gap:4px 6px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+html.mob .tbRow>*{flex:none}
+html.mob .grp{padding-left:6px}
+html.mob .brand .bname1{display:none}
+html.mob #viewSeg [data-v=split]{display:none}
+html.mob .ptab{padding:4px 6px 4px 10px}
+html.mob .stab{padding:5px 9px}
+html.mob .stab.sep{margin-left:4px}
+html.mob .status{padding:3px 8px max(4px,env(safe-area-inset-bottom));min-height:0}
+html.mob #hint{max-width:100%;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+html.mob #stXY,html.mob #stState,html.mob .status .sp{display:none}
+html.mob .paneTitle{display:none}
+html.mob #lvBar{max-width:calc(100% - 20px)}
+html.mob #wallBar{bottom:60px;max-width:calc(100% - 20px);overflow-x:auto}
+html.mob #bl,html.mob #doc{flex-direction:column}
+html.mob .blSide{width:auto;max-height:42%;border-right:0;border-bottom:1px solid var(--line)}
+html.mob .blMain{padding:8px}
+html.mob #ink .inkWrap,html.mob #rum .inkWrap,html.mob #vent .inkWrap{padding:10px 8px 60px}
+html.mob #ink.inkMapOn .inkWrap{margin:0}
+html.mob #inkMap{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:45dvh}
+html.mob .anaCard{padding:10px}
+html.mob .anaCard table,html.mob table.inkT{display:block;overflow-x:auto}
+/* liggande telefon: en rad överst och panelknapparna till vänster */
+html.mob.liggande .app{grid-template-columns:64px 0 minmax(0,1fr) 0 0;grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  grid-template-areas:"top top top top top" "tabs tabs tabs tabs tabs" "mbar zoneL center zoneR railR" "mbar zoneL zoneB zoneR railR" "status status status status status"}
+html.mob.liggande #mobBar{flex-direction:column;overflow-x:hidden;overflow-y:auto;border-top:0;border-right:1px solid var(--line);padding:4px 4px 4px max(4px,env(safe-area-inset-left))}
+html.mob.liggande .top{flex-wrap:nowrap}
+html.mob.liggande .menubar{flex-basis:auto;border-bottom:0;padding-bottom:0;flex:none}
+html.mob.liggande .tbRow{flex:1 1 0;min-width:0;flex-basis:0}
+html.mob.liggande #ptabs{display:none}
+html.mob.liggande #zoneL,html.mob.liggande #zoneR{left:64px;right:auto;width:min(360px,62vw);top:var(--ovTop,0px);height:auto;border-radius:0}
 </style>
 <meta name="description" content="Rita och planera husrenoveringen i plan och 3D: v&auml;ggar, k&ouml;k, el, VS, tr&auml;dg&aring;rd, energi och kalkyl. &Ouml;ppnas direkt i webbl&auml;saren."><meta property="og:type" content="website"><meta property="og:site_name" content="Byggtj&auml;nst"><meta property="og:title" content="Byggtj&auml;nst"><meta property="og:description" content="Rita och planera husrenoveringen i plan och 3D: v&auml;ggar, k&ouml;k, el, VS, tr&auml;dg&aring;rd, energi och kalkyl. &Ouml;ppnas direkt i webbl&auml;saren."><meta property="og:url" content="https://f1lp4.github.io/byggtjanst/"><meta property="og:image" content="https://f1lp4.github.io/byggtjanst/icon-256.png"><meta property="og:image:width" content="256"><meta property="og:image:height" content="256"><meta property="og:locale" content="sv_SE"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Byggtj&auml;nst"><meta name="twitter:description" content="Rita och planera husrenoveringen i plan och 3D: v&auml;ggar, k&ouml;k, el, VS, tr&auml;dg&aring;rd, energi och kalkyl. &Ouml;ppnas direkt i webbl&auml;saren."><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-maskable-512.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#3E8B47"><script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");</script></head>
 <body class="v-split">
@@ -5512,7 +5589,8 @@ const MENUS=[
    {t:'Befintligt',chk:curState()==='bef',dis:!S.base,f:()=>setViewState('bef')},{t:'Ändringar',chk:curState()==='diff',f:()=>setViewState('diff')},{t:'Nytt',chk:curState()==='ny',f:()=>setViewState('ny')},'-',
    {t:'El och belysning',chk:S.showEl!==false,f:()=>toggleVis('showEl')},{t:'VS',chk:S.showVs!==false,f:()=>toggleVis('showVs')},{t:'Ventilation',chk:S.showVent!==false,f:()=>toggleVis('showVent')},{t:'Tak',chk:!S.hideRoofs,f:clickId('bRoofs')},{t:'Andra plan (nedtonat)',chk:S.showOther!==false,f:()=>{S.showOther=S.showOther===false;persist();renderLvBar();draw();}},'-',
    ...PANELS.map(p=>({t:'Panel: '+p.t,chk:LAY[p.zone]===p.id,f:()=>{LAY[p.zone]=LAY[p.zone]===p.id?null:p.id;applyLayout();}})),'-',
-   {t:'Återställ panelerna',f:()=>{LAY={L:'verktyg',R:'props',B:null,wL:270,wR:320,hB:190,zones:{}};const D0={verktyg:'L',mobler:'L',kok:'L',garderob:'L',el:'L',vs:'L',vent:'L',sol:'L',props:'R',claude:'R',tips:'B',mangd:'B'};for(const p of PANELS)p.zone=D0[p.id];applyLayout();}}];}],
+   {t:'Återställ panelerna',f:()=>{LAY={L:'verktyg',R:'props',B:null,wL:270,wR:320,hB:190,zones:{}};const D0={verktyg:'L',mobler:'L',kok:'L',garderob:'L',el:'L',vs:'L',vent:'L',sol:'L',props:'R',claude:'R',tips:'B',mangd:'B'};for(const p of PANELS)p.zone=D0[p.id];applyLayout();}},'-',
+   ...UTS.map(([k,t])=>({t:'Utseende: '+t,chk:(localStorage.getItem(LSD)||'auto')===k,f:()=>{try{localStorage.setItem(LSD,k);}catch(e){}devDetect();}}))];}],
  ['Rita',()=>[...[...document.querySelectorAll('#tools button')].map(b=>({t:b.textContent+(b.title&&b.title.length<3?'':''),kb:b.title&&b.title.length<3?b.title:'',chk:b.classList.contains('on'),f:()=>setTool(b.dataset.t)})),'-',
    ...Object.keys(EL).filter(k=>EL[k].grp==='el').map(k=>({t:'El: '+EL[k].n,f:()=>startEl(k)})),'-',
    ...Object.keys(PIPES).map(k=>({t:(PIPES[k].grp==='vent'?'Ventilation: ':'VS: ')+PIPES[k].n,f:()=>startPipe(k)})),...Object.keys(EL).filter(k=>EL[k].grp==='vs').map(k=>({t:'VS: '+EL[k].n,f:()=>startEl(k)})),...Object.keys(EL).filter(k=>EL[k].grp==='vent').map(k=>({t:'Ventilation: '+EL[k].n,f:()=>startEl(k)}))]],
@@ -6956,7 +7034,7 @@ HINTS.furn='';
 function startFurn(type){const t=CAT[type];setTool('furn');furnT=type;furnRot=0;furnMir=false;if(sel)select(null);
   $('#hint').textContent=t.n+': klicka där den ska stå. '+(t.wall?'Den söker sig till närmaste vägg.':'Den söker sig till väggar och andra möbler, håll Alt för fri placering. R vrider, S speglar.')+' Skift+klick placerar flera. Esc avbryter.';draw();}
 /* pekskärm: lägg in möbeln direkt som förut */
-const ghDirekt=()=>!matchMedia('(any-hover:hover)').matches;
+const ghDirekt=()=>false;
 /* ---------- samma förhandsvisning i 3D ----------
    Pekaren i 3D räknas om till en punkt i planen. Pekar man på en vägg eller ett tak gäller just den väggen/det taket (ghForce/ghRoof). */
 let ghIn3=false,gh3=null,ghForce=null,ghRoof=null;
@@ -7021,14 +7099,18 @@ function drawGhost3(){
 let ghP=null;
 {const _d=draw;draw=function(){if(ghIn)ghP=mouse;_d.apply(this,arguments);drawGhost3();};}
 {let dn=null;
- const stop=e=>{e.stopImmediatePropagation();e.preventDefault();},akt=e=>GHTOOL.includes(tool)&&nav3==='pil'&&connectWall==null&&e.pointerType!=='touch'&&renderer;
- c3.addEventListener('pointermove',e=>{if(!akt(e)||(e.buttons&&!dn))return;window.__ev=e;ghIn3=true;const q={clientX:e.clientX,clientY:e.clientY};
+ const stop=e=>{e.stopImmediatePropagation();e.preventDefault();},akt=e=>GHTOOL.includes(tool)&&nav3==='pil'&&connectWall==null&&renderer,T3=new Set();
+ c3.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!akt(e)||(e.buttons&&!dn))return;window.__ev=e;ghIn3=true;const q={clientX:e.clientX,clientY:e.clientY};
    if(!ghRaf)ghRaf=requestAnimationFrame(()=>{ghRaf=0;if(!ghIn3||!GHTOOL.includes(tool))return;ghP=ghPoint3(q);if(ghP)mouse=ghP;draw();});},true);
- c3.addEventListener('pointerdown',e=>{dn=null;if(e.button!==0||!akt(e))return;dn={x:e.clientX,y:e.clientY};if(!e.altKey)stop(e);},true); // Alt + dra roterar vyn som vanligt
- c3.addEventListener('pointerup',e=>{const d=dn;dn=null;if(!d||e.button!==0||!akt(e))return;if(!e.altKey)stop(e);if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)return;
+ c3.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){T3.add(e.pointerId);if(T3.size>1){if(dn)dn.multi=true;return;}}dn=null;if(e.button!==0||!akt(e))return;dn={x:e.clientX,y:e.clientY,t:e.pointerType==='touch'};
+   if(dn.t){const n=nav3;dn.nv=n;nav3='-';setTimeout(()=>{if(nav3==='-')nav3=n;},0);return;} // pekskärm: markera/dra inte, men låt vyn vridas
+   if(!e.altKey)stop(e);},true); // Alt + dra roterar vyn som vanligt
+ c3.addEventListener('pointerup',e=>{T3.delete(e.pointerId);if(nav3==='-'&&dn&&dn.nv)nav3=dn.nv;const d=dn;dn=null;if(!d||e.button!==0||!akt(e))return;
+   if(d.t){if(d.multi||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)return;stop(e);}else{if(!e.altKey)stop(e);if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)return;}
    window.__ev=e;ghIn3=true;const p=ghPoint3(e);if(!p)return;const o=ghForce||ghRoof;
    if(o&&lvOf(o)!==S.cur){const r=ghRoof;setLevel(lvOf(o));ghRoof=r;}
-   if(tool==='gv')gToLevel1();ghPlace(p,e);},true);
+   if(tool==='gv')gToLevel1();ghPlace(p,e);if(d.t){ghIn3=false;ghP=null;draw();}},true);
+ c3.addEventListener('pointercancel',e=>{T3.delete(e.pointerId);},true);
  c3.addEventListener('pointerleave',()=>{if(!ghIn3)return;ghIn3=false;ghForce=ghRoof=ghP=null;c3.style.cursor='';draw();});
  c2.addEventListener('pointerenter',()=>{ghIn3=false;ghForce=ghRoof=null;},true);}
 PANELS.splice(PANELS.findIndex(p=>p.id==='sol'),0,{id:'gard',zone:(LAY.zones&&LAY.zones.gard)||'L',t:'Trädgård och tomt'});
@@ -7044,6 +7126,71 @@ document.querySelectorAll('#wallBar [data-j]').forEach(b=>b.onclick=()=>{S.wallJ
 updWallBar();
 document.title='Byggtjänst';
 applyLayout();updVisBtns();updStateSeg();renderTabs();
+/* ---------- telefon och surfplatta: känner av enheten och byter upplägg ----------
+   Telefon = skärmens kortsida under 520 px. Surfplatta = pekskärm som inte är telefon.
+   Kompakt (telefon, platta under 1200 px bredd eller smalt fönster under 1000 px): panelerna öppnas ovanpå ritningen.
+   Panellayouten för datorn sparas inte över medan kompakt läge gäller. Utseendet går att välja själv under Visa. */
+const LSD='byggtjanst-utseende',UTS=[['auto','känn av enheten'],['dator','dator'],['padda','surfplatta'],['telefon','telefon']];
+let KOMP=false,LAYd=null,devRaf=0;
+{const _s=saveLay;saveLay=function(){if(!KOMP)_s();};}
+// verktygsknapparna överst i en egen rad (på datorn märks det inte: display:contents)
+{const top=$('#top'),row=document.createElement('div');row.className='tbRow';
+ for(const el of[...top.children])if(el.matches('.brand,.grp'))row.append(el);top.insertBefore(row,$('#fDxf'));}
+const isTouch=()=>matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>1&&!matchMedia('(any-pointer:fine)').matches);
+function setBotH(){const H=document.documentElement,mb=$('#mobBar'),st=$('#status');
+  const y=H.classList.contains('mob')&&!H.classList.contains('liggande')&&mb.offsetHeight?mb.getBoundingClientRect().top:st.getBoundingClientRect().top;
+  H.style.setProperty('--botH',Math.max(0,Math.round(innerHeight-y))+'px');}
+function devDetect(){
+  const H=document.documentElement,ov=localStorage.getItem(LSD)||'auto',w=innerWidth,h=innerHeight,touch=isTouch();
+  let mob,pad;
+  if(ov==='telefon'){mob=true;pad=false;}else if(ov==='padda'){mob=false;pad=true;}else if(ov==='dator'){mob=pad=false;}
+  else{mob=Math.min(w,h)<520||w<560;pad=!mob&&touch;}
+  const komp=mob||(pad&&w<1200)||(ov==='auto'&&w<1000);
+  H.classList.toggle('touch',touch||(ov==='telefon'||ov==='padda'));H.classList.toggle('mob',mob);H.classList.toggle('pad',pad);
+  H.classList.toggle('kompakt',komp);H.classList.toggle('liggande',w>h);H.classList.toggle('staende',w<=h);
+  if(komp!==KOMP){KOMP=komp;
+    if(komp){LAYd=JSON.parse(JSON.stringify({L:LAY.L,R:LAY.R,B:LAY.B}));LAY.L=LAY.R=LAY.B=null;$('#paneBtns3').classList.add('min');} // panelerna börjar stängda
+    else if(LAYd){Object.assign(LAY,LAYd);LAYd=null;}
+    applyLayout();}
+  else renderRails();
+  if(mob&&document.body.classList.contains('v-split'))document.querySelector('#viewSeg [data-v="plan"]').click(); // telefon: en vy i taget
+  updTouchBar();
+  requestAnimationFrame(()=>{setOvTop();setBotH();resize2();resize3();});
+}
+const devSoon=()=>{if(!devRaf)devRaf=requestAnimationFrame(()=>{devRaf=0;devDetect();});};
+addEventListener('resize',devSoon);addEventListener('orientationchange',devSoon);addEventListener('load',devSoon);
+try{new ResizeObserver(devSoon).observe(document.documentElement);}catch(e){}
+try{matchMedia('(pointer:coarse)').addEventListener('change',devSoon);}catch(e){}
+/* panelknapparna på telefonen: alla paneler i en rad nertill (liggande: till vänster). En panel öppen åt gången. */
+{const mb=document.createElement('nav');mb.id='mobBar';mb.className='rail';mb.setAttribute('aria-label','Paneler');$('#status').before(mb);}
+{const _r=renderRails;renderRails=function(){_r();const mb=$('#mobBar');if(!mb)return;mb.innerHTML='';
+  if(!document.documentElement.classList.contains('mob'))return;
+  const ORD=['verktyg','props','mobler','el','vs','vent','kok','garderob','gard','sol','tips','mangd','claude'],KORT={verktyg:'Verktyg',props:'Egenskaper',mobler:'Möbler',el:'El',vs:'VS',vent:'Ventilation',kok:'Kök',garderob:'Garderob',gard:'Trädgård',sol:'Sol',tips:'Tips',mangd:'Mängder',claude:'DXF'};
+  for(const p of[...PANELS].sort((a,b)=>{const o=x=>{const i=ORD.indexOf(x.id);return i<0?99:i;};return o(a)-o(b);})){const b=document.createElement('button');b.className='rbtn';b.dataset.p=p.id;b.title=p.t;b.setAttribute('aria-label',p.t);
+    b.setAttribute('aria-pressed',String(LAY[p.zone]===p.id));b.innerHTML='<svg viewBox="0 0 16 16">'+IC[p.id]+'</svg><span>'+(KORT[p.id]||p.t)+'</span>';
+    b.onclick=()=>{const open=LAY[p.zone]===p.id;LAY.L=LAY.R=LAY.B=null;if(!open)LAY[p.zone]=p.id;applyLayout();if(p.id==='props'&&!open)renderProps();};mb.append(b);}
+  const g=document.createElement('button');g.className='rbtn';g.title='Projektuppgifter';g.setAttribute('aria-label','Projektuppgifter');
+  g.innerHTML='<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M6.9 1.5h2.2l.4 1.9 1.3.6 1.6-1.1 1.6 1.6-1.1 1.6.6 1.3 1.9.4v2.2l-1.9.4-.6 1.3 1.1 1.6-1.6 1.6-1.6-1.1-1.3.6-.4 1.9H6.9l-.4-1.9-1.3-.6-1.6 1.1-1.6-1.6 1.1-1.6-.6-1.3-1.9-.4V6.9l1.9-.4.6-1.3-1.1-1.6 1.6-1.6 1.6 1.1 1.3-.6z"/></svg><span>Projekt</span>';g.onclick=()=>openInfo();mb.append(g);
+  propsDot();requestAnimationFrame(setBotH);};}
+function propsDot(){const b=document.querySelector('#mobBar [data-p="props"]');if(b)b.classList.toggle('dot',!!(sel||multi.length));}
+{const _rp=renderProps;renderProps=function(){_rp.apply(this,arguments);propsDot();};}
+/* kompakt: väljer man ett verktyg, en möbel eller en el-punkt i en panel stängs panelen, så att man kan trycka i ritningen */
+for(const z of['#zoneL','#zoneR']){let t0=null;
+  $(z).addEventListener('click',()=>{t0=tool;},true);
+  $(z).addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!KOMP||!b)return;
+    setTimeout(()=>{if(tool==='select')return;
+      if(tool!==t0||b.closest('.cat,.tools,#catEl,#catVs,#catPipe,#catVent,.gcat')){LAY.L=LAY.R=null;applyLayout();}},0);});}
+/* knappar för Klar (dubbelklick/Enter) och Avbryt (Esc) på pekskärm */
+const KLAR_T=['wall','pipe','floor','slab','gy','gplot','gl','rail'];
+{const tb=document.createElement('div');tb.id='touchBar';tb.hidden=true;
+ tb.innerHTML='<button id="tbKlar" title="Avsluta det du ritar (som dubbelklick)">✓ Klar</button><button id="tbAvb" title="Avbryt (som Esc)">✕ Avbryt</button>';$('#center').append(tb);
+ $('#tbKlar').onclick=()=>{c2.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));updTouchBar();};
+ $('#tbAvb').onclick=()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));if(tool!=='select')setTool('select');updTouchBar();};}
+new MutationObserver(()=>{const h=$('#hint');if(!document.documentElement.classList.contains('touch'))return;const t=h.textContent,n=t.replace(/\bklicka\b/g,'tryck').replace(/\bKlicka\b/g,'Tryck').replace(/\bklickar\b/g,'trycker');if(n!==t)h.textContent=n;}).observe($('#hint'),{childList:true,characterData:true,subtree:true});
+function updTouchBar(){const tb=$('#touchBar');if(!tb)return;tb.hidden=tool==='select'&&nav3==='pil';$('#tbKlar').hidden=!KLAR_T.includes(tool);}
+{const _st=setTool;setTool=function(){_st.apply(this,arguments);updTouchBar();};}
+{const _n=setNav3;setNav3=function(){_n.apply(this,arguments);updTouchBar();};}
+devDetect();
 
 new ResizeObserver(()=>{resize2();resize3();}).observe($('#stage'));
 try{const raw=localStorage.getItem(LS);if(raw)S=Object.assign(fresh(),JSON.parse(raw));}catch(e){}
