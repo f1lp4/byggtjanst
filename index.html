@@ -341,7 +341,7 @@ html.mob.liggande #zoneL,html.mob.liggande #zoneR{left:64px;right:auto;width:min
   <nav class="menubar" id="menubar" role="menubar" aria-label="Huvudmeny"></nav>
   <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#3E8B47"/><path d="M32 13 13 31h5.5v17h27V31H51z" fill="#fff"/><circle cx="32" cy="38" r="7.2" fill="#3E8B47"/></svg><span class="bname1">Byggtjänst</span></div>
   <div class="grp" aria-label="Fil, ångra och gör om">
-    <button class="tb tbi" id="bSave" title="Spara projektfil (.json) till datorn · Ctrl+S" aria-label="Spara projektfil"><svg viewBox="0 0 16 16"><path d="M2.5 2.5h9l2 2v9h-11z"/><path d="M5 2.5v3.5h5.5V2.5" class="acc"/><path d="M4.5 13.5V9.5h7v4"/></svg></button>
+    <button class="tb tbi" id="bSave" title="Spara: skriver över projektets fil i din valda mapp · Ctrl+S (Spara som: Ctrl+Shift+S)" aria-label="Spara projektfil"><svg viewBox="0 0 16 16"><path d="M2.5 2.5h9l2 2v9h-11z"/><path d="M5 2.5v3.5h5.5V2.5" class="acc"/><path d="M4.5 13.5V9.5h7v4"/></svg></button>
     <button class="tb tbi" id="bLoad" title="Öppna projektfil (.json)" aria-label="Öppna projektfil"><svg viewBox="0 0 16 16"><path d="M1.5 4.5v8h11l2-5.5h-11l-2 5.5"/><path d="M1.5 4.5V3h4l1.5 1.5h5V7"/></svg></button>
     <button class="tb tbi" id="bShare" title="Dela projektet som länk. Mottagaren får en egen kopia och kan skicka tillbaka sin version." aria-label="Dela länk"><svg viewBox="0 0 16 16"><circle cx="12" cy="3.5" r="1.8"/><circle cx="4" cy="8" r="1.8"/><circle cx="12" cy="12.5" r="1.8"/><path d="M5.7 7.1l4.6-2.7M5.7 8.9l4.6 2.7"/></svg></button>
     <button class="tb tbi" id="bUndo" title="Ångra (Ctrl+Z)" aria-label="Ångra"><svg viewBox="0 0 16 16"><path d="M5.5 3.5 2.5 6.5l3 3"/><path d="M2.8 6.5h6.7a4 4 0 0 1 0 8H7"/></svg></button>
@@ -1280,7 +1280,7 @@ function projCopy(){
   const base=S.name||'Projekt';const n=prompt('Namn på kopian:',uniqueName(base+' – kopia'));if(!n||!n.trim())return;const nm=n.trim();
   if(projList()[nm]){alert('Det finns redan ett projekt med det namnet. Välj ett annat namn.');return;}
   leaveBase();if(!S.name)S.name=base;projSave();            // originalet sparas under sitt namn
-  S=JSON.parse(JSON.stringify(S));S.name=nm;     // fortsätt i kopian
+  S=JSON.parse(JSON.stringify(S));S.name=nm;filLink(nm,null);     // fortsätt i kopian
   resetHist();sel=null;multi=[];projSave();persist();renderProps();dirty={walls:true,furn:true};draw();
 }
 function loadBg(cb){if(!S.img){bgImg=null;cb&&cb();return;}const i=new Image();i.onload=()=>{bgImg=i;cb&&cb();};i.src=S.img;}
@@ -2448,7 +2448,7 @@ function renderProps(){
   if(!sel){
     const pnI=document.createElement('input');pnI.type='text';pnI.value=S.name||'';
     pnI.onchange=()=>{const nn=pnI.value.trim();if(!nn||nn===S.name)return;const L=projList();if(L[nn]){alert('Det finns redan ett projekt med det namnet.');pnI.value=S.name;return;}
-      const old=S.name;if(old){delete L[old];try{localStorage.setItem(LSP,JSON.stringify(L));}catch(e){}}S.name=nn;projSave();persist();};
+      const old=S.name;if(old){delete L[old];try{localStorage.setItem(LSP,JSON.stringify(L));}catch(e){}}filRename(old,nn);S.name=nn;projSave();persist();};
     P.append(mkRow('Projektnamn',pnI));
     P.append(mkRow('Ny vägg: tjocklek (mm)',mkNum('wt',S.wallT,v=>{S.wallT=v;persist();updWallBar();})));
     P.append(mkRow('Ny vägg: placering mot linjen du ritar',mkSel(['Vänster','Mitt','Höger'],{L:'Vänster',C:'Mitt',R:'Höger'}[wallJ()],v=>{S.wallJ={Vänster:'L',Mitt:'C',Höger:'R'}[v];persist();updWallBar();})));
@@ -2741,26 +2741,89 @@ $('#fImg').onchange=async e=>{
     loadBg(()=>{S.imgScale=10000/bgImg.width;S.imgX=0;S.imgY=0;persist();fitView();setTool('calib');alert('Skissen är inläst. Ange nu skalan: klicka på två punkter med känt mått och skriv in måttet i mm.');});
   }catch(err){alert('Kunde inte läsa filen: '+err.message);}
 };
-$('#bSave').onclick=async()=>{
-  const nm=((S.name||'projekt')+' '+new Date().toISOString().slice(0,10)).replace(/[\\/:*?"<>|]/g,'-')+'.json',data=JSON.stringify(serS());
-  /* Spara som-dialog: webbläsaren minns senast valda mapp (välj Byggtjänst\Projekt första gången). Reserv: vanlig nedladdning. */
-  if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({id:'byggtjanst-projekt',startIn:'documents',suggestedName:nm,types:[{description:'Byggtjänst-projekt',accept:{'application/json':['.json']}}]});
-    const w=await h.createWritable();await w.write(data);await w.close();return;}catch(err){if(err&&err.name==='AbortError')return;}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
-  a.download=nm;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+/* ---------- spara projektfil i en vald mapp ----------
+   Första gången väljs en mapp. Spara skriver sedan över projektets fil i mappen; Spara som ger en ny fil och fortsätter i den.
+   Öppnar man en projektfil sparas ändringarna i just den filen. Mapp och filkopplingar ligger i webbläsaren (IndexedDB), aldrig i projektet.
+   Webbläsare utan stöd (Firefox, Safari, telefon) laddar ner filen som förut. */
+const FILOK=!!(window.showDirectoryPicker&&window.showSaveFilePicker&&window.showOpenFilePicker);
+const FIL={dir:null,p:{},busy:false},FTYP=[{description:'Byggtjänst-projekt',accept:{'application/json':['.json']}}];
+const filDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('byggtjanst-filer',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+async function filPut(k,v){try{const d=await filDb();await new Promise((ok,no)=>{const t=d.transaction('h','readwrite'),s=t.objectStore('h');if(v===null)s.delete(k);else s.put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error);});d.close();}catch(e){console.warn('Filkoppling',e);}}
+const filReady=!FILOK?Promise.resolve():(async()=>{try{const d=await filDb(),s=d.transaction('h').objectStore('h'),get=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
+  const [K,V]=await Promise.all([get(s.getAllKeys()),get(s.getAll())]);K.forEach((k,i)=>{if(k==='dir')FIL.dir=V[i];else FIL.p[k.slice(2)]=V[i];});d.close();}catch(e){console.warn('Filkoppling',e);}})();
+function filLink(n,v){if(v)FIL.p[n]=v;else delete FIL.p[n];return filPut('p:'+n,v||null);}
+function filRename(a,b){if(a===b)return;const v=FIL.p[a];filLink(b,v||null);if(v)filLink(a,null);}
+const filSum=t=>{let a=5381,b=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=(a*33^c)|0;b=(b*31+c)|0;}return t.length+':'+a+':'+b;};
+const filNamn=n=>((n||'projekt').replace(/[\\/:*?"<>|]/g,'-').replace(/[. ]+$/,'')||'projekt')+'.json';
+async function filRatt(h){const o={mode:'readwrite'};if(!h.queryPermission||await h.queryPermission(o)==='granted')return true;return await h.requestPermission(o)==='granted';}
+async function filSkriv(h,data){const w=await h.createWritable();try{await w.write(data);await w.close();}catch(e){try{await w.abort();}catch(e2){}throw e;}}
+function filKlart(txt){$('#hint').textContent=txt+' · '+new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});}
+async function filMapp(){
+  $('#hint').textContent='Välj mappen där projekten ska sparas.';
+  const o={id:'byggtjanst-mapp',mode:'readwrite',startIn:FIL.dir||'documents'};let h;
+  try{h=await showDirectoryPicker(o);}catch(e){if(e.name==='AbortError'||!FIL.dir)throw e;o.startIn='documents';h=await showDirectoryPicker(o);}
+  FIL.dir=h;await filPut('dir',h);return h;
+}
+async function filBytMapp(){
+  if(!FILOK){alert('Den här webbläsaren kan inte spara i en vald mapp. Använd Edge eller Chrome på datorn.');return;}
+  try{await filReady;await filMapp();for(const n of Object.keys(FIL.p))filLink(n,null); // nästa Spara hamnar i den nya mappen
+    filKlart('Projekten sparas i mappen "'+FIL.dir.name+'". Tidigare filer ligger kvar där de var');}
+  catch(e){filFel(e);}
+}
+function filFel(e){if(e&&e.name==='AbortError'){$('#hint').textContent='Inget sparades.';return;}console.warn(e);
+  alert('Filen sparades inte. '+(e&&e.name==='NotAllowedError'?'Webbläsaren fick inte tillåtelse att skriva i mappen.':e&&e.name==='NoModificationAllowedError'?'Filen är låst av ett annat program.':(e&&e.message||'')));}
+function filNer(data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download=filNamn(S.name);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  $('#hint').textContent='Filen laddades ner. Den här webbläsaren kan inte skriva över filer själv: öppna Byggtjänst i Edge eller Chrome för att spara i en vald mapp.';}
+async function filSpara(som){
+  if(FIL.busy)return;FIL.busy=true;
+  const namn=S.name||'projekt',data=JSON.stringify(serS());
+  try{
+    if(!FILOK){filNer(data);return;}
+    await filReady;
+    const somDialog=async()=>{const o={id:'byggtjanst-projekt',startIn:FIL.dir||'documents',suggestedName:FIL.p[namn]?FIL.p[namn].h.name:filNamn(namn),types:FTYP};
+      try{return await showSaveFilePicker(o);}catch(e){if(e.name==='AbortError'||!FIL.dir)throw e;o.startIn='documents';return showSaveFilePicker(o);}};
+    let h=null,L=FIL.p[namn],mapp='';
+    if(som)h=await somDialog(); // dialogen frågar själv innan en befintlig fil ersätts
+    else if(L){
+      if(!await filRatt(L.h))throw new DOMException('','NotAllowedError');
+      try{const t=await(await L.h.getFile()).text();h=L.h;
+        // ändrad utanför programmet, t.ex. på en annan dator via OneDrive
+        if(L.sum&&t&&filSum(t)!==L.sum&&t!==data&&!confirm('Filen "'+h.name+'" har ändrats någon annanstans sedan du sparade eller öppnade den.\n\nOK = skriv över den. Avbryt = spara som en ny fil.'))h=await somDialog();
+      }catch(e){if(e.name!=='NotFoundError')throw e;await filLink(namn,null);} // flyttad eller borttagen: spara i mappen på nytt
+    }
+    if(!h){
+      let d=FIL.dir||await filMapp();if(!await filRatt(d))throw new DOMException('','NotAllowedError');
+      const fn=filNamn(namn);let finns=true;
+      try{await d.getFileHandle(fn);}catch(e){if(e.name!=='NotFoundError')throw e;finns=false;
+        try{for await(const k of d.keys()){void k;break;}}catch(e2){if(e2.name!=='NotFoundError')throw e2;d=await filMapp();try{await d.getFileHandle(fn);finns=true;}catch(e3){if(e3.name!=='NotFoundError')throw e3;}}} // själva mappen är borta
+      if(finns&&!confirm('Det finns redan en fil "'+fn+'" i mappen "'+d.name+'".\n\nOK = skriv över den. Avbryt = spara som en ny fil.'))h=await somDialog();
+      else{h=await d.getFileHandle(fn,{create:true});mapp=d.name+'\\';}
+    }
+    await filSkriv(h,data);await filLink(namn,{h,sum:filSum(data)});
+    filKlart('Sparat: '+mapp+h.name);
+  }catch(e){filFel(e);}finally{FIL.busy=false;}
+}
+function filLas(text,fnamn,h){
+  const d0=JSON.parse(text);if(!d0||!Array.isArray(d0.walls))throw 0;
+  if(!d0.name)d0.name=fnamn.replace(/\.json$/i,'');leaveBase();projSave();S=Object.assign(fresh(),d0);norm();resetHist();sel=null;
+  filLink(S.name,h?{h,sum:filSum(text)}:null);
+  loadBg(()=>{dirty={walls:true,furn:true};renderProps();computeTips();fitView();persist();});
+}
+$('#bSave').onclick=()=>filSpara(false);
+$('#bLoad').onclick=async()=>{
+  if(!FILOK){$('#fLoad').click();return;}
+  await filReady;const o={id:'byggtjanst-projekt',startIn:FIL.dir||'documents',types:FTYP};let h;
+  try{[h]=await showOpenFilePicker(o);}catch(e){if(e.name==='AbortError')return;try{o.startIn='documents';[h]=await showOpenFilePicker(o);}catch(e2){if(e2.name!=='AbortError')$('#fLoad').click();return;}}
+  try{const f=await h.getFile();filLas(await f.text(),f.name,h);}catch(e){console.warn(e);alert('Ogiltig projektfil.');}
 };
-$('#bLoad').onclick=()=>$('#fLoad').click();
-$('#fLoad').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d0=JSON.parse(await f.text());if(!d0.name)d0.name=f.name.replace(/\.json$/i,'');leaveBase();projSave();S=Object.assign(fresh(),d0);norm();resetHist();sel=null;loadBg(()=>{dirty={walls:true,furn:true};renderProps();computeTips();fitView();persist();});}
-  catch(err){alert('Ogiltig projektfil.');}
-};
+$('#fLoad').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{filLas(await f.text(),f.name,null);}catch(err){alert('Ogiltig projektfil.');}};
 $('#bProjCopy').onclick=projCopy;
 $('#projSel').onchange=e=>projLoad(e.target.value);
-$('#bNew').onclick=()=>{if(!confirm('Rensa allt och börja om? Spara först om du vill behålla projektet.'))return;leaveBase();projSave();S=fresh();S.name=uniqueName('Nytt projekt');resetHist();sel=null;bgImg=null;dirty={walls:true,furn:true};setTool('select');renderProps();computeTips();fitView();persist();};
+$('#bNew').onclick=()=>{if(!confirm('Rensa allt och börja om? Spara först om du vill behålla projektet.'))return;leaveBase();projSave();S=fresh();S.name=uniqueName('Nytt projekt');filLink(S.name,null);resetHist();sel=null;bgImg=null;dirty={walls:true,furn:true};setTool('select');renderProps();computeTips();fitView();persist();};
 $('#bEx').onclick=()=>{
   if((S.walls.length||S.furn.length)&&!confirm('Exempelrummet ersätter nuvarande ritning. Fortsätta?'))return;
-  S=fresh();
+  S=fresh();filLink(S.name,null);
   const P=[[0,0],[5000,0],[5000,4000],[0,4000]];
   for(let i=0;i<4;i++)addWall({x:P[i][0],y:P[i][1]},{x:P[(i+1)%4][0],y:P[(i+1)%4][1]});
   S.open.push({id:uid(),wall:1,c:1000,w:900,h:2100,sill:0,kind:'door',side:1,hinge:1});
@@ -4677,7 +4740,7 @@ document.addEventListener('keyup',e=>{if(e.key==='Shift'){shiftDown=false;draw()
 window.addEventListener('blur',()=>{shiftDown=false;});
 document.addEventListener('keydown',e=>{
   if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
-  if(e.key.toLowerCase()==='s'&&!e.shiftKey){e.preventDefault();$('#bSave').click();return;} // Ctrl+S = spara projektfil (även i textfält)
+  if(e.key.toLowerCase()==='s'){e.preventDefault();if(e.shiftKey)filSparaSom();else $('#bSave').click();return;} // Ctrl+S = spara projektfil (även i textfält)
   const k=e.key.toLowerCase(),tag=(e.target.tagName||'').toLowerCase(),ty=e.target.type;
   if(tag==='textarea'||tag==='select'||(tag==='input'&&ty!=='range'&&ty!=='checkbox'))return;
   if(k==='c'){if(copySel())e.preventDefault();}
@@ -5578,7 +5641,7 @@ function renderTabs(){
 /* ---------- menyrad ---------- */
 const clickId=id=>()=>{const b=$('#'+id);if(b&&!b.disabled)b.click();};
 const MENUS=[
- ['Arkiv',()=>[{t:'Nytt projekt',f:clickId('bNew')},{t:'Öppna projektfil…',f:clickId('bLoad')},{t:'Spara projektfil',kb:'Ctrl+S',f:clickId('bSave')},{t:'Skriv ut det som visas…',kb:'Ctrl+P',f:()=>printCur()},{t:'Projektuppgifter…',f:()=>openInfo()},{t:'Skapa kopia…',f:projCopy},{t:'Dela länk…',f:()=>shareLink()},'-',
+ ['Arkiv',()=>[{t:'Nytt projekt',f:clickId('bNew')},{t:'Öppna projektfil…',f:clickId('bLoad')},{t:'Spara',kb:'Ctrl+S',f:clickId('bSave')},{t:'Spara som…',kb:'Ctrl+Shift+S',f:filSparaSom},{t:'Välj mapp att spara i…'+(FIL.dir?' (nu: '+FIL.dir.name+')':''),f:filBytMapp},{t:'Skriv ut det som visas…',kb:'Ctrl+P',f:()=>printCur()},{t:'Projektuppgifter…',f:()=>openInfo()},{t:'Skapa kopia…',f:projCopy},{t:'Dela länk…',f:()=>shareLink()},'-',
    {t:'Lägg in skiss (bild/PDF)…',f:clickId('bImg')},{t:'Importera DXF…',f:clickId('bDxf')},{t:'Exempelrum',f:clickId('bEx')},'-',
    {t:'Spara nuvarande som befintligt',f:()=>{leaveBase();saveBase();updStateSeg();}},'-',{t:'Rumsförteckning',f:()=>setTab('rum')},{t:'Inköp & rivning',f:()=>setTab('ink')},{t:'Bygglov',f:()=>setTab('bl')},{t:'Elschema',f:()=>setTab('el')},{t:'VS-ritning',f:()=>setTab('vs')},{t:'Ventilation',f:()=>setTab('vent')},{t:'Produktion: steg för steg',f:()=>setTab('prod')}]],
  ['Redigera',()=>[{t:'Ångra',kb:'Ctrl+Z',f:clickId('bUndo'),dis:$('#bUndo').disabled},{t:'Gör om',kb:'Ctrl+Y',f:clickId('bRedo'),dis:$('#bRedo').disabled},'-',
@@ -5624,6 +5687,7 @@ function renderMangd(){
 {const _r=renderLvBar;renderLvBar=function(){_r();updStateSeg();const s=$('#stLv');if(s)s.textContent=curLv().name;};}
 {const _c=changed;changed=function(o){_c(o);renderMangdSoon();};}
 {const _s=$('#bSave').onclick;$('#bSave').onclick=()=>{leaveBase();updStateSeg();_s();};}
+function filSparaSom(){leaveBase();updStateSeg();filSpara(true);}
 {const _i=$('#bInk').onclick;$('#bInk').onclick=()=>{leaveBase();updStateSeg();_i();};}
 {const _n=$('#bNew').onclick;$('#bNew').onclick=()=>{const was=S;leaveBase();_n();if(S===was)return;renderTabs();updStateSeg();updVisBtns();openInfo(true);setTimeout(()=>{const i=$('#infoBody input');if(i){i.focus();i.select();}},0);};}
 $('#projSel').onchange=e=>{leaveBase();projLoad(e.target.value);};
@@ -5816,7 +5880,7 @@ function projRename(nm){
   const old=S.name;if(!nm||nm===old)return true;
   if(projList()[nm]){alert('Det finns redan ett projekt med namnet "'+nm+'". Välj ett annat namn.');return false;}
   const L=projList();delete L[old];try{localStorage.setItem(LSP,JSON.stringify(L));}catch(e){}
-  const i=TABS.indexOf(old);if(i>=0)TABS[i]=nm;S.name=nm;saveTabs();projSave();renderTabs();return true;
+  const i=TABS.indexOf(old);if(i>=0)TABS[i]=nm;filRename(old,nm);S.name=nm;saveTabs();projSave();renderTabs();return true;
 }
 function openInfo(isNew){
   const B=blDef(),I=S.info=S.info||{},d=$('#infoDlg'),b=$('#infoBody');b.innerHTML='';
