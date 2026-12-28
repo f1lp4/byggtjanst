@@ -182,6 +182,12 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
 #ink,#bl,#doc,#rum,#vent{top:var(--ovTop,0px)}
 #doc{position:fixed;inset:var(--ovTop,0px) 0 0 0;z-index:50;background:var(--bg);display:flex}#doc[hidden]{display:none}
 #doc .blSide .row input[type=text]{width:120px}
+#geoDlg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:flex;align-items:center;justify-content:center}#geoDlg[hidden]{display:none}
+#geoDlg .dlg{background:var(--panel);border-radius:10px;padding:14px 16px;width:760px;max-width:94vw;max-height:94vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.geoRad{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}#geoQ{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}#geoR{flex:1;min-width:100px}#geoN{width:64px;padding:3px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+#geoRes{font-size:12.5px;max-height:92px;overflow:auto}#geoRes button{display:block;width:100%;text-align:left;margin:2px 0;font-size:12px}
+#geoM{position:relative;height:min(46vh,440px);border:1px solid var(--line);border-radius:6px;overflow:hidden}#geoC{width:100%;height:100%;display:block;touch-action:none;cursor:grab}.geoZ{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}.geoZ button{width:34px;height:34px;padding:0;font-size:18px}
+#geoM a,#osmA{position:absolute;right:0;bottom:0;font-size:11px;background:rgba(255,255,255,.85);color:#234;padding:1px 6px}#osmA[hidden],#povBar label[hidden],#povBar button[hidden]{display:none}
 #infoDlg,#shDlg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:flex;align-items:center;justify-content:center}#infoDlg[hidden],#shDlg[hidden]{display:none}
 #infoDlg .dlg,#shDlg .dlg{background:var(--panel);border-radius:10px;padding:14px 16px;width:480px;max-height:88vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,.3)}
 #shDlg textarea{width:100%;box-sizing:border-box;height:84px;font:11px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px}#verSeg{margin-left:8px}#verSeg button.on{font-weight:600}
@@ -458,10 +464,12 @@ html.mob.liggande #zoneL,html.mob.liggande #zoneR{left:64px;right:auto;width:min
   <div class="note">Rita på plan 1. Ytor och tomtgräns ritas som golv: klicka hörnen och stäng på första punkten, dubbelklicka eller tryck Enter. Rita stora ytor (gräs) först och mindre ytor (rabatter, plattor) ovanpå. Lägg gärna in nybyggnadskartan som skiss och rita efter den.</div>
  </div>
  <div class="pnl" data-p="sol">
-  <h3>Sol &amp; väderstreck</h3>
+  <h3>Plats &amp; omgivning</h3>
+  <div id="omgBox"></div>
+  <h3 style="margin-top:12px">Sol &amp; väderstreck</h3>
   <div id="sunBox">
-    <div class="row"><label>Norrpil, vridning medurs från planens övre kant (°)</label><input type="number" id="sNorth" step="5"></div>
-    <div class="row"><label>Latitud / longitud (°)</label><span class="two"><input type="number" id="sLat" step="0.1"><input type="number" id="sLon" step="0.1"></span></div>
+    <div class="row"><label>Norrpil, vridning medurs från planens övre kant (°)</label><input type="number" id="sNorth" step="any"></div>
+    <div class="row"><label>Latitud / longitud (°)</label><span class="two"><input type="number" id="sLat" step="any"><input type="number" id="sLon" step="any"></span></div>
     <div class="row"><label>Datum</label><input type="date" id="sDate"></div>
     <div class="row"><label>Tid <b id="sTimeL"></b></label><input type="range" id="sTime" min="0" max="23.75" step="0.25"></div>
     <div class="row"><label>Snabbval datum</label><select id="sPreset"><option value="">Välj…</option><option value="03-20">Ca 20 mars (vårdagjämning)</option><option value="06-21">Ca 21 juni (midsommar)</option><option value="09-22">Ca 22 sep (höstdagjämning)</option><option value="12-21">Ca 21 dec (midvinter)</option></select></div>
@@ -502,8 +510,9 @@ html.mob.liggande #zoneL,html.mob.liggande #zoneR{left:64px;right:auto;width:min
         <input type="range" id="cutVP" min="0" max="100" step="1" value="50">
       </div>
     </div>
+    <a id="osmA" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
     <div id="povPad" aria-label="Gå"><button data-k="arrowup" aria-label="Framåt">▲</button><button data-k="arrowleft" aria-label="Vrid vänster">◀</button><button data-k="arrowdown" aria-label="Bakåt">▼</button><button data-k="arrowright" aria-label="Vrid höger">▶</button></div>
-    <div id="povBar" hidden><label>Ögonhöjd <input type="range" id="povR" min="80" max="210" step="1" aria-label="Ögonhöjd i cm"> <input type="number" id="povN" min="80" max="210" step="5" aria-label="Ögonhöjd i cm"> cm</label><label title="Gå rakt igenom väggar, t.ex. om det saknas dörrar"><input type="checkbox" id="povF"> Genom väggar</label><button id="povUt">Gå ut (Esc)</button></div>
+    <div id="povBar" hidden><label>Ögonhöjd <input type="range" id="povR" min="80" max="210" step="1" aria-label="Ögonhöjd i cm"> <input type="number" id="povN" min="80" max="210" step="5" aria-label="Ögonhöjd i cm"> cm</label><label title="Gå rakt igenom väggar, t.ex. om det saknas dörrar"><input type="checkbox" id="povF"> Genom väggar</label><label id="povVL" hidden>Vrid utsikten <input type="range" id="povV" min="-180" max="180" step="1" aria-label="Vrid utsikten"></label><button id="povB" title="Lägg in en 360-bild som syns genom fönstren">Lägg in utsikt…</button><button id="povUt">Gå ut (Esc)</button></div>
   </div>
 </section>
 </main>
@@ -576,6 +585,16 @@ html.mob.liggande #zoneL,html.mob.liggande #zoneR{left:64px;right:auto;width:min
   <div class="note" id="shInfo"></div>
   <textarea id="shUrl" readonly></textarea>
   <div class="btns"><button id="shCopy" class="on">Kopiera länk</button><button id="shSend" hidden>Dela…</button><button id="shFile">Spara som fil i stället</button><button id="shClose">Stäng</button></div>
+</div></div>
+<div id="geoDlg" hidden><div class="dlg" role="dialog" aria-label="Placera huset på karta">
+  <b style="font-size:15px">Placera huset på karta</b>
+  <div class="geoRad"><input type="text" id="geoQ" placeholder="Adress och ort" aria-label="Adress"><button id="geoS">Sök</button></div>
+  <div id="geoRes"></div>
+  <div id="geoM"><canvas id="geoC"></canvas><div class="geoZ"><button id="geoIn" aria-label="Zooma in">+</button><button id="geoUt" aria-label="Zooma ut">–</button></div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+  <div class="geoRad"><label for="geoR">Vrid huset</label><input type="range" id="geoR" min="-180" max="180" step="1"><input type="number" id="geoN" min="-180" max="180" step="0.5" aria-label="Vridning i grader">° <button id="geoHit">Flytta huset hit (kartans mitt)</button></div>
+  <div class="note" id="geoInfo"></div>
+  <div class="note">Dra huset (rosa) till rätt plats och vrid det så att det stämmer med kartan. Dra bredvid huset för att flytta kartan. Adressen du söker på och kartans läge skickas till OpenStreetMap, inget annat ur projektet.</div>
+  <div class="btns"><button id="geoOk" class="on">Spara platsen</button><button id="geoNo">Avbryt</button></div>
 </div></div>
 <div id="infoDlg" hidden><div class="dlg">
   <b style="font-size:15px" id="infoH">Projektuppgifter</b>
@@ -2788,8 +2807,9 @@ function filNer(data){const a=document.createElement('a');a.href=URL.createObjec
   $('#hint').textContent='Filen laddades ner. Den här webbläsaren kan inte skriva över filer själv: öppna Byggtjänst i Edge eller Chrome för att spara i en vald mapp.';}
 async function filSpara(som){
   if(FIL.busy)return;FIL.busy=true;
-  const namn=S.name||'projekt',data=JSON.stringify(serS());
+  const namn=S.name||'projekt',bas=JSON.stringify(serS());
   try{
+    const data=await panoFil(bas);
     if(!FILOK){filNer(data);return;}
     await filReady;
     const somDialog=async()=>{const o={id:'byggtjanst-projekt',startIn:FIL.dir||'documents',suggestedName:FIL.p[namn]?FIL.p[namn].h.name:filNamn(namn),types:FTYP};
@@ -2816,7 +2836,7 @@ async function filSpara(som){
   }catch(e){filFel(e);}finally{FIL.busy=false;}
 }
 function filLas(text,fnamn,h){
-  const d0=JSON.parse(text);if(!d0||!Array.isArray(d0.walls))throw 0;
+  const d0=JSON.parse(text);if(!d0||!Array.isArray(d0.walls))throw 0;panoUr(d0);
   if(!d0.name)d0.name=fnamn.replace(/\.json$/i,'');leaveBase();projSave();S=Object.assign(fresh(),d0);norm();resetHist();sel=null;
   filLink(S.name,h?{h,sum:filSum(text)}:null);
   loadBg(()=>{dirty={walls:true,furn:true};renderProps();computeTips();fitView();persist();});
@@ -2882,7 +2902,7 @@ buildIkPanel('kok');buildIkPanel('garderob');
 /* =========================================================
    3D
    ========================================================= */
-var POV={on:false};let renderer,scene,camera,controls,wallGroup,furnGroup,roofGroup,sunLight,hemi,floor,ray,ndc,dragPlane,drag3=null;
+var POV={on:false},OMGOK=false;let renderer,scene,camera,controls,wallGroup,furnGroup,roofGroup,sunLight,hemi,floor,ray,ndc,dragPlane,drag3=null;
 const c3=$('#c3');
 function init3(){
   if(typeof THREE==='undefined'){$('#p3').insertAdjacentHTML('beforeend','<div class="empty" style="padding:50px 20px">3D-biblioteket kunde inte laddas. Lägg mappen lib bredvid programfilen, eller starta en gång med internet.</div>');return false;}
@@ -3916,6 +3936,7 @@ function loop(){
   if(dirty.furn)buildFurn();
   if(sunDirty)applySun();
   if(POV.on)povStep();else controls.update();
+  if(OMGOK)omgStep();
   renderer.render(scene,camera);
 }
 
@@ -7259,6 +7280,146 @@ function povStep(){
  for(const b of document.querySelectorAll('#povPad button')){const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();POV.k.add(k);try{b.setPointerCapture(e.pointerId);}catch(_){}};b.onpointerup=b.onpointercancel=()=>POV.k.delete(k);b.oncontextmenu=e=>e.preventDefault();}
 }
 /* ===GÅLÄGE-SLUT=== */
+/* ===OMGIVNING-START=== */
+/* ---------- husets plats på kartan och egen 360-bild som utsikt ----------
+   S.lat/S.lon = läget för modellens punkt S.geo={x,y} (mm). S.north = norrpilens vridning, samma som i solpanelen.
+   Kartan hämtas från OpenStreetMap först när man öppnar kartdialogen eller bockar i kartan på marken.
+   S.pano=[{id,n,lv,rot,vid,hojd,lyft}] = 360-bilder. Själva bilderna ligger i webbläsaren (IndexedDB) och följer med i projektfilen (panoData), inte i delade länkar. */
+const OSM_T=(z,x,y)=>'https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png',TILES=new Map();
+function tile(z,x,y,cb){const n=2**z;if(y<0||y>=n)return null;x=((x%n)+n)%n;const k=z+'/'+x+'/'+y;let t=TILES.get(k);
+  if(!t){t=new Image();t.crossOrigin='anonymous';t.ok=0;t.cb=new Set();t.onload=()=>{t.ok=1;t.cb.forEach(f=>f());t.cb.clear();};t.onerror=()=>{t.ok=-1;TILES.delete(k);t.cb.forEach(f=>f());t.cb.clear();};t.src=OSM_T(z,x,y);TILES.set(k,t);if(TILES.size>600)TILES.delete(TILES.keys().next().value);}
+  if(!t.ok&&cb)t.cb.add(cb);return t;}
+const merc={x:lon=>(lon+180)/360,y:lat=>{const s=Math.sin(lat*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI);},lon:x=>x*360-180,lat:y=>Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,mpx:(lat,z)=>156543.03392*Math.cos(lat*Math.PI/180)/2**z}; // meter per bildpunkt
+const geoAnk=()=>{if(S.geo)return S.geo;const b=bbox();return{x:Math.round((b.x0+b.x1)/2),y:Math.round((b.y0+b.y1)/2)};};
+const vink=a=>{a=((a+180)%360+360)%360-180;return Math.round(a*10)/10;};
+const GEO={c:null,z:17,h:null,rot:0,raf:0,p:new Map()};
+function geoOpen(){
+  GEO.h={lat:+S.lat||57.8,lon:+S.lon||14.2};GEO.c={x:merc.x(GEO.h.lon),y:merc.y(GEO.h.lat)};GEO.z=S.geo?18:11;GEO.rot=vink(-(S.north||0));GEO.satt=!!S.geo;
+  $('#geoDlg').hidden=false;$('#geoQ').value=(S.info&&S.info.adress)||'';$('#geoRes').innerHTML='';geoRotUI();geoDraw();$('#geoQ').focus();
+}
+function geoRotUI(){$('#geoR').value=GEO.rot;$('#geoN').value=GEO.rot;}
+function geoSoon(){if(!GEO.raf)GEO.raf=requestAnimationFrame(()=>{GEO.raf=0;geoDraw();});}
+function geoPx(ll){const s=256*2**GEO.z,c=$('#geoC');return{x:(merc.x(ll.lon)-GEO.c.x)*s+c.clientWidth/2,y:(merc.y(ll.lat)-GEO.c.y)*s+c.clientHeight/2};}
+function geoLL(x,y){const s=256*2**GEO.z,c=$('#geoC');return{lon:merc.lon(GEO.c.x+(x-c.clientWidth/2)/s),lat:merc.lat(GEO.c.y+(y-c.clientHeight/2)/s)};}
+/* huset i kartans bildpunkter */
+function geoHus(){const A=geoAnk(),o=geoPx(GEO.h),k=.001/merc.mpx(GEO.h.lat,GEO.z),r=GEO.rot*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return p=>{const dx=(p.x-A.x)*k,dy=(p.y-A.y)*k;return{x:o.x+dx*c-dy*s,y:o.y+dx*s+dy*c};};}
+function geoDraw(){
+  const cv=$('#geoC'),w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,devicePixelRatio||1);if(!w)return;if(cv.width!==Math.round(w*dp)||cv.height!==Math.round(h*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp);}
+  const x=cv.getContext('2d');x.setTransform(dp,0,0,dp,0,0);x.fillStyle='#e6e9e4';x.fillRect(0,0,w,h);
+  const zt=Math.min(19,Math.max(2,Math.round(GEO.z))),f=2**(GEO.z-zt),T=256*f,cx=GEO.c.x*2**zt,cy=GEO.c.y*2**zt,nx=Math.ceil(w/2/T),ny=Math.ceil(h/2/T);let fel=0;
+  for(let j=Math.floor(cy)-ny;j<=Math.floor(cy)+ny;j++)for(let i=Math.floor(cx)-nx;i<=Math.floor(cx)+nx;i++){const t=tile(zt,i,j,geoSoon);if(!t)continue;if(t.ok===1)x.drawImage(t,(i-cx)*T+w/2,(j-cy)*T+h/2,T+.5,T+.5);else if(t.ok<0)fel++;}
+  const P=geoHus(),o=geoPx(GEO.h),k=.001/merc.mpx(GEO.h.lat,GEO.z);x.lineJoin='round';
+  const pl=S.gard&&S.gard.plot,pp=Array.isArray(pl)?pl:pl&&pl.pts;if(Array.isArray(pp)&&pp.length>2){x.setLineDash([6,4]);x.strokeStyle='#d6336c';x.lineWidth=1.5;x.beginPath();pp.map(P).forEach((q,i)=>i?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y));x.closePath();x.stroke();x.setLineDash([]);}
+  x.fillStyle='rgba(214,51,108,.85)';for(const wl of S.walls){x.beginPath();wallQuadX(wl).map(P).forEach((q,i)=>i?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y));x.closePath();x.fill();}
+  const b=bbox();if(S.walls.length){x.fillStyle='rgba(214,51,108,.18)';x.beginPath();[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]].map(q=>P({x:q[0],y:q[1]})).forEach((q,i)=>i?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y));x.closePath();x.fill();}
+  if(Math.max(b.x1-b.x0,b.y1-b.y0)*k<26||!S.walls.length){x.fillStyle='#d6336c';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(o.x,o.y,8,0,7);x.fill();x.stroke();}
+  // skalstock
+  const m=merc.mpx(GEO.h.lat,GEO.z),L=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000].find(v=>v/m>=60)||200000;x.fillStyle='rgba(255,255,255,.85)';x.fillRect(8,h-28,L/m+16,20);x.fillStyle='#222';x.fillRect(16,h-14,L/m,2);x.font='11px system-ui,sans-serif';x.textAlign='left';x.fillText(L<1000?L+' m':L/1000+' km',16,h-17);
+  $('#geoInfo').textContent=(fel?'Kartan kunde inte hämtas helt. Kontrollera nätet. ':'')+'Husets läge: '+GEO.h.lat.toFixed(5).replace('.',',')+' N, '+GEO.h.lon.toFixed(5).replace('.',',')+' Ö';
+}
+function geoZoom(d,px,py){const cv=$('#geoC');px=px==null?cv.clientWidth/2:px;py=py==null?cv.clientHeight/2:py;const a=geoLL(px,py);GEO.z=Math.max(4,Math.min(21,GEO.z+d));const b=geoLL(px,py);GEO.c.x+=merc.x(a.lon)-merc.x(b.lon);GEO.c.y+=merc.y(a.lat)-merc.y(b.lat);geoSoon();}
+async function geoSok(){
+  const q=$('#geoQ').value.trim(),R=$('#geoRes');if(!q)return;R.textContent='Söker…';
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=sv&q='+encodeURIComponent(q));if(!r.ok)throw 0;const L=await r.json();R.innerHTML='';
+    if(!L.length){R.textContent='Ingen träff. Prova gata och ort, eller leta upp platsen på kartan.';return;}
+    const ga=l=>{GEO.h={lat:+l.lat,lon:+l.lon};GEO.c={x:merc.x(+l.lon),y:merc.y(+l.lat)};GEO.z=19;GEO.satt=true;geoSoon();};ga(L[0]);
+    if(L.length>1)for(const l of L){const b=document.createElement('button');b.textContent=l.display_name;b.onclick=()=>ga(l);R.append(b);}else R.textContent=L[0].display_name;
+  }catch(e){R.textContent='Sökningen gick inte att göra just nu. Leta upp platsen på kartan i stället.';}
+}
+function geoSpara(){const A=geoAnk();S.geo={x:A.x,y:A.y};S.lat=Math.round(GEO.h.lat*1e6)/1e6;S.lon=Math.round(GEO.h.lon*1e6)/1e6;S.north=vink(-GEO.rot);sunDirty=true;$('#geoDlg').hidden=true;MARK.key='';persist();syncSunUI();draw();$('#hint').textContent='Huset är placerat. Norrpil och sol följer kartan.';}
+{const cv=$('#geoC'),at=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};let dr=null,pin=0;
+ cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId);}catch(_){}const p=at(e);GEO.p.set(e.pointerId,p);if(GEO.p.size===2){dr=null;const[a,b]=[...GEO.p.values()];pin=Math.hypot(a.x-b.x,a.y-b.y);return;}
+   const P=geoHus(),b=bbox(),q=[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]].map(v=>P({x:v[0],y:v[1]})),o=geoPx(GEO.h);dr={hus:Math.hypot(p.x-o.x,p.y-o.y)<16||(S.walls.length&&inPoly(p,q)),p,o,mv:0};};
+ cv.onpointermove=e=>{const p=at(e);if(!GEO.p.has(e.pointerId)){return;}const f=GEO.p.get(e.pointerId);GEO.p.set(e.pointerId,p);
+   if(GEO.p.size===2){const[a,b]=[...GEO.p.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pin>10&&d>10)geoZoom(Math.log2(d/pin),(a.x+b.x)/2,(a.y+b.y)/2);pin=d;return;}
+   if(!dr)return;dr.mv+=Math.hypot(p.x-f.x,p.y-f.y);if(dr.hus){GEO.h=geoLL(dr.o.x+p.x-dr.p.x,dr.o.y+p.y-dr.p.y);GEO.satt=true;}else{const s=256*2**GEO.z;GEO.c.x-=(p.x-f.x)/s;GEO.c.y-=(p.y-f.y)/s;}geoSoon();};
+ cv.onpointerup=cv.onpointercancel=e=>{GEO.p.delete(e.pointerId);dr=null;};
+ cv.ondblclick=e=>{const p=at(e);GEO.h=geoLL(p.x,p.y);GEO.satt=true;geoSoon();};
+ cv.addEventListener('wheel',e=>{e.preventDefault();const p=at(e);geoZoom(e.deltaY<0?.5:-.5,p.x,p.y);},{passive:false});
+ $('#geoIn').onclick=()=>geoZoom(1);$('#geoUt').onclick=()=>geoZoom(-1);$('#geoHit').onclick=()=>{GEO.h=geoLL(cv.clientWidth/2,cv.clientHeight/2);GEO.satt=true;geoSoon();};
+ const rot=v=>{if(!isFinite(v))return;GEO.rot=vink(v);geoSoon();};$('#geoR').oninput=e=>{rot(+e.target.value);$('#geoN').value=GEO.rot;};$('#geoN').oninput=e=>{rot(+e.target.value);$('#geoR').value=GEO.rot;};
+ $('#geoS').onclick=geoSok;$('#geoQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();geoSok();}};$('#geoOk').onclick=geoSpara;$('#geoNo').onclick=()=>{$('#geoDlg').hidden=true;};
+ $('#geoDlg').addEventListener('keydown',e=>{if(e.key==='Escape')$('#geoDlg').hidden=true;e.stopPropagation();});addEventListener('resize',()=>{if(!$('#geoDlg').hidden)geoSoon();});
+}
+/* kartan på marken i 3D: 200 × 200 m runt huset. Sparas inte, så att inget hämtas förrän man bockar i rutan */
+const MARK={on:false,g:null,key:'',sida:200};
+function markBygg(){
+  const key=[S.lat,S.lon,S.north,S.geo&&S.geo.x,S.geo&&S.geo.y].join();if(MARK.key===key)return;MARK.key=key;if(MARK.g){scene.remove(MARK.g);disposeGroup(MARK.g);MARK.tx.dispose();MARK.g=null;}
+  const z=19,A=geoAnk(),mp=merc.mpx(S.lat,z),N=Math.min(2048,Math.round(MARK.sida/mp)),cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');x.fillStyle='#e3e9df';x.fillRect(0,0,N,N);
+  const tx=new THREE.CanvasTexture(cv);tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;tx.anisotropy=8;
+  const cx=merc.x(S.lon)*2**z*256,cy=merc.y(S.lat)*2**z*256;for(let j=Math.floor((cy-N/2)/256);j<=Math.floor((cy+N/2)/256);j++)for(let i=Math.floor((cx-N/2)/256);i<=Math.floor((cx+N/2)/256);i++){
+    const rit=()=>{const q=tile(z,i,j);if(q&&q.ok===1){x.drawImage(q,Math.round(i*256-cx+N/2),Math.round(j*256-cy+N/2));tx.needsUpdate=true;}},t=tile(z,i,j,rit);if(t&&t.ok===1)rit();}
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(N*mp,N*mp),new THREE.MeshStandardMaterial({map:tx,color:0x8e8e8e,roughness:1}));m.renderOrder=-11;m.rotation.x=-Math.PI/2;m.receiveShadow=true;
+  const g3=new THREE.Group();g3.add(m);g3.rotation.y=-rad(S.north||0);g3.position.set(A.x*M,-.045,A.y*M);scene.add(g3);MARK.g=g3;MARK.tx=tx;
+}
+/* ---------- 360-bilder ---------- */
+const PANO={bild:new Map(),mesh:null,key:''};
+const panoDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('byggtjanst-bilder',1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+async function panoPut(id,url){PANO.bild.set(id,url);const d=await panoDb();try{await new Promise((ok,no)=>{const t=d.transaction('b','readwrite');t.objectStore('b').put(url,id);t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error);});}finally{d.close();}}
+async function panoGet(id){if(PANO.bild.has(id))return PANO.bild.get(id);let v=null;try{const d=await panoDb();v=await new Promise((ok,no)=>{const q=d.transaction('b').objectStore('b').get(id);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>no(q.error);});d.close();}catch(e){console.warn('360-bild',e);}PANO.bild.set(id,v);return v;}
+/* projektfilen: bilderna läggs med sist i filen */
+async function panoFil(json){const L=S.pano||[];if(!L.length)return json;const o={};for(const p of L){const u=await panoGet(p.id);if(u)o[p.id]=u;}return json.slice(0,-1)+',"panoData":'+JSON.stringify(o)+'}';}
+function panoUr(d){const o=d.panoData;delete d.panoData;if(o&&typeof o==='object')for(const[k,u]of Object.entries(o))if(typeof u==='string'&&/^data:image\/(jpeg|png|webp);/.test(u))panoPut(k,u).catch(()=>{});}
+const panoList=()=>Array.isArray(S.pano)?S.pano:(S.pano=[]);
+const panoFor=lv=>panoList().find(p=>p.lv===lv)||panoList().find(p=>p.lv==null)||null;
+async function panoAdd(f){
+  const im=new Image(),u=URL.createObjectURL(f);
+  try{await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u;});}catch(e){URL.revokeObjectURL(u);alert('Bilden kunde inte läsas. Använd JPG eller PNG (HEIC från iPhone behöver först sparas som JPG).');return;}
+  const k=Math.min(1,4096/im.naturalWidth),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
+  const q=cv.width/cv.height;if(q<1.3){alert('Bilden är för smal. Ta en 360-bild eller ett liggande panorama.');return;}
+  const id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  try{await panoPut(id,cv.toDataURL('image/jpeg',.85));}catch(e){PANO.bild.delete(id);alert('Bilden kunde inte sparas i webbläsaren (lagringen kan vara full).');return;}
+  const hel=Math.abs(q-2)<.06,L=panoList(),lv=L.some(p=>p.lv==null)?(L.some(p=>p.lv===S.cur)?null:S.cur):null;
+  // vanligt mobilpanorama: anta 60° höjd, bredden följer av bildens proportioner
+  L.push({id,n:f.name.replace(/\.\w+$/,'').slice(0,40)||'Utsikt',lv,rot:POV.on?vink(POV.yaw*180/Math.PI):0,vid:hel?360:Math.min(360,Math.round(60*q)),lyft:0});persist();panoUI();
+  $('#hint').textContent=hel?'360-bilden är inlagd. Gå in i huset och vrid bilden så att den stämmer.':'Panoramat är inlagt. Det täcker en del av utsikten: justera bredden och vridningen så att det stämmer.';
+}
+function panoVal(){const f=document.createElement('input');f.type='file';f.accept='image/jpeg,image/png,image/webp';f.onchange=()=>{if(f.files[0])panoAdd(f.files[0]);};f.click();}
+function panoVis(p,url){ // klotet runt kameran
+  const key=p?[p.id,p.vid,p.lyft].join():'';if(PANO.key===key)return;PANO.key=key;
+  if(PANO.mesh){scene.remove(PANO.mesh);PANO.mesh.geometry.dispose();PANO.mesh.material.dispose();PANO.mesh=null;}
+  if(!p)return;const im=PANO.im;
+  const W1=rad(p.vid),H1=Math.min(Math.PI,W1*im.naturalHeight/im.naturalWidth),t0=Math.max(0,Math.min(Math.PI-H1,Math.PI/2-H1/2-rad(p.lyft||0)));
+  const ge=new THREE.SphereGeometry(100,96,48,-Math.PI/2-W1/2,W1,t0,H1);ge.scale(-1,1,1);
+  if(!PANO.tx||PANO.tx.image!==im){if(PANO.tx)PANO.tx.dispose();PANO.tx=new THREE.Texture(im);PANO.tx.minFilter=THREE.LinearFilter;PANO.tx.generateMipmaps=false;PANO.tx.needsUpdate=true;}
+  PANO.mesh=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({map:PANO.tx,side:THREE.DoubleSide,depthWrite:false,depthTest:false}));PANO.mesh.renderOrder=-10;PANO.mesh.frustumCulled=false;PANO.mesh.raycast=()=>{};scene.add(PANO.mesh);
+}
+/* körs varje bildruta: rätt utsikt för planet, och mark/rutnät som inte ligger i vägen */
+let OMG=null;
+function omgStep(){
+  if(!OMG)OMG={mark:scene.children.find(o=>o.isMesh&&o.geometry.type==='PlaneGeometry'),grid:scene.children.find(o=>o.type==='GridHelper')};
+  if(OMG.mark)OMG.mark.renderOrder=-11; // marken först, sedan utsikten, sedan huset
+  const p=POV.on?panoFor(POV.lv):null;
+  if(p&&PANO.vill!==p.id){PANO.vill=p.id;PANO.im=null;panoGet(p.id).then(u=>{if(!u||PANO.vill!==p.id)return;const im=new Image();im.onload=()=>{if(PANO.vill===p.id){PANO.key='';PANO.im=im;}};im.src=u;});}
+  const vis=p&&PANO.im?p:null;panoVis(vis);if(PANO.mesh){PANO.mesh.position.copy(camera.position);PANO.mesh.rotation.y=-rad(p.rot||0);}
+  const karta=MARK.on&&!!S.geo;if(karta)markBygg();if(MARK.g)MARK.g.visible=karta;
+  const hel=!!vis&&vis.vid>=360;if(OMG.mark)OMG.mark.visible=!karta&&!hel;if(OMG.grid)OMG.grid.visible=!karta&&!vis&&!SK3;
+  const a=$('#osmA');if(a.hidden===karta)a.hidden=!karta;
+}
+function panoUI(){
+  const B=$('#omgBox');if(!B)return;B.innerHTML='';const row=(l,...e)=>{const r=document.createElement('div');r.className='row';if(l){const q=document.createElement('label');q.textContent=l;r.append(q);}r.append(...e);B.append(r);return r;},note=t=>{const n=document.createElement('div');n.className='note';n.textContent=t;B.append(n);};
+  const bt=document.createElement('div');bt.className='btns';bt.append(mkBtn(S.geo?'Ändra husets plats…':'Placera huset på karta…',geoOpen));B.append(bt);
+  if(S.geo){const c=document.createElement('input'),l=document.createElement('label');c.type='checkbox';c.checked=MARK.on;c.onchange=()=>{MARK.on=c.checked;};l.append(c,' Visa kartan på marken i 3D');const r=document.createElement('div');r.className='row';r.append(l);B.append(r);}
+  const h=document.createElement('h3');h.textContent='Utsikt (360-bild)';h.style.marginTop='12px';B.append(h);
+  for(const p of panoList()){
+    const t=document.createElement('b');t.textContent=p.n;t.style.cssText='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';const r=document.createElement('div');r.className='row';r.append(t,mkBtn('Ta bort',()=>{S.pano=panoList().filter(x=>x!==p);persist();panoUI();}));B.append(r);
+    panoGet(p.id).then(u=>{if(!u){t.textContent=p.n+' (bilden finns inte på den här enheten)';t.style.whiteSpace='normal';}});
+    const s=document.createElement('select');for(const[v,n]of[['','Alla plan'],...S.levels.map(l=>[l.id,l.name])]){const o=document.createElement('option');o.value=v;o.textContent=n;s.append(o);}s.value=p.lv==null?'':p.lv;s.onchange=()=>{p.lv=s.value===''?null:+s.value;persist();panoPov();};row('Visas på',s);
+    const rg=(key,lab,a,b,def)=>{const i=document.createElement('input');i.type='range';i.min=a;i.max=b;i.step=1;i.value=p[key]==null?def:p[key];const v=document.createElement('span');v.textContent=i.value+'°';v.style.minWidth='38px';i.oninput=()=>{p[key]=+i.value;v.textContent=i.value+'°';if(key==='rot')panoPov();};i.onchange=()=>persist();row(lab,i,v);};
+    rg('rot','Vridning',-180,180,0);if(p.vid<360||p.del){p.del=true;rg('vid','Bildens bredd',60,360,180);rg('lyft','Horisont, höjdled',-30,30,0);}
+  }
+  const b2=document.createElement('div');b2.className='btns';b2.append(mkBtn('Lägg till 360-bild…',panoVal));if(!POV.on&&panoList().length)b2.append(mkBtn('Gå in och titta',()=>povOn()));B.append(b2);
+  note('Bilden syns genom fönstren när du är inne i huset. Bäst blir en hel 360-bild (dubbelt så bred som hög) tagen på tomten. Mobilens vanliga panorama går också, men täcker bara en del. Bilden lämnar inte din dator: den sparas i webbläsaren och följer med i projektfilen, men inte i delade länkar.');
+}
+/* vrid utsikten direkt i gå-läget */
+function panoPov(){const p=POV.on?panoFor(POV.lv):null,r=$('#povV');$('#povVL').hidden=!p;$('#povB').hidden=!!p;if(p&&document.activeElement!==r)r.value=p.rot||0;}
+$('#povV').oninput=e=>{const p=panoFor(POV.lv);if(p)p.rot=+e.target.value;};$('#povV').onchange=e=>{e.target.blur();persist();panoUI();};$('#povB').onclick=panoVal;
+{const _u=panoUI;panoUI=function(){_u();panoPov();};const _s=syncSunUI;syncSunUI=function(){_s();panoUI();};const _a=povOn;povOn=function(p){_a(p);panoUI();};const _b=povOff;povOff=function(){_b();panoUI();};const _l=setLevel;setLevel=function(id){_l(id);panoPov();};}
+$('#bPov').onclick=()=>POV.on?povOff():povOn();$('#povUt').onclick=()=>povOff();
+// bilder som inget projekt använder städas bort vid start
+(async()=>{try{const t=(localStorage.getItem(LSP)||'')+(localStorage.getItem(LS)||'');if(!localStorage.getItem(LSP)||!localStorage.getItem(LS))return;const d=await panoDb(),st=d.transaction('b','readwrite').objectStore('b'),q=st.getAllKeys();q.onsuccess=()=>{for(const k of q.result)if(!t.includes(k)&&!panoList().some(p=>p.id===k))st.delete(k);d.close();};}catch(e){}})();
+panoUI();OMGOK=true;
+/* ===OMGIVNING-SLUT=== */
 /* ===PRODUKTION-SLUT=== */
 /* ---------- det man placerar sitter genomskinligt på markören tills man klickar ----------
    Samma funktioner räknar ut läget för förhandsvisningen och för klicket, så det hamnar där det visas. */
@@ -7516,11 +7677,11 @@ async function shareLink(){
   if(!window.CompressionStream){alert('Webbläsaren saknar stöd för att packa länken. Spara projektfilen och skicka den i stället.');return;}
   leaveBase();const nm=myName();if(!nm)return;
   S.pid=S.pid||newPid();S.by=nm;persist();projSave();updStateSeg();
-  const o=JSON.parse(JSON.stringify(serS())),hadImg=!!o.img;o.img=null;
+  const o=JSON.parse(JSON.stringify(serS())),hadImg=!!o.img,hadPano=(o.pano||[]).length;o.img=null;delete o.pano;
   const code=await packProj(o),root=/^https?:$/.test(location.protocol)?location.origin+location.pathname:'https://f1lp4.github.io/byggtjanst/',url=root+'#p='+code;
   $('#shUrl').value=url;$('#shSend').hidden=!navigator.share;
   $('#shInfo').innerHTML='Länken innehåller <b>hela ritningen</b> ('+url.length.toLocaleString('sv-SE')+' tecken). Alla som får länken kan läsa och kopiera den, så skicka den bara till den du vill dela med. Mottagaren får en egen kopia och kan skicka tillbaka sin version, som då visas som en egen version bredvid din.'
-    +(hadImg?'<br><b>Bakgrundsbilden följer inte med</b> (för stor för en länk).':'')+(url.length>30000?'<br><b>Länken är lång.</b> Vissa chattar och mejlprogram kapar långa länkar. Spara då som fil i stället.':'');
+    +(hadImg?'<br><b>Bakgrundsbilden följer inte med</b> (för stor för en länk).':'')+(hadPano?'<br><b>360-bilderna följer inte med.</b> Skicka projektfilen om de ska vara med.':'')+(o.geo?'<br><b>Husets plats på kartan följer med.</b>':'')+(url.length>30000?'<br><b>Länken är lång.</b> Vissa chattar och mejlprogram kapar långa länkar. Spara då som fil i stället.':'');
   $('#shDlg').hidden=false;$('#shUrl').select();
 }
 $('#bShare').onclick=()=>shareLink();$('#shClose').onclick=()=>{$('#shDlg').hidden=true;};
