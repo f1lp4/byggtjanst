@@ -183,6 +183,9 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
 #doc{position:fixed;inset:var(--ovTop,0px) 0 0 0;z-index:50;background:var(--bg);display:flex}#doc[hidden]{display:none}
 #doc .blSide .row input[type=text]{width:120px}
 #gatDlg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:flex;align-items:center;justify-content:center}#gatDlg[hidden],#flR[hidden],#flT[hidden]{display:none}#gatDlg .dlg{background:var(--panel);border-radius:10px;padding:14px 16px;width:680px;max-width:94vw;max-height:90vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,.3)}#gatL{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:10px 0}#gatL button{padding:0 0 6px;overflow:hidden;font-size:12px}#gatL img{display:block;width:100%;height:95px;object-fit:cover;margin-bottom:5px}#gatDlg .btns{align-items:center}#gatG{color:inherit;margin-right:auto}#flS{flex:1;min-width:90px}#flW{width:72px;padding:3px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+#vtDlg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:flex;align-items:center;justify-content:center}#vtDlg[hidden]{display:none}#vtDlg .dlg{background:var(--panel);border-radius:10px;padding:14px 16px;width:820px;max-width:94vw;max-height:92vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,.3);box-sizing:border-box}
+#vtDlg label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;min-width:0}#vtDlg input:not([type=checkbox]):not([type=color]),#vtDlg select{padding:4px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:inherit;font-size:13px;width:100%;box-sizing:border-box}#vtDlg input[type=color]{width:40px;height:27px;padding:1px}#vtDlg .vtF{border-color:#c0392b!important;outline:2px solid #c0392b55}
+.vtH,.vtR{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.vtH{margin:10px 0}.vtR{padding:8px 0;border-top:1px solid var(--line)}.vtR label{width:86px}#vtDlg .vtR .vtW{width:auto;flex:1 1 150px}#vtDlg .vtH .vtW{flex:1 1 200px}.vtR label input[type=checkbox]{margin:6px 0;width:17px;height:17px;align-self:flex-start}.vtB{display:flex;gap:3px;margin-left:auto}.vtB button{min-width:30px;padding:4px 6px}#vtSum{font-weight:600;margin:6px 0}#vtDlg .vtF0{position:sticky;bottom:-14px;background:var(--panel);padding:8px 0;border-top:1px solid var(--line)}#vtDlg #vtRec{width:auto;max-width:230px}#vtDlg .vtC{flex-direction:row;align-items:center;gap:6px;font-size:12.5px;margin:8px 0}
 #geoDlg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:flex;align-items:center;justify-content:center}#geoDlg[hidden]{display:none}
 #geoDlg .dlg{background:var(--panel);border-radius:10px;padding:14px 16px;width:760px;max-width:94vw;max-height:94vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,.3)}
 .geoRad{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}#geoQ{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}#geoR{flex:1;min-width:100px}#geoN{width:64px;padding:3px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
@@ -598,6 +601,16 @@ html.mob.liggande #zoneL,html.mob.liggande #zoneR{left:64px;right:auto;width:min
   <div class="note" id="geoInfo"></div>
   <div class="note">Dra huset (rosa) till rätt plats och vrid det så att det stämmer med kartan. Dra bredvid huset för att flytta kartan. Adressen du söker på och kartans läge skickas till OpenStreetMap, inget annat ur projektet. Flygbilden ska ha norr uppåt. Du kan också klistra in en skärmbild med Ctrl+V. Den stannar på din dator.</div>
   <div class="btns"><button id="geoOk" class="on">Spara platsen</button><button id="geoNo">Avbryt</button></div>
+</div></div>
+<div id="vtDlg" hidden><div class="dlg" role="dialog" aria-label="Väggtyper">
+  <b style="font-size:15px">Väggtyper</b>
+  <div class="vtH"><label class="vtW"><span>Väggtyp att redigera</span><select id="vtVal"></select></label><label class="vtW"><span>Namn</span><input type="text" id="vtNamn"></label><label><span>Slag</span><select id="vtSlag"><option value="i">Innervägg</option><option value="y">Yttervägg</option></select></label></div>
+  <div id="vtBild"></div><div id="vtSum" role="status"></div>
+  <div class="note">Skikten ligger utifrån och in. Tjocklekarna är startvärden att ändra, inte krav. Bärighet, brand, fukt och ljud kontrolleras inte.</div>
+  <div id="vtLag"></div>
+  <div class="btns"><button id="vtAdd">+ Lägg till skikt</button><button id="vtVand">Vänd ordningen</button><select id="vtRec"></select></div>
+  <label class="vtC"><input type="checkbox" id="vtBib"> Spara även i mitt bibliotek, så att den går att välja i andra projekt på den här datorn</label>
+  <div class="btns vtF0"><button id="vtOk" class="on">Spara väggtypen</button><button id="vtKop">Gör en kopia</button><button id="vtDel" class="danger">Ta bort</button><button id="vtNo">Stäng</button></div>
 </div></div>
 <div id="gatDlg" hidden><div class="dlg" role="dialog" aria-label="Sök gatubild">
   <b style="font-size:15px">Gatubilder nära huset</b>
@@ -1481,7 +1494,7 @@ function draw(){
     const q=wallQuadX(w);g.beginPath();q.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fill();
     if(dv&&!isSel){g.strokeStyle='#1f2430';g.lineWidth=1.2*px;g.stroke();}
   }
-  drawDiff(g,px,1);
+  vtRita(g,px);drawDiff(g,px,1);
   // öppningar
   for(const o of curOpen()){
     const isSel=inSel('open',o.id);
@@ -1635,10 +1648,10 @@ const saveNewo=()=>{try{localStorage.setItem('byggtjanst-newopen',JSON.stringify
 const NEWF={ // fält per verktyg: (B = rutan, T = inställningarna, h = hjälpare)
   wall(B,T,h){
     const upd=()=>{persist();updWallBar();if(!sel)renderProps();draw();};
-    B.append(mkRow('Tjocklek (mm)',mkNum('nw',S.wallT,v=>{if(v>=20){S.wallT=v;upd();}})));
+    B.append(vtSparr(mkRow('Tjocklek (mm)',mkNum('nw',S.wallT,v=>{if(v>=20){S.wallT=v;upd();}})),S.wallTyp));
     h.sel('Placering mot linjen du ritar',[['L','Vänster'],['C','Mitt'],['R','Höger']],wallJ(),v=>{S.wallJ=v;upd();});
     h.num('Höjd (mm, 0 = planets våningshöjd)','h',0);
-    h.sel('Väggtyp (inköpsspec)',[[0,'— ej vald —'],...wtypes().map(x=>[x.id,x.name+' ('+x.stud+')'])],S.wallTyp||0,v=>{S.wallTyp=+v||0;persist();renderNewOpen();});
+    vtRad(B,S.wallTyp,id=>{vtSattNy(id);upd();renderNewOpen();});
     const wt=wtypes().find(x=>x.id===S.wallTyp),rc=wt&&wt.rec!=null?wt.rec:null;
     B.append(mkRow('Färdig konstruktion (recept)',recSel('wall',rc,i=>{S.wallTyp=i==null?0:wtFromRecipe(i).id;persist();renderNewOpen();})));
     if(rc!=null)recInfo(B,rc,v=>{S.wallT=v;upd();renderNewOpen();},S.wallT);
@@ -1704,7 +1717,7 @@ function renderNewOpen(){const B=$('#newOpen');if(!B)return;B.hidden=!(tool==='d
   for(const [n,w,hh] of pre)b.append(mkBtn(n,()=>{T.w=w;T.h=hh;sv();renderNewOpen();}));
   b.append(mkBtn('Standard',()=>{NEWO[door?'door':'window']=JSON.parse(JSON.stringify(NEWO_DEF[door?'door':'window']));sv();renderNewOpen();}));B.append(b);}
 {const _st=setTool;setTool=function(t){_st.apply(this,arguments);renderNewOpen();renderTrim();};}
-function updWallBar(){const b=$('#wallBar');if(!b)return;b.hidden=tool!=='wall';$('#wbT').value=S.wallT;b.querySelectorAll('[data-j]').forEach(x=>x.classList.toggle('on',x.dataset.j===wallJ()));
+function updWallBar(){const b=$('#wallBar');if(!b)return;b.hidden=tool!=='wall';$('#wbT').value=S.wallT;$('#wbT').disabled=vtLas(S.wallTyp);$('#wbT').title=vtLas(S.wallTyp)?'Tjockleken styrs av väggtypen':'';b.querySelectorAll('[data-j]').forEach(x=>x.classList.toggle('on',x.dataset.j===wallJ()));
   if(tool==='wall'&&!$('#newOpen').contains(document.activeElement))renderNewOpen();}
 function delItem(s){
   if(s.kind==='wall'){S.walls=S.walls.filter(w=>w.id!==s.id);S.open=S.open.filter(o=>o.wall!==s.id);}
@@ -2489,7 +2502,7 @@ function renderProps(){
     pnI.onchange=()=>{const nn=pnI.value.trim();if(!nn||nn===S.name)return;const L=projList();if(L[nn]){alert('Det finns redan ett projekt med det namnet.');pnI.value=S.name;return;}
       const old=S.name;if(old){delete L[old];try{localStorage.setItem(LSP,JSON.stringify(L));}catch(e){}}filRename(old,nn);S.name=nn;projSave();persist();};
     P.append(mkRow('Projektnamn',pnI));
-    P.append(mkRow('Ny vägg: tjocklek (mm)',mkNum('wt',S.wallT,v=>{S.wallT=v;persist();updWallBar();})));
+    P.append(vtSparr(mkRow('Ny vägg: tjocklek (mm)',mkNum('wt',S.wallT,v=>{S.wallT=v;persist();updWallBar();})),S.wallTyp));
     P.append(mkRow('Ny vägg: placering mot linjen du ritar',mkSel(['Vänster','Mitt','Höger'],{L:'Vänster',C:'Mitt',R:'Höger'}[wallJ()],v=>{S.wallJ={Vänster:'L',Mitt:'C',Höger:'R'}[v];persist();updWallBar();})));
     const lv=curLv(),li=S.levels.indexOf(lv);
     const nmI=document.createElement('input');nmI.type='text';nmI.value=lv.name;nmI.onchange=()=>{lv.name=nmI.value||lv.name;persist();renderLvBar();renderProps();};
@@ -2514,7 +2527,7 @@ function renderProps(){
   if(sel.kind==='wall'){
     const w=wallById(sel.id);if(!w)return;
     P.append(mkRow('Längd (mm)',mkNum('len',len(w.a,w.b),v=>{if(v<10)return;const d=wdir(w),nb={x:Math.round(w.a.x+d.x*v),y:Math.round(w.a.y+d.y*v)};moveVertex(w.b,nb);changed();})));
-    P.append(mkRow('Tjocklek (mm)',mkNum('t',w.t,v=>{w.t=v;changed();})));
+    P.append(vtSparr(mkRow('Tjocklek (mm)',mkNum('t',w.t,v=>{w.t=v;changed();})),w.typ));
     P.append(mkRow('Höjd vid A (mm)',mkNum('h',w.h,v=>{w.h=v;changed();})));
     P.append(mkRow('Höjd vid B (mm)',mkNum('h2',w.h2>0?w.h2:w.h,v=>{w.h2=v;changed();})));
     P.append(mkRow('Nock: läge från A (mm)',mkNum('pc',w.pc||Math.round(len(w.a,w.b)/2),v=>{w.pc=v;changed();})));
@@ -2527,9 +2540,7 @@ function renderProps(){
     P.append(mkRow('Kapas av taket (vägg under snedtak får takets höjd där taket är lägre)',kpI));
     const exI=document.createElement('input');exI.type='checkbox';exI.checked=!!w.ex;exI.onchange=()=>{w.ex=exI.checked;changed();};
     P.append(mkRow('Befintlig vägg (bygglov: skiljer befintligt från nytt)',exI));
-    {const ts=document.createElement('select');const o0=document.createElement('option');o0.value=0;o0.textContent='— ej vald —';ts.append(o0);
-     for(const t of wtypes()){const o=document.createElement('option');o.value=t.id;o.textContent=t.name+' ('+t.stud+')';ts.append(o);}
-     ts.value=String(w.typ||0);ts.onchange=()=>{w.typ=+ts.value||0;persist();};P.append(mkRow('Väggtyp (inköpsspec)',ts));}
+    vtRad(P,w.typ,id=>{vtSatt(w,id);changed();renderProps();});if(vtLas(w.typ)){const b=document.createElement('div');b.className='btns';b.append(mkBtn('Vänd skikten (byt utsida)',()=>{w.utS=3-vtUt(w);changed();}));P.append(b);}
     {const t=wtypes().find(x=>x.id===w.typ);const cur=t&&t.rec!=null?t.rec:null;
      P.append(mkRow('Färdig konstruktion (recept)',recSel('wall',cur,i=>{w.typ=i==null?0:wtFromRecipe(i).id;changed();renderProps();})));
      if(cur!=null)recInfo(P,cur,v=>{w.t=v;changed();renderProps();},w.t);}
@@ -3484,7 +3495,7 @@ function buildWalls(){
     const d=wdir(w),e0=wEnd3(w,w.a),e1=wEnd3(w,w.b),L2=d.L+e0+e1,H=w.h;
     const grp=new THREE.Group();grp.userData.wall=w.id;
     const fmc=new Map(),finMatC=f=>{const k=f?JSON.stringify(f):'';if(!fmc.has(k))fmc.set(k,finMat(f));return fmc.get(k);};
-    let m1=finMatC(w.fin&&w.fin.s1),m2=finMatC(w.fin&&w.fin.s2);
+    let m1=finMatC((w.fin&&w.fin.s1)||vtYta(w,1)),m2=finMatC((w.fin&&w.fin.s2)||vtYta(w,2));
     const cutsR=[...new Set((w.finR||[]).flatMap(r=>[r.s0,r.s1]))];
     grp.position.set((w.a.x-d.x*e0)*M,lvBase(lvOf(w))*M,(w.a.y-d.y*e0)*M);grp.rotation.y=-Math.atan2(d.y,d.x);
     // Väghöjd längs väggen (lokalt x): höjd vid A (w.h) till höjd vid B (w.h2), valfri nock (w.pc från A, w.ph höjd)
@@ -3495,7 +3506,7 @@ function buildWalls(){
       if(x1-x0<1)return;
       if(!cutsR.length)return poly0(x0,x1,yb,flatTop);
       const xs=[x0,...cutsR.map(s=>s+e0).filter(x=>x>x0+1&&x<x1-1).sort((a,b)=>a-b),x1];
-      for(let i=0;i<xs.length-1;i++){const s=(xs[i]+xs[i+1])/2-e0;m1=finMatC(finAt(w,1,s));m2=finMatC(finAt(w,2,s));poly0(xs[i],xs[i+1],yb,flatTop);}
+      for(let i=0;i<xs.length-1;i++){const s=(xs[i]+xs[i+1])/2-e0;m1=finMatC(vtFin(w,1,s));m2=finMatC(vtFin(w,2,s));poly0(xs[i],xs[i+1],yb,flatTop);}
     };
     const poly0=(x0,x1,yb,flatTop)=>{
       if(x1-x0<1)return;
@@ -3527,10 +3538,10 @@ function buildWalls(){
     poly(cur,L2,0);
     { // bjälklagskant: ytterväggen på en övre våning fortsätter ned över bjälklagets tjocklek, så det inte blir ett hål mellan planen
       const lv=lvOf(w),sl=S.slabs.find(s=>s.kind==='slab'&&lvOf(s)===lv&&s.pts.length>2);
-      if(lvBase(lv)>0&&sl&&sl.t>0&&isExtWall(w)){const dh=Math.min(sl.t,lvBase(lv)),bx=new THREE.Mesh(new THREE.BoxGeometry(L2*M,dh*M,w.t*M),[mat,mat,mat,mat,finMatC(finAt(w,1,d.L/2)),finMatC(finAt(w,2,d.L/2))]);
+      if(lvBase(lv)>0&&sl&&sl.t>0&&isExtWall(w)){const dh=Math.min(sl.t,lvBase(lv)),bx=new THREE.Mesh(new THREE.BoxGeometry(L2*M,dh*M,w.t*M),[mat,mat,mat,mat,finMatC(vtFin(w,1,d.L/2)),finMatC(vtFin(w,2,d.L/2))]);
         bx.position.set(L2/2*M,-dh/2*M,0);bx.castShadow=true;bx.receiveShadow=true;grp.add(bx);}
     }
-    wallGroup.add(grp);trimG.set(w.id,grp);
+    vtTopp(w,grp,e0,prof,trans);vtHorn(w,grp,e0,e1,topAt,finMatC);wallGroup.add(grp);trimG.set(w.id,grp);
   }
   buildTrim(trimG,trans);
   // golv
@@ -4483,16 +4494,9 @@ function renderInk(){
   if(S.base){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=S.diffOn!==false;c.onchange=()=>{S.diffOn=c.checked;persist();draw();renderLvBar();};l.append(c,' Visa nytt/riv i planritningen');box.append(l);}
   // 2 väggtyper
   sec('2. Väggtyper (uppbyggnad)');
-  note('Utgångsvärden att ändra efter eget val, inte krav. Mängder räknas på nya väggar och tilldelas under 4.');
-  {const rows=wts.map(t=>{
-    const nm=document.createElement('input');nm.type='text';nm.className='nm';nm.value=t.name;nm.onchange=()=>{t.name=nm.value||t.name;persist();renderInk();};
-    const st=document.createElement('select');for(const s of STUDS){const o=document.createElement('option');o.value=s;o.textContent=s;st.append(o);}st.value=t.stud;st.onchange=()=>{t.stud=st.value;const d=parseInt(st.value.split('x')[1]);if(d)t.ins=d;persist();renderInk();};
-    const os=document.createElement('select');for(const s of[0,1,2]){const o=document.createElement('option');o.value=s;o.textContent=s;os.append(o);}os.value=t.osbSides;os.onchange=()=>{t.osbSides=+os.value;persist();renderInk();};
-    const gs=document.createElement('select');for(const s of[1,2]){const o=document.createElement('option');o.value=s;o.textContent=s;gs.append(o);}gs.value=t.gipsSides;gs.onchange=()=>{t.gipsSides=+gs.value;persist();renderInk();};
-    const del=mkBtn('Ta bort',()=>{if(wts.length<2){alert('Minst en väggtyp måste finnas.');return;}S.wt=wts.filter(x=>x!==t);for(const w of S.walls)if(w.typ===t.id)w.typ=0;persist();renderInk();},'danger');
-    return[nm,st,ni(t.cc,v=>{t.cc=Math.max(100,v);},'60px'),ni(t.ins,v=>{t.ins=Math.max(0,v);},'60px'),ni(t.osb,v=>{t.osb=Math.max(0,v);},'60px'),os,ni(t.gips,v=>{t.gips=Math.max(0,v);},'60px'),ni(t.gipsLayers,v=>{t.gipsLayers=Math.max(1,v);},'50px'),gs,del];});
-   inkTable(box,'Väggtyper',['Namn','Regel (mm)','c/c (mm)','Isolering (mm)','OSB (mm)','OSB sidor','Gips (mm)','Lager per sida','Gips sidor',''],rows);}
-  btns([['Ny väggtyp',()=>{const id=Math.max(0,...wts.map(x=>x.id))+1;wts.push({id,name:'Väggtyp '+id,stud:'45x95',cc:600,ins:95,osb:0,osbSides:0,gips:13,gipsLayers:1,gipsSides:2});persist();renderInk();}]]);
+  note('Utgångsvärden att ändra efter eget val, inte krav. Mängder räknas på nya väggar och tilldelas under 4. Ändras en väggtyp här ändras alla väggar som använder den.');
+  inkTable(box,'Väggtyper',['Namn','Slag','Uppbyggnad (utifrån och in, mm)','Tjocklek (mm)',''],wts.map(t=>[t.name,t.slag?(t.slag==='y'?'Yttervägg':'Innervägg'):'–',vtTxt(t),vtLager(t).some(L=>L.sakn)?'–':vtSum(t),mkBtn('Redigera…',()=>vtOpen(t.id))]));
+  btns([['Ny väggtyp…',()=>vtOpen(null)]]);
   // 3 rivning
   sec('3. Rivning');
   if(!S.base)note('Spara befintligt tillstånd under 1 för att få rivningsmängder.');
@@ -4508,11 +4512,10 @@ function renderInk(){
   sec('4. Nytt');
   if(!D.added.length)note('Inga nya väggar.');
   else{
-    const sel=w=>{const s=document.createElement('select');const o0=document.createElement('option');o0.value=0;o0.textContent='— välj —';s.append(o0);for(const t of wts){const o=document.createElement('option');o.value=t.id;o.textContent=t.name+' ('+t.stud+')';s.append(o);}
-      s.value=String(w.typ||0);s.onchange=()=>{w.typ=+s.value||0;persist();renderInk();};return s;};
+    const sel=w=>vtLista(w.typ,id=>{vtSatt(w,id);changed();renderInk();});
     const rows=D.added.map(a=>[lvName(a.w.lv),'Vägg '+a.w.id,Math.round(a.w.t)+' mm',f2(a.len/1000),f2(a.h/1000),f1(a.net),sel(a.w)]);
     inkTable(box,'Nya väggar',['Plan','Vägg','Tjocklek','Längd (m)','Höjd (m)','m² netto','Väggtyp'],rows,[['Summa','','',f2(D.added.reduce((s,a)=>s+a.len/1000,0)),'',f1(D.added.reduce((s,a)=>s+a.net,0)),'']],D.added.map(a=>({segs:[a],c:'#1a8a3a'})));
-    btns([['Sätt alla nya väggar till …',()=>{const names=wts.map((t,i)=>(i+1)+' = '+t.name).join(', ');const v=parseInt(prompt('Vilken väggtyp? ('+names+')','1'));if(v>=1&&v<=wts.length){for(const a of D.added)a.w.typ=wts[v-1].id;persist();renderInk();}}]]);
+    btns([['Sätt alla nya väggar till …',()=>{const names=wts.map((t,i)=>(i+1)+' = '+t.name).join(', ');const v=parseInt(prompt('Vilken väggtyp? ('+names+')','1'));if(v>=1&&v<=wts.length){for(const a of D.added)vtSatt(a.w,wts[v-1].id);changed();renderInk();}}]]);
   }
   {const no=groupCount(D.newOps);
    if(no.length)inkTable(box,'Nya dörrar och fönster',['Typ och mått','Antal'],no.map(r=>[r.k,r.n]),[['Summa',no.reduce((a,r)=>a+r.n,0)]],no.map(r=>({ops:r.items,c:'#1a8a3a'})));
@@ -4521,18 +4524,19 @@ function renderInk(){
   sec('5. Material till nya väggar');
   const spill=S.ink&&S.ink.spill!=null?S.ink.spill:10;
   {const l=document.createElement('label');l.append('Spill/svinn (%): ',ni(spill,v=>{S.ink=S.ink||{};S.ink.spill=Math.max(0,v);},'60px'));box.append(l);}
-  note('Uppskattning: reglar = (väggens längd / c/c + 1) st à väggens höjd + syll och hammarband (2 × längden) + 2 extra reglar och 2 × öppningens bredd per dörr/fönster. Isolering, OSB och gips räknas på m² netto. Ingen hänsyn till skivformat, spikregel, hörn eller vindskydd. Kontrollera mot konstruktionen.');
-  const T=inkCalc(D),tot={reg:new Map(),ins:new Map(),osb:new Map(),gips:new Map()},add=(m,k,v)=>m.set(k,(m.get(k)||0)+v);
+  note('Uppskattning: reglar = (väggens längd / c/c + 1) st à väggens höjd + syll och hammarband (2 × längden) + 2 extra reglar och 2 × öppningens bredd per dörr/fönster. Isolering, OSB och gips räknas på m² netto. Spikläkt och liggande reglar räknas som m² netto / c/c. Ingen hänsyn till skivformat eller hörn. Kontrollera mot konstruktionen.');
+  const T=inkCalc(D),tot={reg:new Map(),ins:new Map(),osb:new Map(),gips:new Map(),ovr:new Map()},add=(m,k,v)=>m.set(k,(m.get(k)||0)+v);
   const trows=[];let unassigned=0;
   for(const r of T.values()){
-    if(!r.t){unassigned+=r.net;trows.push(['(ingen väggtyp vald)',f2(r.len),f1(r.net),'','','','']);continue;}
+    if(!r.t){unassigned+=r.net;trows.push(['(ingen väggtyp vald)',f2(r.len),f1(r.net),'','','','','']);continue;}
     const t=r.t;
-    trows.push([t.name,f2(r.len),f1(r.net),t.stud+': '+f1(r.lm)+' lm ('+r.studs+' st stående)',t.ins>0?t.ins+' mm: '+f1(r.net)+' m²':'–',t.osbSides>0&&t.osb>0?t.osb+' mm: '+f1(r.net*t.osbSides)+' m²':'–',t.gips>0?t.gips+' mm × '+t.gipsLayers+' lager × '+t.gipsSides+' sida(or): '+f1(r.net*t.gipsLayers*t.gipsSides)+' m²':'–']);
+    if(t.lag){const A=vtMtrl(t,r);trows.push([t.name,f2(r.len),f1(r.net),vtMTxt(A,'reg'),vtMTxt(A,'ins'),vtMTxt(A,'osb'),vtMTxt(A,'gips'),vtMTxt(A,'ovr')]);for(const x of A)add(tot[x.k],x.k==='ovr'?x.n+'|'+x.d+'|'+x.u:x.key,x.q);continue;}
+    trows.push([t.name,f2(r.len),f1(r.net),t.stud+': '+f1(r.lm)+' lm ('+r.studs+' st stående)',t.ins>0?t.ins+' mm: '+f1(r.net)+' m²':'–',t.osbSides>0&&t.osb>0?t.osb+' mm: '+f1(r.net*t.osbSides)+' m²':'–',t.gips>0?t.gips+' mm × '+t.gipsLayers+' lager × '+t.gipsSides+' sida(or): '+f1(r.net*t.gipsLayers*t.gipsSides)+' m²':'–','–']);
     add(tot.reg,t.stud,r.lm);if(t.ins>0)add(tot.ins,t.ins,r.net);if(t.osbSides>0&&t.osb>0)add(tot.osb,t.osb,r.net*t.osbSides);if(t.gips>0)add(tot.gips,t.gips,r.net*t.gipsLayers*t.gipsSides);
   }
-  if(trows.length){inkTable(box,'Material per väggtyp (netto)',['Väggtyp','Längd (m)','m² netto','Regel','Isolering','OSB','Gips'],trows,undefined,[...T.values()].map(r=>({segs:D.added.filter(a=>{const tt=wtypes().find(x=>x.id===a.w.typ)||null;return(tt?tt.id:0)===(r.t?r.t.id:0);}),c:'#1a8a3a'})));
+  if(trows.length){inkTable(box,'Material per väggtyp (netto)',['Väggtyp','Längd (m)','m² netto','Regel','Isolering','OSB','Gips','Övrigt'],trows,undefined,[...T.values()].map(r=>({segs:D.added.filter(a=>{const tt=wtypes().find(x=>x.id===a.w.typ)||null;return(tt?tt.id:0)===(r.t?r.t.id:0);}),c:'#1a8a3a'})));
     const mr=[];const fm=(m,mat,unit,fn)=>{for(const[k,v]of[...m.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'sv',{numeric:true})))mr.push([mat,fn(k),unit,f1(v),f1(v*(1+spill/100))]);};
-    fm(tot.reg,'Regel','lm',k=>k+' mm');fm(tot.ins,'Isolering','m²',k=>k+' mm');fm(tot.osb,'OSB','m²',k=>k+' mm');fm(tot.gips,'Gips','m²',k=>k+' mm');
+    fm(tot.reg,'Regel','lm',k=>k+' mm');fm(tot.ins,'Isolering','m²',k=>k+' mm');fm(tot.osb,'OSB','m²',k=>k+' mm');fm(tot.gips,'Gips','m²',k=>k+' mm');for(const[k,v]of tot.ovr){const[n,d,u]=k.split('|');mr.push([n,d,u,f1(v),f1(v*(1+spill/100))]);}
     inkTable(box,'Inköpsspec: totalt',['Material','Dimension','Enhet','Netto','Att köpa (inkl. spill '+spill+' %)'],mr);
     if(unassigned>0)note('Obs: '+f1(unassigned)+' m² ny vägg saknar väggtyp och ingår inte i materialet ovan.');
   }else note('Inga nya väggar att räkna material på.');
@@ -5713,11 +5717,11 @@ const MENUS=[
    {t:'Delad (plan + 3D)',chk:v==='split',f:()=>document.querySelector('#viewSeg [data-v="split"]').click()},{t:'Bara plan',chk:v==='plan',f:()=>document.querySelector('#viewSeg [data-v="plan"]').click()},{t:'Bara 3D',chk:v==='3d',f:()=>document.querySelector('#viewSeg [data-v="3d"]').click()},'-',
    {t:POV.on?'Gå ut ur huset':'Gå in i huset (gå runt med pilarna)',f:()=>POV.on?povOff():povOn()},'-',
    {t:'Befintligt',chk:curState()==='bef',dis:!S.base,f:()=>setViewState('bef')},{t:'Ändringar',chk:curState()==='diff',f:()=>setViewState('diff')},{t:'Nytt',chk:curState()==='ny',f:()=>setViewState('ny')},'-',
-   {t:'El och belysning',chk:S.showEl!==false,f:()=>toggleVis('showEl')},{t:'VS',chk:S.showVs!==false,f:()=>toggleVis('showVs')},{t:'Ventilation',chk:S.showVent!==false,f:()=>toggleVis('showVent')},{t:'Möbler',chk:S.showFurn!==false,f:toggleFurn},{t:'Beskrivande text i planen',chk:S.showText!==false,f:toggleText},{t:'Tak',chk:!S.hideRoofs,f:clickId('bRoofs')},{t:'Andra plan (nedtonat)',chk:S.showOther!==false,f:()=>{S.showOther=S.showOther===false;persist();renderLvBar();draw();}},'-',
+   {t:'El och belysning',chk:S.showEl!==false,f:()=>toggleVis('showEl')},{t:'VS',chk:S.showVs!==false,f:()=>toggleVis('showVs')},{t:'Ventilation',chk:S.showVent!==false,f:()=>toggleVis('showVent')},{t:'Möbler',chk:S.showFurn!==false,f:toggleFurn},{t:'Beskrivande text i planen',chk:S.showText!==false,f:toggleText},{t:'Väggarnas skikt i planen',chk:S.showLag!==false,f:()=>{S.showLag=S.showLag===false;persist();draw();}},{t:'Tak',chk:!S.hideRoofs,f:clickId('bRoofs')},{t:'Andra plan (nedtonat)',chk:S.showOther!==false,f:()=>{S.showOther=S.showOther===false;persist();renderLvBar();draw();}},'-',
    ...PANELS.map(p=>({t:'Panel: '+p.t,chk:LAY[p.zone]===p.id,f:()=>{LAY[p.zone]=LAY[p.zone]===p.id?null:p.id;applyLayout();}})),'-',
    {t:'Återställ panelerna',f:()=>{LAY={L:'verktyg',R:'props',B:null,wL:270,wR:320,hB:190,zones:{}};const D0={verktyg:'L',mobler:'L',kok:'L',garderob:'L',el:'L',vs:'L',vent:'L',sol:'L',props:'R',claude:'R',tips:'B',mangd:'B'};for(const p of PANELS)p.zone=D0[p.id];applyLayout();}},'-',
    ...UTS.map(([k,t])=>({t:'Utseende: '+t,chk:(localStorage.getItem(LSD)||'auto')===k,f:()=>{try{localStorage.setItem(LSD,k);}catch(e){}devDetect();}}))];}],
- ['Rita',()=>[...[...document.querySelectorAll('#tools button')].map(b=>({t:b.textContent+(b.title&&b.title.length<3?'':''),kb:b.title&&b.title.length<3?b.title:'',chk:b.classList.contains('on'),f:()=>setTool(b.dataset.t)})),'-',
+ ['Rita',()=>[{t:'Väggtyper…',f:()=>vtOpen(S.wallTyp||null)},'-',...[...document.querySelectorAll('#tools button')].map(b=>({t:b.textContent+(b.title&&b.title.length<3?'':''),kb:b.title&&b.title.length<3?b.title:'',chk:b.classList.contains('on'),f:()=>setTool(b.dataset.t)})),'-',
    ...Object.keys(EL).filter(k=>EL[k].grp==='el').map(k=>({t:'El: '+EL[k].n,f:()=>startEl(k)})),'-',
    ...Object.keys(PIPES).map(k=>({t:(PIPES[k].grp==='vent'?'Ventilation: ':'VS: ')+PIPES[k].n,f:()=>startPipe(k)})),...Object.keys(EL).filter(k=>EL[k].grp==='vs').map(k=>({t:'VS: '+EL[k].n,f:()=>startEl(k)})),...Object.keys(EL).filter(k=>EL[k].grp==='vent').map(k=>({t:'Ventilation: '+EL[k].n,f:()=>startEl(k)}))]],
  ['Beräkna',()=>[{t:'Avväxlingsbalk…',f:()=>openBeam(sel&&sel.kind==='wall'?wallById(sel.id):null)}]],
@@ -6649,7 +6653,7 @@ function gardMassor(){
 /* ---------- 3. energi: transmission U·A + ventilation ---------- */
 function enOpts(){S.en=Object.assign({ti:21,tak:'tak',vvx:0},S.en||{});return S.en;}
 function isExtWall(w){
-  if(w.ext!=null)return!!w.ext;const t=wtypes().find(t=>t.id===w.typ);if(t&&/ytter/i.test(t.name))return true;if(t&&/inner/i.test(t.name)&&w.typ)return false;
+  if(w.ext!=null)return!!w.ext;const t=wtypes().find(t=>t.id===w.typ);if(t&&t.slag)return t.slag==='y';if(t&&/ytter/i.test(t.name))return true;if(t&&/inner/i.test(t.name)&&w.typ)return false;
   const lv=lvOf(w),fl=S.slabs.filter(s=>lvOf(s)===lv&&s.kind==='floor'&&s.pts.length>2),hull=gHull(lv),d=wdir(w);if(d.L<1)return false;
   const outside=p=>fl.length?!fl.some(f=>inPoly(p,f.pts)):!(hull&&inPoly(p,hull));
   const side=sg=>{const n={x:-d.y*sg,y:d.x*sg},off=w.t/2+150;let o=0;for(let i=1;i<=5;i++){const s=d.L*i/6;if(outside({x:w.a.x+d.x*s+n.x*off,y:w.a.y+d.y*s+n.y*off}))o++;}return o;};
@@ -7012,7 +7016,7 @@ function prodSteps(){
         'Ställ sågdjupet till golvets tjocklek och provsåga på en plats som ändå ska bort',...(tra?['Trä, laminat och vinyl: såga längs styrskena med sänksåg']:[]),...(tile?['Klinker: skär med vinkelslip och diamantklinga. Dammsug vid klingan']:[]),'Avsluta de sista centimetrarna vid väggen med multiverktyg','Lyft bort remsan, spara hela bitar till lagningar och dammsug undergolvet'],vid:['2lAo7f-ziGE','KM_0EIGx1Mo','mbzpLcowiFU'],q:'såga upp parkettgolv sänksåg vägg'});}
     const wt=A.map(s=>wtypes().find(x=>x.id===s.w.typ)||null);
     add(F[3],'stom'+lv,'Bygg väggstommen'+pl(lv),'sj',{map:pMap(lv,{seg}),do:['Lägg syllisolering, rikta syllen efter snörslaget och fäst den i undergolvet. Undvik rör och golvvärme','Lod upp till taket och fäst hammarbandet. Leta upp takreglarna eller sätt kortlingar att fästa i',
-      ...A.map((s,i)=>{const t=wt[i],w=s.w,sned=w.h2>0&&Math.abs(w.h2-w.h)>1,th=t?parseInt(t.stud)||45:45;return'N'+(i+1)+': '+(t?(Math.ceil(s.len/Math.max(100,t.cc))+1)+' stående reglar '+t.stud+', c/c '+t.cc+' mm, '+(sned?'kapas efter lutningen (väggen är '+pmm(w.h)+' hög i ena änden och '+pmm(w.h2)+' i andra)':'ca '+pmm(s.h-2*th)+' långa (vägghöjd '+pmm(s.h)+' minus syll och hammarband)')+'. Mät varje regel på plats':'välj väggtyp under Inköp & rivning så räknas reglarna ut')+'. Syll och hammarband '+pmm(s.len)+' vardera';}),
+      ...A.map((s,i)=>{const t=wt[i],w=s.w,sned=w.h2>0&&Math.abs(w.h2-w.h)>1,th=t?parseInt(t.stud)||45:45;return'N'+(i+1)+': '+(t&&t.lag&&!t.stud?'väggtypen '+t.name+' har ingen regelstomme, bygg enligt uppbyggnaden: '+vtTxt(t):t?(Math.ceil(s.len/Math.max(100,t.cc))+1)+' stående reglar '+t.stud+', c/c '+t.cc+' mm, '+(sned?'kapas efter lutningen (väggen är '+pmm(w.h)+' hög i ena änden och '+pmm(w.h2)+' i andra)':'ca '+pmm(s.h-2*th)+' långa (vägghöjd '+pmm(s.h)+' minus syll och hammarband)')+'. Mät varje regel på plats':'välj väggtyp under Inköp & rivning så räknas reglarna ut')+'. Syll och hammarband '+pmm(s.len)+' vardera';}),
       ...op.map(r=>oN(r)+', '+oW(r,S.walls)+': extra regel på varje sida och avväxling över'+(r.o.sill?' och under (underkant '+pmm(r.o.sill)+')':'')+'. Kontrollera karmens yttermått'),'Sätt kortlingar där något tungt ska hänga: skåp, tv, tvättställ, radiator, ledstång','Kontrollera lod, linje och diagonal innan skivorna sätts'],
       mtrl:wt.some(Boolean)?'Mängder för reglar, isolering och skivor finns under Inköp & rivning, avsnitt 5':'',vid:['kRV4vq-SMgU','R46tjJWtjh4','l1swfXqv0hQ'],q:'bygga innervägg träreglar'});}
   if(remHal.length)add(F[3],'igen','Sätt igen gamla öppningar','sj',{map:oMap(remHal,PR,bw),txt:'Öppningar i väggar som är kvar. Byts dörren eller fönstret mot ett nytt på samma plats anpassas hålet i stället.',do:[...remHal.map((r,i)=>oT(remHal)[i]+': '+oN(r)+pl(lvOf(r.w))+', '+oW(r,bw)),'Regla upp hålet med samma djup som väggen, isolera och sätt skivor i liv med befintlig yta','I yttervägg: bygg vindskydd, isolering, ångspärr och fasad i samma ordning som väggen har'],vid:['R46tjJWtjh4'],q:'sätta igen dörröppning gips'});
@@ -7482,6 +7486,192 @@ async function gataTa(q,b){
  const w=(v,o)=>{v=+v;if(!GEO.fl||!(v>=5&&v<=2000))return;GEO.fl.w=v;o.value=v;geoSoon();};$('#flW').oninput=e=>w(e.target.value,$('#flS'));$('#flS').oninput=e=>w(e.target.value,$('#flW'));
  addEventListener('paste',e=>{if($('#geoDlg').hidden)return;const f=[...(e.clipboardData?e.clipboardData.files:[])].find(x=>/^image\//.test(x.type));if(f){e.preventDefault();e.stopImmediatePropagation();flygAdd(f);}},true);}
 /* ===GRANNAR-SLUT=== */
+/* ===VÄGGTYPER-START=== egna väggtyper med skikt.
+   En typ i S.wt får t.lag=[{m,n,mm,c,b,cc,ri,iso}] från utsida till insida, t.slag='y'|'i' och t.gid (id i biblioteket).
+   Typer utan t.lag är äldre typer: de räknas som förut tills de sparas i redigeraren. Tjocklekarna i VM är startvärden, inte krav. */
+const VM={
+ regel:{g:'Stomme',n:'Träregel',mm:95,c:'#d9b27c',k:'reg',b:45,cc:600},stal:{g:'Stomme',n:'Stålregel',mm:70,c:'#aab4bd',k:'reg',b:0,cc:600},
+ klt:{g:'Stomme',n:'Massivträ',mm:100,c:'#d2a868'},timmer:{g:'Stomme',n:'Timmer',mm:150,c:'#b98a52'},betong:{g:'Stomme',n:'Betong',mm:150,c:'#a3a5a6'},lattb:{g:'Stomme',n:'Lättbetong',mm:150,c:'#cfd2d2'},leca:{g:'Stomme',n:'Lättklinkerblock',mm:190,c:'#b3a79b'},murt:{g:'Stomme',n:'Murat tegel (stomme)',mm:120,c:'#b5654a',f:'tegel'},
+ iso:{g:'Isolering',n:'Isolering',mm:45,c:'#f3d774',k:'ins'},cell:{g:'Isolering',n:'Cellplast',mm:50,c:'#e6eef5'},trafib:{g:'Isolering',n:'Träfiberisolering',mm:50,c:'#c9a26b'},
+ gips:{g:'Skivor',n:'Gips',mm:13,c:'#eeece6',k:'gips'},vgips:{g:'Skivor',n:'Våtrumsgips',mm:13,c:'#cfe3d6'},osb:{g:'Skivor',n:'OSB',mm:11,c:'#d8b06a',k:'osb'},ply:{g:'Skivor',n:'Plywood',mm:12,c:'#cfa15f'},span:{g:'Skivor',n:'Spånskiva',mm:12,c:'#d0b48a'},cem:{g:'Skivor',n:'Cementbaserad skiva',mm:12,c:'#b9bcb9'},board:{g:'Skivor',n:'Träfiberskiva',mm:3,c:'#9b7850'},
+ vskiva:{g:'Vind- och ångskydd',n:'Vindskyddsskiva',mm:9,c:'#8fa9b8'},vduk:{g:'Vind- och ångskydd',n:'Vindskyddsduk',mm:0,c:'#4a86b5'},plast:{g:'Vind- och ångskydd',n:'Ångspärr',mm:0,c:'#c2408a'},
+ lakt:{g:'Läkt och luft',n:'Spikläkt med luftspalt',mm:28,c:'#e2c08e',b:70,cc:600},luft:{g:'Läkt och luft',n:'Luftspalt',mm:20,c:'#ffffff',k:'luft'},
+ panl:{g:'Fasad',n:'Liggande träpanel',mm:22,c:'#8a2e22',f:'panel',o:'l'},pans:{g:'Fasad',n:'Stående träpanel',mm:22,c:'#8a2e22',f:'panel'},tegel:{g:'Fasad',n:'Fasadtegel',mm:120,c:'#a5533b',f:'tegel'},puts:{g:'Fasad',n:'Puts',mm:20,c:'#e6e0d2',f:'puts'},plat:{g:'Fasad',n:'Fasadplåt',mm:1,c:'#7c8083',f:'plat'},fskiva:{g:'Fasad',n:'Fasadskiva',mm:8,c:'#b9bcbc',f:'maling'},
+ ipan:{g:'Invändig yta',n:'Innerpanel',mm:13,c:'#f1efe8',f:'panel'},kakel:{g:'Invändig yta',n:'Kakel',mm:8,c:'#f4f2ec',f:'kakel'},
+ egen:{g:'Övrigt',n:'Eget material',mm:10,c:'#b7b0c4'}};
+const vtM=L=>VM[L.m]||VM.egen,vtN=L=>L.n||vtM(L).n,vtC=L=>L.c||vtM(L).c,vtReg=L=>vtM(L).cc>0,vtE=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const vtNy=m=>{const M=VM[m],L={m,mm:M.mm};if(M.cc)Object.assign(L,{b:M.b,cc:M.cc,ri:m==='lakt'?'l':'s',iso:m!=='lakt'});return L;};
+const vtOf=id=>wtypes().find(t=>t.id===+id)||null;
+const vtSum=t=>Math.round(vtLager(t).reduce((a,L)=>a+(L.mm||0),0)*10)/10;
+const vtLas=id=>{const t=vtOf(id);return !!(t&&t.lag);};
+const vtLbl=t=>t.lag?t.name+' ('+vtSum(t)+' mm)':t.name+' ('+t.stud+')';
+/* skikt för en äldre typ eller ett recept, som utgångsläge i redigeraren */
+function vtUrRec(r){return r.skikt.map(l=>{
+  const s=l.material,dm=(l.dim||'').match(/^(\d+)\s*x\s*(\d+)/),reg=/regel/i.test(s),
+   m=reg?'regel':/läkt|glespanel/i.test(s)?'lakt':/luftspalt/i.test(s)?'luft':/ångspärr|plastfolie|plastfilm/i.test(s)?'plast':/vind/i.test(s)?(/skiva|board/i.test(s)&&!/duk/i.test(s)||l.mm>2?'vskiva':'vduk'):/våtrum/i.test(s)?'vgips':/gips/i.test(s)?'gips':/OSB/i.test(s)?'osb':/plywood/i.test(s)?'ply':/panel/i.test(s)?'panl':/tegel/i.test(s)?'tegel':/puts/i.test(s)?'puts':/massivträ|KL-trä/i.test(s)?'klt':/cellplast/i.test(s)?'cell':/isoler|mineralull/i.test(s)?'iso':/betong/i.test(s)?'betong':'egen';
+  const L={m,n:s,mm:l.mm>0?l.mm:reg&&dm?Math.max(+dm[1],+dm[2]):0};
+  if(!L.mm&&m!=='plast'&&m!=='vduk')L.sakn=true;
+  if(vtM(L).cc)Object.assign(L,{b:dm?(reg?Math.min(+dm[1],+dm[2]):Math.max(+dm[1],+dm[2])):vtM(L).b,cc:+l.cc||600,ri:m==='lakt'||/horisontell|liggande/i.test(s)?'l':'s',iso:reg&&/isoler|mineralull/i.test(s)});
+  return L;});}
+function vtLager(t){
+  if(t.lag)return t.lag;if(t.rec!=null&&RECIPES[t.rec])return vtUrRec(RECIPES[t.rec]);
+  const st=String(t.stud||'45x95').split('x').map(Number),gi=()=>Array.from({length:t.gips>0?t.gipsLayers||1:0},()=>({m:'gips',mm:t.gips})),os=()=>t.osb>0?[{m:'osb',mm:t.osb}]:[];
+  return[...(t.gipsSides>1?gi():[]),...(t.osbSides>0?os():[]),{m:'regel',mm:st[1]||95,b:st[0]||45,cc:t.cc||600,ri:'s',iso:t.ins>0},...(t.osbSides>1?os():[]),...gi()];
+}
+const vtStom=t=>{const R=(t.lag||[]).filter(L=>vtM(L).k==='reg');return R.filter(L=>L.ri!=='l').sort((a,b)=>b.mm-a.mm)[0]||null;};
+const vtDim=L=>L.m==='stal'?'stål '+L.mm:(L.b||45)+'x'+L.mm;
+/* de äldre fälten hålls i takt med skikten, så att produktion, energi och mängder läser rätt */
+function vtSync(t){const s=vtStom(t),sum=k=>t.lag.filter(L=>vtM(L).k===k),g=sum('gips'),o=sum('osb');
+  t.stud=s?vtDim(s):'';t.cc=s?s.cc:600;t.ins=sum('ins').reduce((a,L)=>a+L.mm,0)+t.lag.filter(L=>L.iso).reduce((a,L)=>a+L.mm,0);
+  t.osb=o[0]?o[0].mm:0;t.osbSides=Math.min(2,o.length);t.gips=g[0]?g[0].mm:0;t.gipsLayers=Math.max(1,g.length);t.gipsSides=1;delete t.rec;return t;}
+/* material för en typ: r = raden ur inkCalc (netto m², löpmeter stående regel med syll, hammarband och öppningar) */
+function vtMtrl(t,r){const out=[],s=vtStom(t);
+  for(const L of t.lag){const M=vtM(L),std=!L.n||L.n===M.n;
+    if(vtReg(L)){const lm=L===s?r.lm:r.net*1000/Math.max(50,L.cc||600),d=vtDim(L);
+      out.push(M.k==='reg'&&std?{k:'reg',key:d,u:'lm',q:lm}:{k:'ovr',n:vtN(L),d:d+' mm, c/c '+L.cc,u:'lm',q:lm});
+      if(L.iso)out.push({k:'ins',key:L.mm,u:'m²',q:r.net});}
+    else if(M.k==='luft')continue;
+    else out.push(M.k&&std?{k:M.k,key:L.mm,u:'m²',q:r.net}:{k:'ovr',n:vtN(L),d:L.mm>0?L.mm+' mm':'–',u:'m²',q:r.net});}
+  return out;}
+const vtMTxt=(A,k)=>{const m=new Map();for(const x of A)if(x.k===k){const n=k==='ovr'?x.n+(x.d!=='–'?' '+x.d:''):x.key+' mm',q=m.get(n)||{u:x.u,q:0};q.q+=x.q;m.set(n,q);}return[...m].map(([n,q])=>n+': '+f1(q.q)+' '+q.u).join('; ')||'–';};
+const vtTxt=t=>vtLager(t).map(L=>(vtReg(L)?vtN(L)+' '+vtDim(L)+' c/c '+L.cc+(L.iso?' med isolering':''):vtN(L)+(L.mm>0?' '+L.mm:''))).join(' · ');
+/* alla vägglistor: nuläget och den andra vyn (befintligt/nytt), så att samma väggtyp får samma tjocklek överallt */
+const vtVaggar=()=>[...new Set([S.walls,baseView&&baseView.walls,S.base&&S.base.walls].filter(Boolean))].flat();
+function vtSatt(w,id){w.typ=+id||0;const t=vtOf(w.typ);if(!t)return;const L=vtLager(t),T=vtSum(t);if(T>0&&!L.some(x=>x.sakn))w.t=T;}
+function vtSattNy(id){S.wallTyp=+id||0;const w={t:S.wallT};vtSatt(w,id);S.wallT=w.t;}
+/* ---------- bibliotek på datorn, gemensamt för alla projekt ---------- */
+const VTLS='byggtjanst-vaggtyper';
+function vtBib(){try{const a=JSON.parse(localStorage.getItem(VTLS)||'[]');return Array.isArray(a)?a.filter(t=>t&&t.gid&&Array.isArray(t.lag)):[];}catch(e){return[];}}
+function vtBibSpar(a){try{localStorage.setItem(VTLS,JSON.stringify(a));return true;}catch(e){return false;}}
+const vtNyId=()=>Math.max(0,...wtypes().map(x=>x.id),...vtVaggar().map(w=>w.typ||0))+1;
+function vtHamta(gid){const h=wtypes().find(t=>t.gid===gid);if(h)return h.id;const b=vtBib().find(t=>t.gid===gid);if(!b)return 0;const t=JSON.parse(JSON.stringify(b));t.id=vtNyId();S.wt.push(t);return t.id;}
+/* rullista med projektets typer och biblioteket. pick(id) */
+function vtLista(cur,pick,tom){
+  const s=document.createElement('select'),o=(v,t,p)=>{const e=document.createElement('option');e.value=v;e.textContent=t;(p||s).append(e);};o(0,tom||'— ej vald —');
+  const g=document.createElement('optgroup');g.label='I projektet';for(const t of wtypes())o(t.id,vtLbl(t),g);s.append(g);
+  const B=vtBib().filter(b=>!wtypes().some(t=>t.gid===b.gid));if(B.length){const q=document.createElement('optgroup');q.label='Mitt bibliotek';for(const b of B)o('L'+b.gid,vtLbl(b),q);s.append(q);}
+  s.value=String(cur||0);s.onchange=()=>pick(s.value[0]==='L'?vtHamta(s.value.slice(1)):+s.value||0);return s;}
+function vtRad(P,cur,pick){
+  P.append(mkRow('Väggtyp',vtLista(cur,pick)));const b=document.createElement('div');b.className='btns';
+  b.append(mkBtn('Ny väggtyp…',()=>vtOpen(null,pick)));if(vtOf(cur))b.append(mkBtn('Redigera väggtypen…',()=>vtOpen(cur,pick)));P.append(b);
+  const t=vtOf(cur);if(t&&t.lag){const n=document.createElement('div');n.className='note';n.textContent='Utifrån och in: '+vtTxt(t)+'. Tjockleken styrs av väggtypen.';P.append(n);}}
+const vtSparr=(row,id)=>{if(vtLas(id)){const i=row.querySelector('input');i.disabled=true;i.title='Tjockleken styrs av väggtypen. Redigera väggtypen eller välj "ej vald" för att ändra den.';}return row;};
+{const _r=renderProps;renderProps=function(){_r.apply(this,arguments);const W2=multi.length>1?multi.filter(m=>m.kind==='wall').map(m=>wallById(m.id)).filter(Boolean):[];if(!W2.length)return;
+  const c=W2.every(w=>(w.typ||0)===(W2[0].typ||0))?W2[0].typ:0;vtRad($('#props'),c,id=>{for(const w of W2)vtSatt(w,id);changed();renderProps();$('#hint').textContent=W2.length+' väggar har fått väggtypen.';});};}
+/* ---------- skikten i planen ---------- */
+let vtUtK='',vtUtM=new Map();
+function vtUt(w){if(w.utS)return w.utS;
+  const k=S.walls.map(q=>[q.id,q.a.x,q.a.y,q.b.x,q.b.y,q.t,q.ext,q.typ,q.lv].join()).join(';')+S.slabs.map(s=>s.kind+s.lv+s.pts.map(p=>p.x+','+p.y).join()).join(';')+wtypes().map(t=>t.id+(t.slag||'')+t.name).join();
+  if(k!==vtUtK){vtUtK=k;vtUtM=new Map();}if(!vtUtM.has(w.id))vtUtM.set(w.id,extSide(w)||1);return vtUtM.get(w.id);}
+/* var skikten börjar i en ände: [på sidan +n, på sidan -n], mm in i väggen. Hörn geras, T-anslutningar börjar vid den andra väggens yta */
+function vtAnde(w,vidA){
+  const d=wdir(w),P=vidA?w.a:w.b,u=vidA?{x:d.x,y:d.y}:{x:-d.x,y:-d.y},N={x:-u.y,y:u.x},h=w.t/2,X=(a,b)=>a.x*b.y-a.y*b.x,ut=(l,r)=>vidA?[l,r]:[r,l],lim=v=>Math.max(-4*h-400,Math.min(4*h+400,v));
+  const O=S.walls.filter(o=>o!==w&&lvOf(o)===lvOf(w)),J=[];
+  for(const o of O){const e=wdir(o);if(Math.hypot(o.a.x-P.x,o.a.y-P.y)<1)J.push({o,x:e.x,y:e.y});else if(Math.hypot(o.b.x-P.x,o.b.y-P.y)<1)J.push({o,x:-e.x,y:-e.y});}
+  if(J.length===1){const v=J[0],c=X(u,v);if(Math.abs(c)<.2)return[0,0];const hv=v.o.t/2,s=lim(X({x:v.y*hv-N.x*h,y:-v.x*hv-N.y*h},v)/c);return ut(s,-s);}
+  if(J.length>1){if(J.some(v=>u.x*v.x+u.y*v.y<-.97))return[0,0];const m=Math.max(...J.map(v=>v.o.t/2));return J.some(a=>J.some(b=>a.x*b.x+a.y*b.y<-.97))?[m,m]:[0,0];}
+  for(const o of O){const r=ptSeg(P,o.a,o.b);if(r.d>=o.t/2-1)continue;const e=wdir(o),m={x:-e.y,y:e.x},k=u.x*m.x+u.y*m.y;if(Math.abs(k)<.2)continue;
+    const f=q=>{const c=(P.x+N.x*q-o.a.x)*m.x+(P.y+N.y*q-o.a.y)*m.y;return Math.max(0,lim((Math.sign(k)*o.t/2-c)/k));};return ut(f(h),f(-h));}
+  return[0,0];}
+/* band per skikt i väggens egna mått: s längs väggen, o tvärs (+ = sida 1) */
+function vtBand(w){const t=vtOf(w.typ);if(!t||!t.lag)return null;const T=vtSum(t);if(!(T>0))return null;
+  const A=vtAnde(w,true),B=vtAnde(w,false),L=wdir(w).L,h=w.t/2,sg=vtUt(w)===1?1:-1,k=w.t/T,R=[];let x=0;
+  const sa=o=>A[1]+(A[0]-A[1])*(o+h)/(2*h),sb=o=>L-(B[1]+(B[0]-B[1])*(o+h)/(2*h));
+  for(const l of t.lag){const o0=sg*(h-x*k);x+=l.mm||0;const o1=sg*(h-x*k);R.push({l,p:[[sa(o0),o0],[sb(o0),o0],[sb(o1),o1],[sa(o1),o1]]});}
+  return R;}
+function vtRita(g,px){
+  if(S.showLag===false)return;const dv=!!S.base&&S.diffOn!==false&&!baseView;if(dv)return;
+  for(const w of curWalls()){if(!w.typ||w.t/px<7)continue;const B=vtBand(w);if(!B)continue;const d=wdir(w),n={x:-d.y,y:d.x},Q=p=>[w.a.x+d.x*p[0]+n.x*p[1],w.a.y+d.y*p[0]+n.y*p[1]];
+    g.setLineDash([]);
+    for(const b of B){const q=b.p.map(Q);g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();
+      if(b.l.mm>0){g.fillStyle=vtReg(b.l)&&b.l.iso?VM.iso.c:vtC(b.l);g.fill();g.strokeStyle='#3b4252';g.lineWidth=.7*px;}else{g.strokeStyle=vtC(b.l);g.lineWidth=1.6*px;}g.stroke();}
+    const y=[B[0].p[0],B[0].p[1],B[B.length-1].p[2],B[B.length-1].p[3]].map(Q),on=inSel('wall',w.id);g.beginPath();y.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.strokeStyle=on?'#e0a000':'#1f2430';g.lineWidth=(on?4:1.6)*px;g.stroke();}
+}
+/* ---------- 3D: yttersta skikten ger väggens utseende om ingen egen yta är vald, och skikten syns uppifrån ---------- */
+function vtYta(w,k){const t=vtOf(w.typ);if(!t||!t.lag||!t.lag.length)return null;const L=k===vtUt(w)?t.lag[0]:t.lag[t.lag.length-1],M=vtM(L);if(!M.f)return null;return{k:M.f,c:vtC(L),bw:120,ori:M.o};}
+const vtFin=(w,k,s)=>finAt(w,k,s)||vtYta(w,k);
+function vtTopp(w,grp,e0,prof,trans){const B=vtBand(w);if(!B)return;const L=wdir(w).L,P=[],C=[],c=new THREE.Color();
+  for(const b of B){if(!(b.l.mm>0))continue;c.set(vtReg(b.l)&&b.l.iso?VM.iso.c:vtC(b.l));const[a0,b0,b1,a1]=b.p,br=[0,...prof.map(p=>p[0]).filter(s=>s>Math.max(a0[0],a1[0])+1&&s<Math.min(b0[0],b1[0])-1).sort((x,y)=>x-y),L];
+    for(let i=0;i<br.length-1;i++){const f=i===0,l=i===br.length-2,q=[[f?a0[0]:br[i],a0[1]],[l?b0[0]:br[i+1],b0[1]],[l?b1[0]:br[i+1],b1[1]],[f?a1[0]:br[i],a1[1]]].map(([s,o])=>[(s+e0)*M,(wallTopQ(w,prof,s,o)+3)*M,o*M]);
+      for(const j of[0,1,2,0,2,3]){P.push(...q[j]);C.push(c.r,c.g,c.b);}}}
+  if(!P.length)return;const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3));ge.setAttribute('color',new THREE.Float32BufferAttribute(C,3));ge.computeVertexNormals();
+  const m=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:trans,opacity:trans?.4:1,depthWrite:!trans}));m.userData.vtTopp=true;grp.add(m);}
+/* fasadens hörn: väggen som går ut i hörnet får fasadmaterial även på änden */
+function vtHorn(w,grp,e0,e1,topAt,finMatC){if(!(e0>0||e1>0)||!isExtWall(w))return;const L=wdir(w).L,k=vtUt(w);
+  for(const[e,x,s]of[[e0,-1,0],[e1,L+e0+e1+1,L]]){if(!(e>0))continue;const f=vtFin(w,k,s);if(!f||!(FAS.some(q=>q[0]===f.k)||f.k==='maling'))continue;const h=topAt(s+e0),ge=new THREE.PlaneGeometry(w.t*M,h*M),u=ge.attributes.uv;
+    for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w.t*M,u.getY(i)*h*M);const m=new THREE.Mesh(ge,finMatC(f));m.position.set(x*M,h/2*M,0);m.rotation.y=(s?1:-1)*Math.PI/2;m.receiveShadow=true;grp.add(m);}}
+/* ---------- redigeraren ---------- */
+let VT=null;
+const vtKopia=o=>JSON.parse(JSON.stringify(o));
+function vtOpen(id,cb){const t=vtOf(id);vtLadda(t,cb);$('#vtDlg').hidden=false;$('#vtNamn').focus();if(!t)$('#vtNamn').select();}
+function vtLadda(t,cb,bib){
+  const d=t?{name:t.name,slag:t.slag||(/ytter/i.test(t.name)||(t.rec!=null&&RECIPES[t.rec]&&RECIPES[t.rec].typ==='yttervägg')?'y':'i'),lag:vtKopia(vtLager(t)),gid:t.gid}
+    :{name:'Min väggtyp',slag:'i',lag:[vtNy('gips'),vtNy('regel'),vtNy('gips')]};
+  VT={id:t&&!bib?t.id:null,bib:!!bib,cb,d,dirty:false};$('#vtBib').checked=t?!!t.gid&&vtBib().some(b=>b.gid===t.gid):true;vtVal();vtUI();}
+function vtVal(){const s=vtLista(VT.id,id=>{},'— ny väggtyp —');s.id='vtVal';if(VT.bib)s.value='L'+VT.d.gid;s.setAttribute('aria-label','Välj väggtyp att redigera');
+  s.onchange=()=>{if(!vtOk()){vtVal();return;}const v=s.value;if(v[0]==='L')vtLadda(vtBib().find(b=>b.gid===v.slice(1)),VT.cb,true);else vtLadda(vtOf(v),VT.cb);};$('#vtVal').replaceWith(s);}
+const vtOk=()=>!VT||!VT.dirty||confirm('Ändringarna i väggtypen är inte sparade. Fortsätta ändå?');
+function vtStang(){if(!vtOk())return;$('#vtDlg').hidden=true;VT=null;}
+function vtAndrad(){VT.dirty=true;vtBild();}
+function vtUI(){const D=VT.d;$('#vtNamn').value=D.name;$('#vtSlag').value=D.slag;$('#vtDel').disabled=VT.id==null&&!VT.bib;$('#vtKop').disabled=VT.id==null&&!VT.bib;
+  const B=$('#vtLag');B.innerHTML='';
+  D.lag.forEach((L,i)=>{const r=document.createElement('div');r.className='vtR';
+    const fl=(t,e,c)=>{const l=document.createElement('label');l.className=c||'';const s=document.createElement('span');s.textContent=t;l.append(s,e);r.append(l);return e;};
+    const num=(v,f,mi)=>{const n=document.createElement('input');n.type='number';n.min=mi||0;n.step='any';n.value=v;n.onchange=()=>{const x=parseFloat(n.value);if(isFinite(x)&&x>=(mi||0))f(x);else n.value=v;vtAndrad();};return n;};
+    const ms=document.createElement('select'),G={};for(const k in VM){const M=VM[k];if(!G[M.g]){G[M.g]=document.createElement('optgroup');G[M.g].label=M.g;ms.append(G[M.g]);}const o=document.createElement('option');o.value=k;o.textContent=M.n;G[M.g].append(o);}
+    ms.value=VM[L.m]?L.m:'egen';ms.onchange=()=>{D.lag[i]=vtNy(ms.value);VT.dirty=true;vtUI();};fl((i+1)+'. Material',ms,'vtW');
+    const nm=document.createElement('input');nm.type='text';nm.value=L.n||'';nm.placeholder=vtM(L).n;nm.onchange=()=>{const v=nm.value.trim();if(v)L.n=v;else delete L.n;vtAndrad();};fl('Eget namn / produkt',nm,'vtW');
+    const mm=fl('Tjocklek (mm)',num(L.mm,x=>{L.mm=x;delete L.sakn;mm.classList.remove('vtF');}));if(L.sakn)mm.classList.add('vtF');
+    const co=document.createElement('input');co.type='color';co.value=vtC(L);co.oninput=()=>{L.c=co.value;vtAndrad();};fl('Färg',co);
+    if(vtReg(L)){if(L.m!=='stal')fl('Bredd (mm)',num(L.b,x=>{L.b=x;},1));fl('c/c (mm)',num(L.cc,x=>{L.cc=x;},50));
+      const ri=document.createElement('select');ri.innerHTML='<option value="s">Stående</option><option value="l">Liggande</option>';ri.value=L.ri||'s';ri.onchange=()=>{L.ri=ri.value;vtAndrad();};fl('Riktning',ri);
+      const c=document.createElement('input');c.type='checkbox';c.checked=!!L.iso;c.onchange=()=>{L.iso=c.checked;vtAndrad();};fl('Isolering mellan',c);}
+    const b=document.createElement('div');b.className='vtB';const byt=k=>{const a=D.lag;[a[i],a[i+k]]=[a[i+k],a[i]];VT.dirty=true;vtUI();};
+    const kn=(t,l,f,dis)=>{const x=mkBtn(t,f);x.title=l;x.setAttribute('aria-label',l+', skikt '+(i+1));x.disabled=!!dis;b.append(x);};
+    kn('↑','Flytta utåt',()=>byt(-1),i===0);kn('↓','Flytta inåt',()=>byt(1),i===D.lag.length-1);kn('⧉','Kopiera skiktet',()=>{D.lag.splice(i+1,0,vtKopia(L));VT.dirty=true;vtUI();});kn('✕','Ta bort skiktet',()=>{D.lag.splice(i,1);VT.dirty=true;vtUI();},D.lag.length<2);
+    r.append(b);B.append(r);});
+  const rs=recSel('wall',null,i=>{if(i==null)return;const r=RECIPES[i];D.lag=vtUrRec(r);D.slag=r.typ==='yttervägg'?'y':'i';if(!VT.dirty||VT.id==null&&!VT.bib)D.name=r.namn;VT.dirty=true;vtUI();});rs.id='vtRec';rs.options[0].textContent='Utgå från recept…';rs.setAttribute('aria-label','Utgå från recept');$('#vtRec').replaceWith(rs);
+  vtBild();}
+/* sektion genom väggen, sedd uppifrån, med utsidan överst */
+function vtBild(){
+  const D=VT.d,bx=$('#vtBild'),T=D.lag.reduce((a,L)=>a+(L.mm||0),0),Wd=Math.max(280,bx.clientWidth||640),lw=Math.min(250,Wd*.5),dw=Wd-lw-14,n=D.lag.length,k=Math.min(.9,230/Math.max(1,T)),vis=D.lag.map(L=>Math.max(2,(L.mm||0)*k)),Hv=vis.reduce((a,b)=>a+b,0),lh=16,Hh=Math.max(Hv,n*lh)+44,y0=22+(Hh-44-Hv)/2;
+  let s='',y=y0;const f=v=>v.toFixed(1),lab=D.lag.map((L,i)=>{const c=y0+vis.slice(0,i).reduce((a,b)=>a+b,0)+vis[i]/2;return c;}),ly=[];let mi=22+lh/2;
+  lab.forEach((c,i)=>{const v=Math.max(mi,Math.min(c,Hh-22-lh/2-(n-1-i)*lh));ly.push(v);mi=v+lh;});
+  const ull=(x,yy,w,h)=>{if(h<5)return'';let p='M'+f(x)+' '+f(yy+h),up=true;const st=Math.max(5,h*.35);for(let q=x+st;q<x+w;q+=st){p+=' L'+f(q)+' '+f(up?yy:yy+h);up=!up;}return'<path d="'+p+'" fill="none" stroke="#8a6d1f" stroke-width=".7"/>';};
+  D.lag.forEach((L,i)=>{const h=vis[i],M=vtM(L),c=vtC(L),st='stroke="#3b4252" stroke-width=".8"';
+    if(vtReg(L)){s+='<rect x="0" y="'+f(y)+'" width="'+f(dw)+'" height="'+f(h)+'" fill="'+(L.iso?VM.iso.c:'#fff')+'" '+st+'/>';if(L.iso)s+=ull(0,y,dw,h);
+      if(L.ri==='l')s+='<rect x="0" y="'+f(y)+'" width="'+f(dw)+'" height="'+f(h)+'" fill="'+c+'" fill-opacity=".55" '+st+'/>';
+      else for(let x=12;x<dw;x+=Math.max(8,L.cc*k)){const b=Math.min(dw-x,Math.max(3,(L.b||45)*k));s+='<rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(b)+'" height="'+f(h)+'" fill="'+c+'" '+st+'/>';}}
+    else{s+='<rect x="0" y="'+f(y)+'" width="'+f(dw)+'" height="'+f(h)+'" fill="'+c+'" '+(L.mm>0?st:'')+'/>';if(M.k==='ins')s+=ull(0,y,dw,h);}
+    let tx=(i+1)+'. '+vtN(L);const mx=Math.floor((lw-60)/6);if(tx.length>mx)tx=tx.slice(0,mx-1)+'…';
+    s+='<path d="M'+f(dw)+' '+f(lab[i])+' L'+f(dw+14)+' '+f(ly[i])+'" stroke="currentColor" stroke-width=".7" fill="none"/><text x="'+f(dw+18)+'" y="'+f(ly[i]+4)+'">'+vtE(tx)+'</text><text x="'+f(Wd-2)+'" y="'+f(ly[i]+4)+'" text-anchor="end"'+(L.sakn?' fill="#c0392b"':'')+'>'+(L.sakn?'?':L.mm>0?String(L.mm).replace('.',','):'–')+'</text>';y+=h;});
+  s+='<text x="0" y="'+f(y0-7)+'" font-weight="700">'+(D.slag==='y'?'UTSIDA':'SIDA 1')+'</text><text x="0" y="'+f(y0+Hv+16)+'" font-weight="700">'+(D.slag==='y'?'INSIDA':'SIDA 2')+'</text>';
+  bx.innerHTML='<svg viewBox="0 0 '+f(Wd)+' '+f(Hh)+'" width="100%" role="img" aria-label="Sektion genom väggen" font-size="12" fill="currentColor">'+s+'</svg>';
+  const u=D.lag.filter(L=>L.sakn).length,ant=VT.id!=null?S.walls.filter(w=>w.typ===VT.id).length:0;
+  $('#vtSum').textContent='Total tjocklek: '+String(Math.round(T*10)/10).replace('.',',')+' mm'+(u?'. '+u+' skikt saknar tjocklek i receptet, fyll i de rödmarkerade':'')+(ant?'. Används av '+ant+(ant===1?' vägg':' väggar')+' här, som ändras när du sparar':'')+'.';}
+function vtSpara(){
+  const D=VT.d;D.name=$('#vtNamn').value.trim()||'Väggtyp';const T=Math.round(D.lag.reduce((a,L)=>a+(L.mm||0),0)*10)/10;
+  if(T<20){alert('Väggen måste vara minst 20 mm tjock.');return;}const u=D.lag.filter(L=>L.sakn).length;if(u){alert(u+' skikt saknar tjocklek. Fyll i de rödmarkerade fälten (0 går bra för folie och duk).');return;}
+  let t=VT.id!=null?vtOf(VT.id):null;const ny=!t;if(!t){t={id:vtNyId()};wtypes().push(t);}
+  Object.assign(t,{name:D.name,slag:D.slag,lag:vtKopia(D.lag),gid:D.gid||t.gid||Date.now().toString(36)+Math.random().toString(36).slice(2,8)});vtSync(t);
+  let n=0;for(const w of vtVaggar())if(w.typ===t.id){if(S.walls.includes(w))n++;w.t=T;}if(S.wallTyp===t.id)S.wallT=T;
+  const B=vtBib().filter(b=>b.gid!==t.gid);if($('#vtBib').checked){const k=vtKopia(t);delete k.id;B.push(k);}const ok=vtBibSpar(B);
+  const cb=VT.cb;VT=null;$('#vtDlg').hidden=true;if(ny&&cb)cb(t.id);
+  changed();renderProps();updWallBar();renderNewOpen();if(!$('#ink').hidden)renderInk();
+  $('#hint').textContent='Väggtypen "'+t.name+'" är sparad ('+String(T).replace('.',',')+' mm)'+(n?'. '+n+(n===1?' vägg':' väggar')+' uppdaterades':'')+'.'+(ok?'':' Den kunde inte sparas i biblioteket.');}
+function vtTaBort(){
+  if(VT.bib){if(!confirm('Ta bort "'+VT.d.name+'" ur ditt bibliotek? Projekt som redan använder den behåller sin kopia.'))return;vtBibSpar(vtBib().filter(b=>b.gid!==VT.d.gid));}
+  else{if(wtypes().length<2){alert('Minst en väggtyp måste finnas.');return;}const t=vtOf(VT.id),n=S.walls.filter(w=>w.typ===t.id).length;
+    if(!confirm('Ta bort "'+t.name+'" ur projektet?'+(n?' '+n+(n===1?' vägg':' väggar')+' blir utan väggtyp men behåller sin tjocklek.':'')))return;
+    S.wt=S.wt.filter(x=>x!==t);for(const w of vtVaggar())if(w.typ===t.id)w.typ=0;if(S.wallTyp===t.id)S.wallTyp=0;changed();renderProps();updWallBar();renderNewOpen();if(!$('#ink').hidden)renderInk();}
+  vtLadda(null,VT.cb);VT.dirty=false;}
+{const D=$('#vtDlg');D.addEventListener('keydown',e=>{if(e.key==='Escape')vtStang();e.stopPropagation();});
+ $('#vtNamn').oninput=e=>{VT.d.name=e.target.value;VT.dirty=true;};$('#vtSlag').onchange=e=>{VT.d.slag=e.target.value;vtAndrad();};$('#vtBib').onchange=()=>{VT.dirty=true;};
+ $('#vtAdd').onclick=()=>{VT.d.lag.push(vtNy('gips'));VT.dirty=true;vtUI();$('#vtLag').lastChild.querySelector('select').focus();};
+ $('#vtVand').onclick=()=>{VT.d.lag.reverse();VT.dirty=true;vtUI();};
+ $('#vtKop').onclick=()=>{const d=vtKopia(VT.d);delete d.gid;d.name+=' (kopia)';VT={id:null,bib:false,cb:VT.cb,d,dirty:true};$('#vtBib').checked=true;vtVal();vtUI();};
+ $('#vtDel').onclick=vtTaBort;$('#vtNo').onclick=vtStang;$('#vtOk').onclick=vtSpara;addEventListener('resize',()=>{if(VT)vtBild();});}
+/* ===VÄGGTYPER-SLUT=== */
 /* körs varje bildruta: rätt utsikt för planet, och mark/rutnät som inte ligger i vägen */
 let OMG=null;
 function omgStep(){
