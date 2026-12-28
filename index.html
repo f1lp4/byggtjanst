@@ -3563,7 +3563,8 @@ function buildWalls(){
     geo.translate(0,s.kind==='floor'?-geo.boundingBox.min.y:-geo.boundingBox.max.y,0);
     const fm=s.kind==='floor'?FLOORMATS.find(x=>x.id===s.mat):null;
     const sm=s.kind==='floor'&&s.img?new THREE.MeshStandardMaterial({color:0xffffff,map:imgTex(s.img,s.iw||1000,s.rot),roughness:.7}):fm&&fm.pat!=='none'?new THREE.MeshStandardMaterial({color:0xffffff,map:patTex(fm.pat,s.color,s.tile,s.rot),roughness:fm.pat==='tile'?.45:.7}):new THREE.MeshStandardMaterial({color:s.color,roughness:fm&&fm.id==='betong'?.95:.85});
-    const m=new THREE.Mesh(geo,sm);m.userData.slab=s.id;
+    let sm2=sm;if(s.kind==='slab'&&geo.groups.length>1){const[a,b]=geo.groups,h=a.count/2;geo.clearGroups();geo.addGroup(0,h,0);geo.addGroup(h,h,1);geo.addGroup(b.start,b.count,0);sm2=[sm,TAKVIT(false)];} // undersidan är vitt innertak
+    const m=new THREE.Mesh(geo,sm2);m.userData.slab=s.id;
     m.position.y=lvBase(lvOf(s))*M;m.castShadow=true;m.receiveShadow=true;wallGroup.add(m);
   }
   buildStairs();buildEls();
@@ -3611,11 +3612,16 @@ function roofCovFields(B,T,upd){
   p.value=C.some(x=>x[1]===cur)?cur:'';p.onchange=()=>{p.blur();if(p.value){T.color=p.value;upd();}else i.click();};B.append(mkRow('Takfärg',p));
   const i=document.createElement('input');i.type='color';i.value=cur;i.onchange=()=>{T.color=i.value;upd();};B.append(mkRow('Egen kulör',i));
 }
+const TAKVIT=trans=>new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.45,roughness:.95,transparent:!!trans,opacity:trans?.25:1,depthWrite:!trans});
 function buildRoofs(){
   disposeGroup(roofGroup);
   const V3=THREE.Vector3,V2=THREE.Vector2,trans=$('#wallsT').checked;
   const mk=(c,tr)=>new THREE.MeshStandardMaterial({color:c,roughness:.9,side:THREE.DoubleSide,transparent:trans,opacity:trans?tr:1,depthWrite:!trans});
   const wm=mk(0xece8df,.3);
+  // takets undersida (insidan) är vit: samma yta ritas två gånger, täckningen åt ovansidan och vitt åt undersidan
+  const inM=TAKVIT(trans);
+  const takYta=(grp,geo,mat)=>{const ned=geo.attributes.normal.getY(0)<0,a=mat.clone();a.side=ned?THREE.BackSide:THREE.FrontSide;a.shadowSide=THREE.DoubleSide;
+    const o=new THREE.Mesh(geo,a);o.castShadow=true;o.receiveShadow=true;const b=inM.clone();b.side=ned?THREE.FrontSide:THREE.BackSide;const u=new THREE.Mesh(geo,b);u.receiveShadow=true;u.position.y=-.005;u.userData.insida=true;grp.add(o,u);};
   const glass=new THREE.MeshStandardMaterial({color:0x9ecbea,transparent:true,opacity:.35,roughness:.1,side:THREE.DoubleSide});
   for(const R of S.roofs)if((!R.hide&&!S.hideRoofs)||S.rel.some(x=>x.roof===R.id&&x.kind==='skylight'))roofPlanes(R).forEach((r,pi)=>{
     const showR=!R.hide&&!S.hideRoofs; // dolda tak: takfönstren ritas ändå, med ram
@@ -3651,7 +3657,7 @@ function buildRoofs(){
       shape.holes.push(new THREE.Path([new V2(u0,s0),new V2(u1,s0),new V2(u1,s1),new V2(u0,s1)]));
       extras.push({e,u0,u1,s0,s1});
     }
-    if(showR){const roofMesh=new THREE.Mesh(mapGeo(new THREE.ShapeGeometry(shape)),rm);roofMesh.castShadow=true;roofMesh.receiveShadow=true;grp.add(roofMesh);}
+    if(showR){takYta(grp,mapGeo(new THREE.ShapeGeometry(shape)),rm);}
     for(const x of extras){
       const e=x.e,n0=grp.children.length;
       if(e.kind==='skylight'){
@@ -3681,15 +3687,15 @@ function buildRoofs(){
             const P=[[xe,ye,r0-OH],[xr,K.hk,r0-OH],[xr,K.hk,K.zr],[xe,ye,Math.max(r0,zOn(ye))]].map(p=>new THREE.Vector3(p[0]*M,p[1]*M,p[2]*M));
             const gq=new THREE.BufferGeometry().setFromPoints([P[0],P[1],P[2],P[0],P[2],P[3]]);gq.computeVertexNormals();
             {const sl=Math.hypot(xr-xe,K.hk-ye),uv=[[r0-OH,0],[r0-OH,sl],[K.zr,sl],[Math.max(r0,zOn(ye)),0]];gq.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,2,0,2,3].flatMap(k=>uv[k]),2));}
-            const m=new THREE.Mesh(gq,rm);m.castShadow=true;m.receiveShadow=true;grp.add(m);}
-        }else bx(u0,u1,ht,ht+T,r0,r1,flatM);
+            takYta(grp,gq,rm);}
+        }else bx(u0,u1,ht,ht+T,r0,r1,[flatM,flatM,flatM,inM,flatM,flatM]);
         if(hr(r1)<ht-1)bx(u0,u1,hr(r1),ht,r1-T,r1,wm);
       }
       for(let i=n0;i<grp.children.length;i++)grp.children[i].userData.rel=e.id; // går att dra i 3D
     }
     if(showR&&R.type==='sadel'&&pi===0&&!R.pen&&(pk==='panna'||pk==='plat')){ // nockpannor respektive nockplåt
       const rr=pk==='panna'?110:45,n=pk==='panna'?Math.max(1,Math.round((G.L+g0+g1)/400)):1,l=(G.L+g0+g1)/n;
-      for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(rr*M,(pk==='panna'?rr*.88:rr)*M,l*M,14),flatM);m.rotation.z=Math.PI/2;m.position.set(((i+.5)*l-g0)*M,(h0+G.sTot*sA-(pk==='panna'?45:20))*M,G.sTot*cA*M);m.castShadow=true;m.receiveShadow=true;grp.add(m);}}
+      for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(rr*M,(pk==='panna'?rr*.88:rr)*M,l*M,14,1,true,0,Math.PI),flatM);m.rotation.z=Math.PI/2;m.position.set(((i+.5)*l-g0)*M,(h0+G.sTot*sA-Math.min(pk==='panna'?45:20,rr*.8*G.tan))*M,G.sTot*cA*M);m.castShadow=true;m.receiveShadow=true;grp.add(m);}}
     roofGroup.add(grp);
   });
   // osynligt tak för solstudie när inget tak är ritat
