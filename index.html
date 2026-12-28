@@ -138,6 +138,10 @@ details.catGrp{border-top:1px solid var(--line);padding:4px 0}details.catGrp[hid
 #lenWrap input{width:90px;padding:2px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
 .paneTitle{position:absolute;right:10px;top:8px;font-size:12px;color:var(--mute);pointer-events:none}
 .paneBtns{position:absolute;right:10px;top:26px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+#povBar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px;width:max-content;max-width:calc(100% - 20px);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12.5px}
+#povBar[hidden]{display:none}#povBar label{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px 5px;max-width:100%}#povBar input[type=range]{flex:0 1 110px;width:110px;min-width:40px}#povBar input[type=number]{width:54px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+#p3.pov #bCenter,#p3.pov #bTop,#p3.pov #cutBox{display:none}#p3.pov #c3{cursor:grab;touch-action:none}
+#povPad{display:none}html.touch #p3.pov #povPad{display:grid;grid-template-columns:repeat(3,52px);gap:5px;position:absolute;left:12px;bottom:92px}#povPad button{height:52px;font-size:18px;padding:0;opacity:.85;touch-action:none;user-select:none}#povPad button:first-child{grid-column:2}#povPad button:nth-child(2){grid-column:1}
 .row3{display:flex;gap:4px;align-items:center}#bMin3{width:28px;height:28px;padding:0;font-size:16px;line-height:1}
 .paneBtns.min>*:not(.row3),#paneBtns3.min #cutBox{display:none}
 .nav3{display:flex;gap:2px}.nav3 button{width:30px;height:28px;padding:0;display:flex;align-items:center;justify-content:center}
@@ -482,7 +486,7 @@ html.mob.liggande #zoneL,html.mob.liggande #zoneR{left:64px;right:auto;width:min
     <canvas id="c3"></canvas>
     <div class="paneTitle">3D</div>
     <div class="paneBtns" id="paneBtns3">
-      <div class="row3"><button id="bMin3" title="Minimera knapparna">–</button></div>
+      <div class="row3"><button id="bPov" title="Gå in i huset och gå runt med piltangenterna">Gå in</button><button id="bMin3" title="Minimera knapparna">–</button></div>
       <button id="bCenter">Centrera</button>
       <button id="bTop">Ovanifrån</button>
       <button id="bSketch" title="Skissläge: tuschkonturer och ljusa akvarellfärger, som en arkitektskiss">Skiss</button>
@@ -498,6 +502,8 @@ html.mob.liggande #zoneL,html.mob.liggande #zoneR{left:64px;right:auto;width:min
         <input type="range" id="cutVP" min="0" max="100" step="1" value="50">
       </div>
     </div>
+    <div id="povPad" aria-label="Gå"><button data-k="arrowup" aria-label="Framåt">▲</button><button data-k="arrowleft" aria-label="Vrid vänster">◀</button><button data-k="arrowdown" aria-label="Bakåt">▼</button><button data-k="arrowright" aria-label="Vrid höger">▶</button></div>
+    <div id="povBar" hidden><label>Ögonhöjd <input type="range" id="povR" min="80" max="210" step="1" aria-label="Ögonhöjd i cm"> <input type="number" id="povN" min="80" max="210" step="5" aria-label="Ögonhöjd i cm"> cm</label><label title="Gå rakt igenom väggar, t.ex. om det saknas dörrar"><input type="checkbox" id="povF"> Genom väggar</label><button id="povUt">Gå ut (Esc)</button></div>
   </div>
 </section>
 </main>
@@ -1867,7 +1873,9 @@ c2.addEventListener('contextmenu',e=>{e.preventDefault();
      return;}}
   const rid=h&&h.kind==='roof'?h.id:(sel&&sel.kind==='roof'?sel.id:null);
   if(rid!=null){select({kind:'roof',id:rid});roofMenu(e.clientX,e.clientY,rid);}
+  {const p=toWorld(e),it={t:'Gå in här',f:()=>povOn(p)},m=document.getElementById('ctxMenu');if(rid==null)showCtx(e.clientX,e.clientY,[it]);else if(m)ctxAdd(m,it);}
 });
+function ctxAdd(m,it){const d=document.createElement('div');d.style.cssText='padding:5px 14px;cursor:pointer;color:#1f2430;white-space:nowrap';d.textContent=it.t;d.onmouseenter=()=>d.style.background='#e8f0e9';d.onmouseleave=()=>d.style.background='';d.onclick=()=>{hideCtx();it.f();};m.append(d);}
 c2.addEventListener('wheel',e=>{e.preventDefault();const r=c2.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
   const wx=mx/view.z+view.x,wy=my/view.z+view.y,f=e.deltaY<0?1.15:1/1.15;view.z=Math.max(0.005,Math.min(2,view.z*f));view.x=wx-mx/view.z;view.y=wy-my/view.z;draw();},{passive:false});
 c2.addEventListener('pointerdown',e=>{
@@ -2874,7 +2882,7 @@ buildIkPanel('kok');buildIkPanel('garderob');
 /* =========================================================
    3D
    ========================================================= */
-let renderer,scene,camera,controls,wallGroup,furnGroup,roofGroup,sunLight,hemi,floor,ray,ndc,dragPlane,drag3=null;
+var POV={on:false};let renderer,scene,camera,controls,wallGroup,furnGroup,roofGroup,sunLight,hemi,floor,ray,ndc,dragPlane,drag3=null;
 const c3=$('#c3');
 function init3(){
   if(typeof THREE==='undefined'){$('#p3').insertAdjacentHTML('beforeend','<div class="empty" style="padding:50px 20px">3D-biblioteket kunde inte laddas. Lägg mappen lib bredvid programfilen, eller starta en gång med internet.</div>');return false;}
@@ -2911,7 +2919,7 @@ function init3(){
 }
 function resize3(){if(!renderer)return;const p=$('#p3');if(!p.offsetWidth)return;renderer.setSize(p.clientWidth,p.clientHeight,false);camera.aspect=p.clientWidth/p.clientHeight;camera.updateProjectionMatrix();}
 function centerCam(top){
-  if(!renderer)return;const b=bbox(),cx=(b.x0+b.x1)/2*M,cz=(b.y0+b.y1)/2*M,r=Math.max(b.x1-b.x0,b.y1-b.y0)*M||5;
+  if(!renderer)return;if(POV.on)povOff();const b=bbox(),cx=(b.x0+b.x1)/2*M,cz=(b.y0+b.y1)/2*M,r=Math.max(b.x1-b.x0,b.y1-b.y0)*M||5;
   controls.target.set(cx,0,cz);
   if(top)camera.position.set(cx,r*1.9,cz+0.01);else camera.position.set(cx+r*0.9,r*1.1,cz+r*1.3);
   controls.update();
@@ -3197,7 +3205,7 @@ function open3D(grp,o,x0,x1,top,wt){
   // trycke båda sidor, 1000 mm över golv (antagande), 70 mm från låskanten
   const hx=hs*(lw-75),hy=1000-iy0;
   for(const s of [1,-1]){B(hx,hy,lz+s*(LT/2+5),52,52,8,hdl,piv);B(hx-hs*55,hy,lz+s*(LT/2+28),130,18,18,hdl,piv);B(hx,hy,lz+s*(LT/2+16),16,16,24,hdl,piv);}
-  if(o.open)piv.rotation.y=-sd*hs*Math.PI/2;
+  piv.userData.piv={id:o.id,a:-sd*hs*Math.PI/2};if(o.open)piv.rotation.y=-sd*hs*Math.PI/2;
   // tröskel
   B(cx,y0+6,0,x1-x0-2*K,12,wt,MS('#c9b896',.6));
 }
@@ -3904,10 +3912,11 @@ function up3(e){
 function loop(){
   requestAnimationFrame(loop);
   if(!renderer)return;
-  if(dirty.walls)buildWalls();
+  if(dirty.walls){buildWalls();POV.doors=null;}
   if(dirty.furn)buildFurn();
   if(sunDirty)applySun();
-  controls.update();renderer.render(scene,camera);
+  if(POV.on)povStep();else controls.update();
+  renderer.render(scene,camera);
 }
 
 /* ---------- el, belysning och VS ----------
@@ -4639,7 +4648,7 @@ function renderCutUI(){
 }
 function updateCut(){
   $('#cutHL').textContent=Math.round(cut.h)+' mm';
-  if(!renderer)return;
+  if(!renderer||POV.on)return; // i gå-läget är genomskärningen av
   const b=bbox(),V=THREE.Vector3;cutPlanes.length=0;
   if(cut.hOn)cutPlanes.push(new THREE.Plane(new V(0,-1,0),cut.h*M));
   if(cut.vMode){
@@ -5672,6 +5681,7 @@ const MENUS=[
    {t:'Ta bort markerat',kb:'Delete',f:removeSel,dis:!sel&&!multi.length}]],
  ['Visa',()=>{const v=document.body.className.replace('v-','');return[
    {t:'Delad (plan + 3D)',chk:v==='split',f:()=>document.querySelector('#viewSeg [data-v="split"]').click()},{t:'Bara plan',chk:v==='plan',f:()=>document.querySelector('#viewSeg [data-v="plan"]').click()},{t:'Bara 3D',chk:v==='3d',f:()=>document.querySelector('#viewSeg [data-v="3d"]').click()},'-',
+   {t:POV.on?'Gå ut ur huset':'Gå in i huset (gå runt med pilarna)',f:()=>POV.on?povOff():povOn()},'-',
    {t:'Befintligt',chk:curState()==='bef',dis:!S.base,f:()=>setViewState('bef')},{t:'Ändringar',chk:curState()==='diff',f:()=>setViewState('diff')},{t:'Nytt',chk:curState()==='ny',f:()=>setViewState('ny')},'-',
    {t:'El och belysning',chk:S.showEl!==false,f:()=>toggleVis('showEl')},{t:'VS',chk:S.showVs!==false,f:()=>toggleVis('showVs')},{t:'Ventilation',chk:S.showVent!==false,f:()=>toggleVis('showVent')},{t:'Möbler',chk:S.showFurn!==false,f:toggleFurn},{t:'Beskrivande text i planen',chk:S.showText!==false,f:toggleText},{t:'Tak',chk:!S.hideRoofs,f:clickId('bRoofs')},{t:'Andra plan (nedtonat)',chk:S.showOther!==false,f:()=>{S.showOther=S.showOther===false;persist();renderLvBar();draw();}},'-',
    ...PANELS.map(p=>({t:'Panel: '+p.t,chk:LAY[p.zone]===p.id,f:()=>{LAY[p.zone]=LAY[p.zone]===p.id?null:p.id;applyLayout();}})),'-',
@@ -7140,6 +7150,115 @@ function ritRender(){
 const ritMenu=()=>[{t:'Befintlig ritning…',dis:!S.base,f:()=>setTab('rbef')},{t:'Ändringsritning…',dis:!S.base,f:()=>setTab('rdiff')}];
 function printMenu(b){const r=b.getBoundingClientRect();showCtx(Math.max(4,Math.min(r.left,innerWidth-250)),r.bottom+2,[{t:'Det som visas',kb:'Ctrl+P',f:()=>printCur()},'-',...ritMenu()]);}
 /* ===RITNING-SLUT=== */
+/* ===GÅLÄGE-START=== */
+/* ---------- gå in i huset: ögonhöjd, piltangenter, väggar stoppar, dörrar öppnas när man kommer nära, trappor går att gå i ----------
+   POV: x,y (mm i planen), z = golvhöjd där man står, yaw (0 = uppåt i planen, medurs), pitch. Inget sparas i projektet. */
+const LSE='byggtjanst-ogonhojd',POVR=180,POVSTEG=450;
+Object.assign(POV,{x:0,y:0,z:0,ze:0,yaw:0,pitch:0,lv:null,eye:Math.max(800,Math.min(2100,+localStorage.getItem(LSE)||1600)),fri:false,k:new Set(),vf:0,vs:0,vt:0,t:0,td:0,doors:null,prj:null,save:null});
+/* golvet under punkten: högsta golv eller trappsteg som går att kliva upp på från höjden z. null = för stort fall */
+function povFloor(p,z){
+  let best=null;const add=h=>{if(h<=z+POVSTEG&&(best===null||h>best))best=h;};
+  const inS=st=>p.x>=st.x&&p.x<=st.x+st.w&&p.y>=st.y&&p.y<=st.y+st.d,holes=new Set();
+  for(const st of stairs()){if(!inS(st))continue;const up=stairUp(st),b=lvBase(st.lv);if(up)holes.add(up.id);
+    for(const t of stairGeom(st).treads)if(p.x>=t.x0-60&&p.x<=t.x1+60&&p.y>=t.y0-60&&p.y<=t.y1+60)add(b+t.z);}
+  for(const l of S.levels){if(holes.has(l.id))continue;const b=lvBase(l.id),f=S.slabs.find(s=>lvOf(s)===l.id&&s.kind==='floor'&&s.pts.length>2&&inPoly(p,s.pts));add(b+(f?+f.t||0:0));}
+  return best===null||best<z-POVSTEG?null:best;
+}
+const povLv=z=>{let r=S.levels[0].id;for(const l of S.levels)if(lvBase(l.id)<=z+POVSTEG)r=l.id;return r;};
+function povBlocked(p,z){
+  const lv=povLv(z),b=lvBase(lv);
+  for(const w of S.walls){if(lvOf(w)!==lv||Math.max(w.h||0,w.h2||0,w.ph||0)<300)continue;
+    const d=wdir(w),s=(p.x-w.a.x)*d.x+(p.y-w.a.y)*d.y,q=Math.abs(-(p.x-w.a.x)*d.y+(p.y-w.a.y)*d.x);if(q>w.t/2+POVR||s<-POVR||s>d.L+POVR)continue;
+    // hela väggar mellan dörrarna
+    const dr=S.open.filter(o=>o.wall===w.id&&o.kind==='door'&&(o.sill||0)<300).map(o=>[o.c-o.w/2,o.c+o.w/2]).sort((a,c)=>a[0]-c[0]);let from=0;const seg=[];
+    for(const[a,c]of dr){if(a>from)seg.push([from,a]);from=Math.max(from,c);}if(from<d.L)seg.push([from,d.L]);
+    const dq=Math.max(0,q-w.t/2);for(const[a,c]of seg)if(Math.hypot(Math.max(a-s,0,s-c),dq)<POVR)return true;}
+  // under en trappa där huvudet inte går fritt
+  for(const st of stairs()){const sb=lvBase(st.lv);if(p.x<st.x||p.x>st.x+st.w||p.y<st.y||p.y>st.y+st.d)continue;
+    for(const t of stairGeom(st).treads)if(p.x>=t.x0&&p.x<=t.x1&&p.y>=t.y0&&p.y<=t.y1&&sb+t.z>z+POVSTEG&&sb+t.z<z+POV.eye+100)return true;}
+  return false;
+}
+function povMove(dx,dy){
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/60));let moved=false;
+  const go=(x,y)=>{const p={x,y},fl=povFloor(p,POV.z);if(!POV.fri&&(fl===null||povBlocked(p,fl)))return false;POV.x=x;POV.y=y;if(fl!==null)POV.z=fl;moved=true;return true;};
+  for(let i=0;i<n;i++){const a=dx/n,b=dy/n;if(!go(POV.x+a,POV.y+b)){const u=Math.abs(a)>.01&&go(POV.x+a,POV.y),v=Math.abs(b)>.01&&go(POV.x,POV.y+b);if(!u&&!v)break;}} // glider längs väggen
+  return moved;
+}
+function povStart(){ // största rummet på planet, med blicken åt det håll där det är längst fri sikt
+  let p=null;const R=roomAreas();if(R.length)p=R.reduce((a,r)=>r.floor>a.floor?r:a);
+  if(!p){const b=bbox();p={x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2};}
+  return{x:p.x,y:p.y};
+}
+function povLook(){let best=-1;for(let i=0;i<16;i++){const a=i*Math.PI/8;let d=0;while(d<12000&&!povBlocked({x:POV.x+Math.sin(a)*d,y:POV.y-Math.cos(a)*d},POV.z))d+=150;if(d>best+1){best=d;POV.yaw=a;}}}
+function povOn(at){
+  if(!renderer){alert('3D-vyn behövs för att gå in i huset.');return;}
+  if(!S.walls.length){alert('Rita väggar först, så finns det något att gå in i.');return;}
+  if(curTab()!=='bef'&&curTab()!=='diff'&&curTab()!=='ny')setTab('ny');
+  if(!$('#p3').offsetWidth)document.querySelector('#viewSeg [data-v="'+(KOMP?'3d':'split')+'"]').click();
+  if(tool!=='select')setTool('select');select(null);
+  if(!POV.on)POV.save={p:camera.position.clone(),t:controls.target.clone(),fov:camera.fov};
+  const kvar=!at&&POV.prj===S.name&&POV.lv===S.cur&&!povBlocked(POV,POV.z);
+  if(!kvar){const p=at||povStart();POV.x=p.x;POV.y=p.y;const b=lvBase(S.cur),fl=povFloor(p,b);POV.z=fl===null?b:fl;POV.pitch=0;povLook();}
+  Object.assign(POV,{on:true,prj:S.name,lv:S.cur,ze:POV.z,vf:0,vs:0,vt:0,t:0,doors:null});POV.k.clear();
+  controls.enabled=false;camera.fov=65;camera.updateProjectionMatrix();cutPlanes.length=0;
+  $('#p3').classList.add('pov');$('#povBar').hidden=false;$('#bPov').textContent='Gå ut';if(document.activeElement)document.activeElement.blur();
+  $('#hint').textContent='Pil upp/ned: gå · vänster/höger: vrid · A/D: sidsteg · Skift: snabbare · dra med musen: se dig omkring · PgUp/PgDn: byt plan · Esc: gå ut';
+  povCam();draw();
+}
+function povOff(){
+  if(!POV.on)return;POV.on=false;POV.k.clear();povDoors(true);
+  const s=POV.save;camera.fov=s.fov;camera.updateProjectionMatrix();camera.position.copy(s.p);controls.target.copy(s.t);controls.enabled=true;controls.update();
+  updateCut();$('#p3').classList.remove('pov');$('#povBar').hidden=true;$('#bPov').textContent='Gå in';$('#hint').textContent=HINTS[tool]||'';draw();
+}
+function povCam(){
+  const c=Math.cos(POV.pitch),e=(POV.ze+POV.eye)*M;camera.position.set(POV.x*M,e,POV.y*M);
+  controls.target.set(POV.x*M+Math.sin(POV.yaw)*c,e+Math.sin(POV.pitch),POV.y*M-Math.cos(POV.yaw)*c);camera.up.set(0,1,0);camera.lookAt(controls.target);
+}
+/* dörrblad inom 1,2 m svänger upp och stängs igen när man gått förbi. Dörrens inställning ändras inte. */
+function povDoors(reset,dt){
+  if(!POV.doors){POV.doors=[];if(wallGroup)wallGroup.traverse(n=>{if(n.userData.piv)POV.doors.push(n);});}
+  for(const n of POV.doors){const q=n.userData.piv,o=S.open.find(x=>x.id===q.id);if(!o)continue;let til=o.open?q.a:0;
+    if(!reset){const G=openGeom(o);if(G&&lvOf(G.w)===POV.lv&&Math.hypot(G.cx-POV.x,G.cy-POV.y)<1200)til=q.a;}
+    n.rotation.y=reset?til:n.rotation.y+Math.max(-dt*3.2,Math.min(dt*3.2,til-n.rotation.y));}
+}
+function povLevel(d){const i=S.levels.findIndex(l=>l.id===POV.lv)+d,l=S.levels[i];if(!l)return;const b=lvBase(l.id);POV.z=b;const fl=povFloor(POV,b);
+  if(fl!==null)POV.z=fl;setLevel(l.id);POV.lv=l.id;if(povBlocked(POV,POV.z)){const p=povStart();POV.x=p.x;POV.y=p.y;POV.z=b;}POV.ze=POV.z;draw();}
+function povStep(){
+  const now=performance.now(),dt=Math.min(.1,POV.t?(now-POV.t)/1000:.016),K=POV.k,has=(...a)=>a.some(k=>K.has(k))?1:0;POV.t=now;
+  const v=has('shift')?3000:1400,e=Math.min(1,dt*10),x0=POV.x,y0=POV.y,a0=POV.yaw;
+  POV.vf+=((has('arrowup','w')-has('arrowdown','s'))*v-POV.vf)*e;POV.vs+=((has('d')-has('a'))*v*.8-POV.vs)*e;POV.vt+=((has('arrowright')-has('arrowleft'))*1.7-POV.vt)*e;
+  if(Math.abs(POV.vt)>.01)POV.yaw+=POV.vt*dt;
+  if(Math.abs(POV.vf)+Math.abs(POV.vs)>5){const s=Math.sin(POV.yaw),c=Math.cos(POV.yaw);povMove((s*POV.vf+c*POV.vs)*dt,(-c*POV.vf+s*POV.vs)*dt);}
+  POV.ze+=(POV.z-POV.ze)*Math.min(1,dt*9);
+  const lv=povLv(POV.z);if(lv!==POV.lv){POV.lv=lv;setLevel(lv);}
+  povDoors(false,dt);povCam();
+  if((POV.x!==x0||POV.y!==y0||POV.yaw!==a0||POV.dirty)&&now-POV.td>60){POV.td=now;POV.dirty=false;if($('#p2').offsetWidth)draw();}
+}
+// markering i planen: var man står och vart man tittar
+{const _d=draw;draw=function(){_d.apply(this,arguments);if(!POV.on||!W||S.cur!==POV.lv)return;const px=1/view.z,r=9*px,a=POV.yaw-Math.PI/2,h=.55;
+  g.save();g.setTransform(dpr,0,0,dpr,0,0);g.scale(view.z,view.z);g.translate(-view.x,-view.y);
+  g.fillStyle='rgba(214,51,108,.18)';g.beginPath();g.moveTo(POV.x,POV.y);g.arc(POV.x,POV.y,60*px,a-h,a+h);g.closePath();g.fill();
+  g.fillStyle='#d6336c';g.strokeStyle='#fff';g.lineWidth=2*px;g.beginPath();g.arc(POV.x,POV.y,r,0,7);g.fill();g.stroke();g.restore();};}
+{const p3=$('#p3'),KEYS=['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'],falt=()=>{const a=document.activeElement;return a&&(/^(SELECT|TEXTAREA)$/.test(a.tagName)||(a.tagName==='INPUT'&&a.type!=='checkbox'));},syns=()=>POV.on&&p3.offsetWidth&&['bef','diff','ny'].includes(curTab());
+ addEventListener('keydown',e=>{if(!syns()||falt()||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+   if(k==='shift'){POV.k.add(k);return;}
+   if(k==='escape'){if(document.getElementById('ctxMenu'))return;povOff();}else if(k==='pageup')povLevel(1);else if(k==='pagedown')povLevel(-1);else if(KEYS.includes(k))POV.k.add(k);else return;
+   e.preventDefault();e.stopImmediatePropagation();},true);
+ addEventListener('keyup',e=>POV.k.delete(e.key.toLowerCase()),true);addEventListener('blur',()=>POV.k.clear());
+ // dra = se sig omkring. Fångas före markera/rotera, så att inget flyttas av misstag
+ let dr=null;const mine=e=>POV.on&&e.target===c3,stop=e=>{e.stopImmediatePropagation();e.preventDefault();};
+ p3.addEventListener('pointerdown',e=>{if(!mine(e))return;stop(e);if(document.activeElement)document.activeElement.blur();dr={id:e.pointerId,x:e.clientX,y:e.clientY};try{c3.setPointerCapture(e.pointerId);}catch(_){}},true);
+ p3.addEventListener('pointermove',e=>{if(!mine(e))return;stop(e);if(!dr||dr.id!==e.pointerId)return;const f=camera.fov*Math.PI/180/Math.max(200,c3.clientHeight)*1.3;
+   POV.yaw-=(e.clientX-dr.x)*f;POV.pitch=Math.max(-1.4,Math.min(1.4,POV.pitch+(e.clientY-dr.y)*f));dr.x=e.clientX;dr.y=e.clientY;POV.dirty=true;},true);
+ for(const t of['pointerup','pointercancel'])p3.addEventListener(t,e=>{if(mine(e)){stop(e);dr=null;}},true);
+ for(const t of['wheel','contextmenu','touchstart','touchmove'])p3.addEventListener(t,e=>{if(mine(e))stop(e);},{capture:true,passive:false});
+ $('#bPov').onclick=()=>POV.on?povOff():povOn();$('#povUt').onclick=povOff;
+ const R=$('#povR'),N=$('#povN'),set=(cm,sp)=>{cm=Math.max(80,Math.min(210,Math.round(cm)||160));POV.eye=cm*10;R.value=cm;if(sp!==N)N.value=cm;try{localStorage.setItem(LSE,POV.eye);}catch(_){}};
+ set(POV.eye/10);R.oninput=()=>set(+R.value);R.onchange=()=>R.blur();N.oninput=()=>{if(+N.value>=80&&+N.value<=210)set(+N.value,N);};N.onchange=()=>set(+N.value);N.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){N.blur();e.stopPropagation();}};
+ $('#povF').onchange=e=>{POV.fri=e.target.checked;e.target.blur();};
+ for(const b of document.querySelectorAll('#povPad button')){const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();POV.k.add(k);try{b.setPointerCapture(e.pointerId);}catch(_){}};b.onpointerup=b.onpointercancel=()=>POV.k.delete(k);b.oncontextmenu=e=>e.preventDefault();}
+}
+/* ===GÅLÄGE-SLUT=== */
 /* ===PRODUKTION-SLUT=== */
 /* ---------- det man placerar sitter genomskinligt på markören tills man klickar ----------
    Samma funktioner räknar ut läget för förhandsvisningen och för klicket, så det hamnar där det visas. */
