@@ -4539,7 +4539,8 @@ function renderInk(){
   }
   {const no=groupCount(D.newOps);
    if(no.length)inkTable(box,'Nya dörrar och fönster',['Typ och mått','Antal'],no.map(r=>[r.k,r.n]),[['Summa',no.reduce((a,r)=>a+r.n,0)]],no.map(r=>({ops:r.items,c:'#1a8a3a'})));
-   else note(S.base?'Inga nya dörrar eller fönster.':'');}
+   else note(S.base?'Inga nya dörrar eller fönster.':'');
+   const tf=relGrp();if(tf.length)inkTable(box,'Nya takfönster och takkupor',['Typ och mått','Antal'],tf,[['Summa',tf.reduce((a,r)=>a+r[1],0)]]);}
   // 5 material
   sec('5. Material till nya väggar');
   const spill=S.ink&&S.ink.spill!=null?S.ink.spill:10;
@@ -6742,6 +6743,7 @@ function kalkRows(){
   for(const[k,v]of vt)add('Bygg','v:'+k,'Vägg: '+k+' (brutto, en sida)','m²',v);
   const gm=new Map();for(const s of nFloors)sum(gm,s.mat||'Ej angivet',polyArea(s.pts)/1e6);for(const[k,v]of gm)add('Bygg','g:'+k,'Golv: '+k,'m²',v);
   add('Bygg','dorr','Dörrar','st',nOpen.filter(o=>o.kind==='door'&&!o.fd).length);add('Bygg','fonster','Fönster och fönsterdörrar','st',nOpen.filter(o=>o.kind!=='door'||o.fd).length);
+  for(const[k,v]of relGrp())add('Bygg','tf:'+k,k,'st',v);
   add('Bygg','trappa','Trappor','st',nStairs.length);
   let hl=0;for(const st of nStairs)for(const L of stairRails(st))for(let i=1;i<L.length;i++)hl+=Math.hypot(L[i].x-L[i-1].x,L[i].y-L[i-1].y,L[i].z-L[i-1].z)/1000;add('Bygg','handl','Handledare (trappor)','m',hl);
   const rl=new Map();for(const r of nRails)sum(rl,RAILT[r.typ]||'Räcke',gLen(r.pts)/1000);for(const[k,v]of rl)add('Bygg','r:'+k,k,'m',v);
@@ -6842,6 +6844,9 @@ function kalkRender(){
   const inp=(key,lab,ph)=>{const r=document.createElement('div');r.className='row';const l=document.createElement('label');l.textContent=lab;const i=document.createElement('input');i.type='text';i.value=K[key]||'';i.placeholder=ph||'';i.onchange=()=>{K[key]=i.value.trim();persist();kalkRender();};r.append(l,i);op.append(r);};
   h('Kalkyl: indata');inp('tim','Timpris arbete (kr/h)','eget pris');inp('pal','Påslag / risk (%)','0');
   const n=document.createElement('div');n.className='note';n.textContent=(S.base?'Visar bara det som är nytt jämfört med sparat befintligt ('+S.base.date+'). ':'Inget befintligt är sparat, så allt i modellen räknas som nytt. ')+'Mängderna kommer ur modellen. Skriv egna à-priser (material/UE per enhet) och arbetstid per enhet. Programmet har inga priser inlagda. Tomma rader räknas inte.';op.append(n);
+  if(S.base&&relAll().length){h('Takfönster och takkupor');const n3=document.createElement('div');n3.className='note';n3.textContent='Bocka i de som är nya, så räknas de med.';op.append(n3);
+    relAll().forEach(x=>{const l=document.createElement('label'),i=document.createElement('input');l.className='pchk';i.type='checkbox';i.checked=relNy(x);i.onchange=()=>{prodOpts().ny['r'+x.id]=i.checked;persist();kalkRender();};const lv=S.levels.length>1?S.levels.find(v=>v.id===lvOf(roofById(x.roof))):null;l.append(i,relNamn(x)+(lv?' ('+lv.name+')':''));op.append(l);});}
+
   const C=kalkCalc(),b=document.createElement('div');b.className='btns';
   b.append(mkBtn('Exportera CSV (Excel)',()=>{const rows=[['Grupp','Post','Mängd','Enhet','À-pris (kr)','Tid (h/enhet)','Summa (kr)']].concat(C.rows.map(r=>[r.grp,r.t,nf(r.q,2),r.u,r.ap==null?'':nf(r.ap,2),r.h==null?'':nf(r.h,2),r.s==null?'':nf(r.s,0)]));
     rows.push([],['','Summa','','','','',nf(C.tot,0)],['','Påslag '+nf(C.pal*100,0)+' %','','','','',nf(C.tot2-C.tot,0)],['','Totalt','','','','',nf(C.tot2,0)]);
@@ -6853,7 +6858,7 @@ function kalkRender(){
     const ts=document.createElement('td');ts.className='num';ts.textContent=r.s==null?'':nf(r.s,0);tr.append(ts);t.append(tr);}
   const foot=(lab,v)=>{const tr=document.createElement('tr');tr.className='sum';tr.innerHTML=`<td></td><td><b>${esc(lab)}</b></td><td></td><td></td><td></td><td></td><td class="num"><b>${v}</b></td>`;t.append(tr);};
   foot('Summa',nf(C.tot,0));if(C.pal)foot('Påslag '+nf(C.pal*100,0)+' %',nf(C.tot2-C.tot,0));foot('Totalt exkl. moms',nf(C.tot2,0));
-  card.append(t);const n2=document.createElement('div');n2.className='note';n2.textContent=(S.base?'Bara nytt: nya väggdelar, öppningar, el, VS och ventilation enligt Ändringar. Golv, trappor och räcken: det som är ändrat mot befintligt, eller det du bockat som nytt under Produktion (Vad är nytt?). ':'')+'Väggarea = mittlinje × medelhöjd, utan avdrag för öppningar. Markmängder enligt lagren under Trädgårdsritning (antaganden). Kontrollera mängderna innan priset används.';card.append(n2);box.append(card);
+  card.append(t);const n2=document.createElement('div');n2.className='note';n2.textContent=(S.base?'Bara nytt: nya väggdelar, öppningar, el, VS och ventilation enligt Ändringar. Golv, trappor, räcken, takfönster och takkupor: det som är ändrat mot befintligt, eller det du bockat som nytt under Produktion (Vad är nytt?). ':'')+'Väggarea = mittlinje × medelhöjd, utan avdrag för öppningar. Markmängder enligt lagren under Trädgårdsritning (antaganden). Kontrollera mängderna innan priset används.';card.append(n2);box.append(card);
 }
 function anaPrint(){const box=$('#docSheets');const w=window.open('','_blank');if(!w){alert('Utskriften blockerades. Tillåt popup-fönster.');return;}
   w.document.write('<!doctype html><meta charset="utf-8"><title>'+esc((S.name||'Projekt')+' – '+$('#docTitle').textContent)+'</title><style>body{font:12px Arial,sans-serif;margin:15mm}h2{font-size:16px}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #bbb;padding:3px 5px;text-align:left}.num{text-align:right}.note{color:#444;margin:4px 0}input{border:0;width:70px}details{display:block}details>*{display:block}.anaCard{break-inside:avoid;margin-bottom:10mm}</style>'+box.innerHTML);
@@ -6932,6 +6937,10 @@ const PSRC={els:['Elsäkerhetsverket: vad får jag göra själv med el?','https:
 const PWHO={sj:['Kan göras själv','#2f7d4f'],el:['Registrerat elinstallationsföretag','#b45309'],vvs:['VVS-företag','#1d5fa8'],vat:['Behörigt våtrumsföretag','#1d5fa8'],kon:['Konstruktör / kommun','#a32135'],bada:['Själv + fackman','#6b4a9b']};
 const prodOpts=()=>S.prod=Object.assign({done:{},note:{},ny:{},ar:'',spel:10,saga:true,dolj:false},S.prod||{});
 const prodNy=id=>{const v=prodOpts().ny[id];return v==null?!S.base:v;}; // golv, trappor, tak och inredning finns inte i det sparade befintliga: väljs för hand
+// takfönster och takkupor: bocken under Vad är nytt? går först, annars jämförs med sparat befintligt
+const relNy=x=>{const v=prodOpts().ny['r'+x.id];if(v!=null)return v;if(!S.base)return true;const o=(S.base.rel||[]).find(y=>y.id===x.id);return S.base.rel?!o||JSON.stringify(o)!==JSON.stringify(x):false;};
+const relAll=()=>(S.rel||[]).filter(x=>roofById(x.roof)),relNamn=x=>x.kind==='skylight'?'Takfönster '+Math.round(x.w)+' × '+Math.round(x.l)+' mm':'Takkupa '+Math.round(x.w)+' mm bred'+(x.ww>0&&x.wh>0?' (inkl. fönster '+Math.round(x.ww)+' × '+Math.round(x.wh)+' mm)':'');
+const relGrp=()=>{const m=new Map();for(const x of relAll().filter(relNy))m.set(relNamn(x),(m.get(relNamn(x))||0)+1);return[...m];};
 const pHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36);};
 const pmm=v=>Math.round(v)+' mm',nf1=v=>String(Math.round(v*10)/10).replace('.',','),pDir=d=>Math.abs(d.x)>=Math.abs(d.y)?(d.x>0?'höger':'vänster'):(d.y>0?'nedåt':'uppåt');
 const pTo=d=>{const t=pDir(d);return(/höger|vänster/.test(t)?'åt '+t:t)+' i planen';};
@@ -6998,7 +7007,7 @@ function prodSteps(){
     return[g.rooms.length>1?'mellan '+g.rooms.join(' och '):g.rooms.length?'i '+g.rooms[0]:'',(l!=null?'kanten '+pmm(l-r.o.w/2)+' från hörnet '+pTo(b):'kanten '+pmm(r.o.c-r.o.w/2)+' från väggens ände '+pTo(b))].filter(Boolean).join(', ');};
   // märkning D1, F1 … och en karta per plan för en lista med dörrar och fönster
   const oT=l=>{let d=0,f=0;return l.map(r=>r.o.kind==='door'?'D'+(++d):'F'+(++f));},oMap=(l,c,ws)=>{const t=oT(l);return ids.map(lv=>{const o=l.map((r,i)=>({r,t:t[i],c})).filter(x=>lvOf(x.r.w)===lv);return o.length?(ids.length>1?'<div class="note"><b>'+esc(lvN(lv))+'</b></div>':'')+pMap(lv,{ops:o,ws}):'';}).join('');},oMt='D = dörr, F = fönster. Bågen visar åt vilket håll dörren öppnas.';
-  const fl=S.slabs.filter(f=>f.kind==='floor'&&f.pts.length>2),nf=fl.filter(f=>prodNy('f'+f.id)),st=stairs().filter(s=>prodNy('s'+s.id)),rel=(S.rel||[]).filter(r=>prodNy('r'+r.id)),bm=beams(),demB=D.demol.length||nyHal.length||st.length;
+  const fl=S.slabs.filter(f=>f.kind==='floor'&&f.pts.length>2),nf=fl.filter(f=>prodNy('f'+f.id)),st=stairs().filter(s=>prodNy('s'+s.id)),rel=relAll().filter(relNy),bm=beams(),demB=D.demol.length||nyHal.length||st.length;
   const under=(s,g,ny)=>fl.filter(f=>lvOf(f)===lvOf(s.w)&&prodNy('f'+f.id)===ny&&[.1,.3,.5,.7,.9].some(k=>{const c=s.from+s.len*k;return[-1,0,1].some(q=>inPoly({x:s.w.a.x+g.d.x*c+g.n.x*q*(s.w.t/2+100),y:s.w.a.y+g.d.y*c+g.n.y*q*(s.w.t/2+100)},f.pts));}));
   const F=['1. Innan du börjar','2. Frånkoppling och rivning','3. Bärning, öppningar och trapphål','4. Golv, stomme och fönster','5. El, VS och ventilation i väggarna','6. Isolera och stäng väggarna','7. Ytskikt, golv och dörrar','8. Montage och inkoppling','9. Slutkontroll'];
   // 1
@@ -7088,8 +7097,8 @@ function prodRender(){
   h('Förutsättningar');op.append(mkRow('Husets byggår',mkTxt(O.ar,v=>{O.ar=v.trim();re();},'t.ex. 1974')));chk('Såga upp befintligt golv under nya väggar',O.saga,v=>O.saga=v);
   if(O.saga)op.append(mkRow('Spel per sida (mm)',mkNum('pspel',O.spel,v=>{O.spel=Math.max(0,v);re();})));
   const ln=x=>S.levels.length>1?' ('+(S.levels.find(l=>l.id===lvOf(x))||{}).name+')':'';
-  const it=[...S.slabs.filter(f=>f.kind==='floor'&&f.pts.length>2).map(f=>['f'+f.id,'Golv: '+(f.name||'namnlöst')+ln(f)]),...stairs().map((s,i)=>['s'+s.id,'Trappa '+(i+1)]),...(S.rel||[]).map((r,i)=>['r'+r.id,(r.fh?'Takkupa ':'Takfönster ')+(i+1)]),...rails().map((r,i)=>['k'+r.id,'Räcke '+(i+1)]),...[['ikkok','Kök',f=>f.ik.g!=='garderob'],['ikgarderob','Garderob',f=>f.ik.g==='garderob']].filter(x=>S.furn.some(f=>f.ik&&x[2](f)))];
-  if(it.length){h('Vad är nytt?');note('Golv, trappor, tak och inredning sparas inte i det befintliga tillståndet. Bocka i det som ska göras nytt.');for(const[id,t]of it)chk(t,prodNy(id),v=>O.ny[id]=v);}
+  const it=[...S.slabs.filter(f=>f.kind==='floor'&&f.pts.length>2).map(f=>['f'+f.id,'Golv: '+(f.name||'namnlöst')+ln(f)]),...stairs().map((s,i)=>['s'+s.id,'Trappa '+(i+1)]),...relAll().map((r,i)=>['r'+r.id,(r.fh?'Takkupa ':'Takfönster ')+(i+1),relNy(r)]),...rails().map((r,i)=>['k'+r.id,'Räcke '+(i+1)]),...[['ikkok','Kök',f=>f.ik.g!=='garderob'],['ikgarderob','Garderob',f=>f.ik.g==='garderob']].filter(x=>S.furn.some(f=>f.ik&&x[2](f)))];
+  if(it.length){h('Vad är nytt?');note('Bocka i det som ska göras nytt. Takfönster och takkupor som skiljer sig från sparat befintligt är redan ibockade.');for(const[id,t,ny]of it)chk(t,typeof ny==='boolean'?ny:prodNy(id),v=>O.ny[id]=v);}
   {const b=document.createElement('div');b.className='btns';b.append(mkBtn('Rensa alla bockar',()=>{if(confirm('Ta bort alla avbockningar i guiden?')){O.done={};re();}},'danger'));op.append(b);}
   const t0=document.createElement('div');t0.className='anaCard';t0.innerHTML='<h2>Produktion'+(S.name?' – '+esc(S.name):'')+'</h2>';
   note((S.base?'Guiden bygger på skillnaden mellan sparat befintligt ('+S.base.date+') och nytt.':'Inget befintligt tillstånd är sparat, så allt i modellen räknas som nytt och ingen rivning visas. Spara det befintliga under Inköp & rivning för att få med rivningen.')+' Mått och platser är hämtade ur modellen: mät på plats. Arbetsråden är allmänna och ersätter inte tillverkarens anvisning, konstruktör eller behörig installatör. Klippen är valda efter titel och kanal och är inte granskade i detalj.',t0);
