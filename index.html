@@ -4420,10 +4420,10 @@ function inkDiff(){
   for(const X of bw)for(const[a,b]of unc(X,cw))demol.push(seg(X,a,b,bo));
   for(const X of cw)for(const[a,b]of(B?unc(X,bw):[[0,wdir(X).L]]))added.push(seg(X,a,b,co));
   const pos=(ws,o)=>{const w=ws.find(x=>x.id===o.wall);if(!w)return null;const d=wdir(w);return{x:w.a.x+d.x*o.c,y:w.a.y+d.y*o.c,w};};
-  const used=new Set(),remOps=[],newOps=[];
+  const used=new Set(),remOps=[],newOps=[],keptOps=[];
   for(const o of bo){const p=pos(bw,o);if(!p)continue;
     const m=co.find(q=>!used.has(q.id)&&q.kind===o.kind&&!q.fd===!o.fd&&Math.abs(q.w-o.w)<5&&(o.fd||(Math.abs(q.h-o.h)<5&&Math.abs((q.sill||0)-(o.sill||0))<5))&&(()=>{const r=pos(cw,q);return r&&Math.hypot(r.x-p.x,r.y-p.y)<30;})());
-    if(m)used.add(m.id);else remOps.push({o,w:p.w,p});}
+    if(m){used.add(m.id);keptOps.push({o:m,b:o});}else remOps.push({o,w:p.w,p});}
   for(const q of co){if(used.has(q.id))continue;const p=pos(cw,q);if(p)newOps.push({o:q,w:p.w,p});}
   // el och belysning: samma typ, antal, höjd och läge (±30 mm) = oförändrad
   const pe=(ws,e)=>{if(e.wall==null)return{x:e.x,y:e.y};const w=ws.find(x=>x.id===e.wall);if(!w)return null;const d=wdir(w),s=e.side||1;return{x:w.a.x+d.x*e.c-d.y*s*w.t/2,y:w.a.y+d.y*e.c+d.x*s*w.t/2};};
@@ -4432,7 +4432,7 @@ function inkDiff(){
     const m=els().find(q=>!usedE.has(q.id)&&q.lv===b.lv&&q.kind===b.kind&&(q.n||1)===(b.n||1)&&Math.abs((q.z||0)-(b.z||0))<5&&(()=>{const r=pe(cw,q);return r&&Math.hypot(r.x-p.x,r.y-p.y)<30;})());
     if(m){usedE.add(m.id);keptEl.push({e:m,b,p:pe(cw,m)});}else remEl.push({e:b,p});}
   for(const q of els()){if(usedE.has(q.id))continue;const p=pe(cw,q);if(p)newEl.push({e:q,p});}
-  return{has:!!B,demol,added,remOps,newOps,remEl,newEl,keptEl,elBase:!!(B&&B.el)};
+  return{has:!!B,demol,added,remOps,newOps,keptOps,remEl,newEl,keptEl,elBase:!!(B&&B.el)};
 }
 /* planritning: nytt = skrafferat, rivs = röd streckad kontur */
 function drawDiff(g,px,phase){
@@ -7701,6 +7701,99 @@ function vtTaBort(){
  $('#vtKop').onclick=()=>{const d=vtKopia(VT.d);delete d.gid;d.name+=' (kopia)';VT={id:null,bib:false,cb:VT.cb,d,dirty:true};$('#vtBib').checked=true;vtVal();vtUI();};
  $('#vtDel').onclick=vtTaBort;$('#vtNo').onclick=vtStang;$('#vtOk').onclick=vtSpara;addEventListener('resize',()=>{if(VT)vtBild();});}
 /* ===VÄGGTYPER-SLUT=== */
+/* ===BEFNY-START=== högerklick i planen: sätt en del som befintlig eller ny.
+   Befintlig = delen läggs i sparat befintligt (ersätter det som låg där). Ny = delen tas bort ur sparat befintligt. Modellen i Nytt ändras inte. */
+const BN={wall:['Vägg',()=>S.walls],open:['Öppning',()=>S.open],el:['Punkt',()=>els()],pipe:['Ledning',()=>pipes()],
+  slab:['Golv',()=>S.slabs,'slabs','f'],stair:['Trappa',()=>stairs(),'stairs','s'],rail:['Räcke',()=>rails(),'rails','k'],rel:['Takfönster',()=>S.rel,'rel','r'],
+  furn:['Möbel',()=>S.furn,'furn'],roof:['Tak',()=>S.roofs,'roofs'],beam:['Balk',()=>beams(),'beams']};
+const bnObj=m=>BN[m.kind]&&BN[m.kind][1]().find(x=>x.id===m.id),bnKey=k=>BN[k][2]||{wall:'walls',open:'open',el:'el',pipe:'pipes'}[k];
+const bnNamn=(k,o)=>k==='open'?(o.kind==='door'?(o.fd?'Fönsterdörr':'Dörr'):'Fönster'):k==='el'?(isRen(o)?renName(o):EL[o.kind]?EL[o.kind].n:'Punkt'):k==='pipe'?(PIPES[o.sys]?PIPES[o.sys].n:'Ledning'):k==='rel'&&o.kind!=='skylight'?'Takkupa':k==='slab'&&o.kind==='slab'?'Bjälklag':BN[k][0];
+const bnPSig=p=>lvOf(p)+'|'+p.sys+'|'+(p.dim||0)+'|'+(p.z||0)+'|'+(p.pair?1:0)+'|'+JSON.stringify(p.pts.map(q=>[Math.round(q.x),Math.round(q.y)]));
+/* 'ny', 'bef' eller '' (vägg som är delvis ny) */
+function bnLage(m,D){
+  const o=bnObj(m),k=m.kind;if(!o)return null;
+  if(k==='wall'){const n=D.added.filter(s=>s.w.id===o.id).reduce((a,s)=>a+s.len,0);return n<=5?'bef':n>=wdir(o).L-5?'ny':'';}
+  if(k==='open')return D.newOps.some(r=>r.o.id===o.id)?'ny':'bef';
+  if(k==='el'){const r=D.keptEl.find(r=>r.e.id===o.id);return r&&!elChanged(r.b,r.e)?'bef':'ny';}
+  if(k==='pipe')return(S.base.pipes||[]).some(p=>bnPSig(p)===bnPSig(o))?'bef':'ny';
+  const [,,key,pre]=BN[k];if(pre){const v=prodOpts().ny[pre+o.id];if(v!=null)return v?'ny':'bef';}
+  if(!S.base[key])return'bef';
+  const b=S.base[key].find(y=>y.id===o.id);return b&&JSON.stringify(b)===JSON.stringify(o)?'bef':'ny';
+}
+/* var W ligger längs befintlig vägg Y: [från,till] i Y:s mått, eller null */
+function bnLangs(W,Y,dt){
+  if(lvOf(W)!==lvOf(Y)||Math.abs(W.t-Y.t)>dt)return null;const d=wdir(Y),e=wdir(W);if(Math.abs(d.x*e.y-d.y*e.x)>.003)return null;
+  if(Math.abs((W.a.x-Y.a.x)*-d.y+(W.a.y-Y.a.y)*d.x)>Math.abs(W.t-Y.t)/2+2)return null;
+  const p=q=>(q.x-Y.a.x)*d.x+(q.y-Y.a.y)*d.y,a=p(W.a),b=p(W.b),f=Math.max(0,Math.min(a,b)),t=Math.min(d.L,Math.max(a,b));
+  return t-f>5?{f,t,vand:d.x*e.x+d.y*e.y<0}:null;
+}
+/* flytta öppning/punkt från vägg Y till vägg W på samma plats */
+function bnFlytta(o,Y,W){const d=wdir(Y),e=wdir(W),x=Y.a.x+d.x*o.c,y=Y.a.y+d.y*o.c;o.c=(x-W.a.x)*e.x+(y-W.a.y)*e.y;if(d.x*e.x+d.y*e.y<0)o.side=-(o.side||1);o.wall=W.id;}
+/* ta bort väggens sträcka ur befintligt. Resten av den befintliga väggen står kvar med sina öppningar och punkter */
+function bnKlipp(W,bef){
+  const B=S.base,ut=[],fl=[];
+  for(const Y of B.walls){const g=bnLangs(W,Y,bef?1e9:1);if(!g){ut.push(Y);continue;}
+    const L=wdir(Y).L,d=wdir(Y),h1=Y.h,h2=Y.h2>0?Y.h2:Y.h,del=[[0,g.f],[g.t,L]].filter(i=>i[1]-i[0]>5).map(([a,b],i)=>{const w=befJ(Y);if(i||Y.id===W.id)w.id=uid();
+      w.a={x:Y.a.x+d.x*a,y:Y.a.y+d.y*a};w.b={x:Y.a.x+d.x*b,y:Y.a.y+d.y*b};if(Y.h2>0){w.h=Math.round(h1+(h2-h1)*a/L);w.h2=Math.round(h1+(h2-h1)*b/L);}delete w.ph;
+      if(Y.finR)w.finR=Y.finR.filter(r=>r.s1>a&&r.s0<b).map(r=>({...r,s0:Math.max(0,r.s0-a),s1:Math.min(b,r.s1)-a}));return{w,a,b};});
+    for(const k of['open','el'])for(const o of(B[k]||[]).slice()){if(o.wall!==Y.id||fl.includes(o))continue;const q=del.find(i=>o.c>=i.a&&o.c<=i.b);
+      if(q){o.wall=q.w.id;o.c-=q.a;fl.push(o);}else if(bef){bnFlytta(o,Y,W);fl.push(o);}else B[k].splice(B[k].indexOf(o),1);}
+    ut.push(...del.map(i=>i.w));}
+  B.walls=ut;
+}
+function bnVaggBef(W){
+  const helt=bnLage({kind:'wall',id:W.id},inkDiff())==='ny',B=S.base;bnKlipp(W,true);
+  const i=B.walls.findIndex(y=>y.id===W.id); // samma vägg låg någon annanstans: den flyttas hit, om inte en annan vägg står kvar där
+  if(i>=0){const Y=B.walls[i];if(S.walls.some(w=>w.id!==W.id&&bnLangs(w,Y,1))){const id=uid();for(const k of['open','el'])for(const o of B[k]||[])if(o.wall===Y.id)o.wall=id;Y.id=id;}else B.walls.splice(i,1);}
+  B.walls.push(befJ(W));
+  if(helt)for(const o of S.open)if(o.wall===W.id)bnOppBef(o); // hela väggen var ny: dess dörrar och fönster följer med
+}
+/* befintlig vägg som bär öppningen/punkten; saknas den blir väggen också befintlig */
+function bnVard(o){
+  const W=wallById(o.wall);if(!W)return null;const d=wdir(W),x=W.a.x+d.x*o.c,y=W.a.y+d.y*o.c;
+  const hit=()=>S.base.walls.find(Y=>{const g=bnLangs(W,Y,1),e=wdir(Y),s=(x-Y.a.x)*e.x+(y-Y.a.y)*e.y;return g&&s>=g.f-1&&s<=g.t+1;});
+  let Y=hit();if(!Y){bnKlipp(W,true);S.base.walls=S.base.walls.filter(y=>y.id!==W.id);S.base.walls.push(befJ(W));Y=hit();}
+  if(!Y)return null;const n=befJ(o);bnFlytta(n,W,Y);return n;
+}
+function bnOppBef(o){const n=bnVard(o);if(!n)return;S.base.open=S.base.open.filter(q=>q.id!==o.id&&!(q.wall===n.wall&&Math.abs(q.c-n.c)<(q.w+n.w)/2-5));S.base.open.push(n);}
+function bnSatt(L,ny){
+  const iBef=!!baseView;if(iBef)leaveBase();const B=S.base;
+  for(const k of BEFX)if(!B[k])B[k]=befJ(S[k]||[]);
+  const ord=['wall','roof'];L=L.slice().sort((a,b)=>(ord.includes(b.kind)?1:0)-(ord.includes(a.kind)?1:0));
+  for(const m of L){const o=bnObj(m),k=m.kind;if(!o)continue;const D=inkDiff();if(bnLage(m,D)===(ny?'ny':'bef'))continue;
+    if(k==='wall'){if(ny)bnKlipp(o,false);else bnVaggBef(o);}
+    else if(k==='open'){if(ny){const r=D.keptOps.find(r=>r.o.id===o.id);if(r)B.open=B.open.filter(q=>q!==r.b);}else bnOppBef(o);}
+    else if(k==='el'){const r=D.keptEl.find(r=>r.e.id===o.id);B.el=(B.el||[]).filter(q=>!(r&&q===r.b)&&(ny||q.id!==o.id));if(!ny){const n=o.wall==null?befJ(o):bnVard(o);if(n)B.el.push(n);}}
+    else if(k==='pipe'){const s=bnPSig(o);B.pipes=(B.pipes||[]).filter(p=>bnPSig(p)!==s&&(ny||p.id!==o.id));if(!ny)B.pipes.push(befJ(o));}
+    else{const[,,key,pre]=BN[k];B[key]=B[key].filter(y=>y.id!==o.id);if(!ny)B[key].push(befJ(o));
+      if(k==='roof'&&ny)B.rel=B.rel.filter(e=>e.roof!==o.id);
+      if(k==='rel'&&!ny&&!B.roofs.some(r=>r.id===o.roof)){const r=roofById(o.roof);if(r)B.roofs.push(befJ(r));}
+      if(pre)prodOpts().ny[pre+o.id]=ny;}
+  }
+  if(iBef)enterBase();changed();renderProps();if(!$('#ink').hidden)renderInk();
+}
+function bnMeny(L){
+  L=L.filter(m=>bnObj(m));if(!L.length)return[];
+  if(!S.base)return[{t:'Sätt som Bef eller Ny: spara befintligt först',f:()=>{if(confirm('Inget befintligt är sparat ännu. Ska modellen som den ser ut nu sparas som befintlig? Sedan kan du högerklicka på det som är nytt och välja Ny.'))saveBase();}}];
+  let lage;
+  if(baseView){L=L.filter(m=>(baseView[bnKey(m.kind)]||[]).some(x=>x.id===m.id));if(!L.length)return[];lage=['bef'];}
+  else{const D=inkDiff();lage=[...new Set(L.map(m=>bnLage(m,D)))];}
+  const nm=L.length>1?L.length+' markerade':bnNamn(L[0].kind,bnObj(L[0])),ar=v=>lage.length===1&&lage[0]===v;
+  return[{t:nm+': Bef',chk:ar('bef'),f:()=>{if(!ar('bef'))bnSatt(L,false);}},{t:nm+': Ny',chk:ar('ny'),f:()=>{if(!ar('ny'))bnSatt(L,true);}}];
+}
+{let fler=[];
+ c2.addEventListener('contextmenu',()=>{fler=multi.slice();},true);
+ c2.addEventListener('contextmenu',e=>{
+  if(!rcDown||Math.hypot(e.clientX-rcDown.x,e.clientY-rcDown.y)>5||tool!=='select')return;
+  const p=toWorld(e),he=hitEl(p),h=he||hitItem(p),same=(a,b)=>a&&b&&a.kind===b.kind&&a.id===b.id;
+  const t=h&&(['el','pipe','open','rail','rel'].includes(h.kind))?h:sel&&(sel.kind==='wall'||sel.kind==='slab')&&document.getElementById('ctxMenu')&&!same(sel,h)&&(!h||h.kind!=='furn'&&h.kind!=='stair'&&h.kind!=='slab'&&h.kind!=='roof')?sel:h;
+  if(!t||!BN[t.kind])return;const alla=fler.length>1&&fler.some(m=>same(m,t)),it=bnMeny(alla?fler:[t]);if(!it.length)return;
+  if(alla)setMulti(fler);else select({kind:t.kind,id:t.id});
+  const m=document.getElementById('ctxMenu');if(!m){showCtx(e.clientX,e.clientY,it);return;}
+  const gamla=[...m.children];showCtx(e.clientX,e.clientY,[...it,'-']);const n=document.getElementById('ctxMenu');n.append(...gamla);
+  const r=n.getBoundingClientRect();if(r.right>innerWidth)n.style.left=(innerWidth-r.width-4)+'px';if(r.bottom>innerHeight)n.style.top=(innerHeight-r.height-4)+'px';
+ });}
+/* ===BEFNY-SLUT=== */
 /* körs varje bildruta: rätt utsikt för planet, och mark/rutnät som inte ligger i vägen */
 let OMG=null;
 function omgStep(){
