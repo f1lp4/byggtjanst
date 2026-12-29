@@ -106,7 +106,7 @@ html.ro #p2{box-shadow:inset 0 0 0 3px var(--warn)}
 .pvid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;margin:10px 0}.pvid a{display:flex;gap:8px;align-items:center;border:1px solid #d5d9de;border-radius:5px;padding:5px;color:#222;text-decoration:none;font-size:12px;line-height:1.35}.pvid a:hover{border-color:#c8313a}.pvid img{width:104px;height:58px;object-fit:cover;border-radius:3px;flex:none}
 .plnk a{color:#2f6f9f;margin-right:14px;display:inline-block}.anaCard .pnote{width:100%;box-sizing:border-box;background:#fff;color:#222;border:1px solid #ccc;border-radius:4px;padding:4px 6px}
 .pnav{display:block;width:100%;text-align:left;font-size:12.5px;padding:4px 8px;margin:2px 0;white-space:normal;height:auto}.pnav.klar{opacity:.55}
-.kalkT .kin{width:80px;padding:2px 4px}.kalkT .num{text-align:right;white-space:nowrap}.kalkT tr.sum td{border-top:2px solid #999}
+.kalkT .kin{width:80px;padding:2px 4px}.kalkT .num{text-align:right;white-space:nowrap}.kalkT .egen input[data-f=grp]{width:90px}.kalkT .egen input[data-f=q],.kalkT .egen input[data-f=u]{width:60px}.kalkT .egen input[data-f=q]{text-align:right}.kalkT .egT{white-space:nowrap}.kalkT .egT input{width:calc(100% - 34px);min-width:150px;box-sizing:border-box}.kalkT .egX{margin-left:4px;padding:1px 8px}.kalkT tr.sum td{border-top:2px solid #999}
 .gcat button{display:flex;align-items:center;gap:6px}.gsw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:none}
 .row{display:flex;align-items:center;gap:8px;margin:4px 0}
 .row label{flex:1;color:var(--mute);font-size:13px}
@@ -6631,7 +6631,7 @@ HINTS.rail='Räcke: klicka punkter längs räcket. Dubbelklick eller Enter avslu
    Alla indata som inte kommer ur modellen (U-värden, DUT, gradtimmar, lagertjocklekar, priser) är användarens egna eller tydligt markerade antaganden.
    ========================================================= */
 const nf=(v,d=1)=>v==null||!isFinite(v)?'–':(Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace('.',',');
-const pnum=s=>{const v=parseFloat(String(s==null?'':s).replace(',','.').replace('−','-'));return isFinite(v)?v:null;};
+const pnum=s=>{const v=parseFloat(String(s==null?'':s).replace(/\s/g,'').replace(',','.').replace('−','-'));return isFinite(v)?v:null;};
 /* ---------- 1. soltimmar per trädgårdsyta ---------- */
 let SUNRES=null;
 function gardSun(){
@@ -6733,7 +6733,7 @@ function drawAcc(g,px){
 }
 {const _ds=drawStairs;drawStairs=function(g,px){_ds(g,px);drawAcc(g,px);};}
 /* ---------- 5. kalkyl: mängder ur modellen × egna à-priser ---------- */
-function kalkOpts(){return optIn('kalk',{tim:'',pal:'',rows:{}});}
+function kalkOpts(){return optIn('kalk',{tim:'',pal:'',rows:{},egna:[]});}
 function kalkRows(){
   const R=[],add=(grp,key,t,u,q)=>{if(q>0.0001)R.push({grp,key,t,u,q});},sum=(m,k,v)=>m.set(k,(m.get(k)||0)+v);
   // bara nytt: det som skiljer mot sparat befintligt (utan sparat befintligt räknas allt). Golv, trappor och räcken: avbockning under Produktion → Vad är nytt? går först, annars jämförs med befintligt.
@@ -6762,7 +6762,7 @@ function kalkRows(){
   return R;
 }
 function kalkCalc(){const K=kalkOpts(),tim=pnum(K.tim),pal=(pnum(K.pal)||0)/100;let tot=0,any=false;
-  const rows=kalkRows().map(r=>{const p=K.rows[r.key]||{},ap=pnum(p.ap),h=pnum(p.h);const s=(ap!=null||h!=null)?r.q*((ap||0)+(h||0)*(tim||0)):null;if(s!=null){tot+=s;any=true;}return Object.assign(r,{ap,h,s,p});});
+  const rows=kalkRows().concat(K.egna.map(e=>({grp:e.grp,key:'m:'+e.id,t:e.t,u:e.u,q:pnum(e.q),eg:e}))).map(r=>{const p=K.rows[r.key]||{},ap=pnum(p.ap),h=pnum(p.h);const s=r.q!=null&&(ap!=null||h!=null)?r.q*((ap||0)+(h||0)*(tim||0)):null;if(s!=null){tot+=s;any=true;}return Object.assign(r,{ap,h,s,p});});
   return{rows,tot,tot2:tot*(1+pal),any,tim,pal};}
 /* ---------- 6. Blender: exportera scen (geometri, material, kamera, sol) till JSON ---------- */
 async function blenderExport(){
@@ -6843,27 +6843,38 @@ function anaRender(){
 function kalkRender(){
   $('#docTitle').textContent='Kalkyl';const op=$('#docOpts'),L2=$('#docList'),box=$('#docSheets');op.innerHTML='';L2.innerHTML='';box.innerHTML='';
   const K=kalkOpts();const h=t=>{const e=document.createElement('h3');e.textContent=t;op.append(e);};
-  const inp=(key,lab,ph)=>{const r=document.createElement('div');r.className='row';const l=document.createElement('label');l.textContent=lab;const i=document.createElement('input');i.type='text';i.value=K[key]||'';i.placeholder=ph||'';i.onchange=()=>{K[key]=i.value.trim();persist();kalkRender();};r.append(l,i);op.append(r);};
+  const inp=(key,lab,ph)=>{const r=document.createElement('div');r.className='row';const l=document.createElement('label');l.textContent=lab;const i=document.createElement('input');i.type='text';i.value=K[key]||'';i.placeholder=ph||'';i.onchange=()=>{K[key]=i.value.trim();persist();upd();};r.append(l,i);op.append(r);};
   h('Kalkyl: indata');inp('tim','Timpris arbete (kr/h)','eget pris');inp('pal','Påslag / risk (%)','0');
   const n=document.createElement('div');n.className='note';n.textContent=(S.base?'Visar bara det som är nytt jämfört med sparat befintligt ('+S.base.date+'). ':'Inget befintligt är sparat, så allt i modellen räknas som nytt. ')+'Mängderna kommer ur modellen. Skriv egna à-priser (material/UE per enhet) och arbetstid per enhet. Programmet har inga priser inlagda. Tomma rader räknas inte.';op.append(n);
   if(S.base&&relAll().length){h('Takfönster och takkupor');const n3=document.createElement('div');n3.className='note';n3.textContent='Bocka i de som är nya, så räknas de med.';op.append(n3);
     relAll().forEach(x=>{const l=document.createElement('label'),i=document.createElement('input');l.className='pchk';i.type='checkbox';i.checked=relNy(x);i.onchange=()=>{prodOpts().ny['r'+x.id]=i.checked;persist();kalkRender();};const lv=S.levels.length>1?S.levels.find(v=>v.id===lvOf(roofById(x.roof))):null;l.append(i,relNamn(x)+(lv?' ('+lv.name+')':''));op.append(l);});}
 
-  const C=kalkCalc(),b=document.createElement('div');b.className='btns';
-  b.append(mkBtn('Exportera CSV (Excel)',()=>{const rows=[['Grupp','Post','Mängd','Enhet','À-pris (kr)','Tid (h/enhet)','Summa (kr)']].concat(C.rows.map(r=>[r.grp,r.t,nf(r.q,2),r.u,r.ap==null?'':nf(r.ap,2),r.h==null?'':nf(r.h,2),r.s==null?'':nf(r.s,0)]));
+  // summorna uppdateras på plats: tabellen byggs inte om när man skriver, så markören står kvar i nästa ruta
+  const C=kalkCalc(),b=document.createElement('div'),sumC=new Map();b.className='btns';let fS,fP,fT;
+  const upd=()=>{const C=kalkCalc();for(const r of C.rows){const c=sumC.get(r.key);if(c)c.textContent=r.s==null?'':nf(r.s,0);}
+    fS[1].textContent=nf(C.tot,0);fP[0].textContent='Påslag '+nf(C.pal*100,0)+' %';fP[1].textContent=nf(C.tot2-C.tot,0);fP[2].style.display=C.pal?'':'none';fT[1].textContent=nf(C.tot2,0);};
+  b.append(mkBtn('Exportera CSV (Excel)',()=>{const C=kalkCalc(),rows=[['Grupp','Post','Mängd','Enhet','À-pris (kr)','Tid (h/enhet)','Summa (kr)']].concat(C.rows.map(r=>[r.grp,r.t,r.q==null?'':nf(r.q,2),r.u,r.ap==null?'':nf(r.ap,2),r.h==null?'':nf(r.h,2),r.s==null?'':nf(r.s,0)]));
     rows.push([],['','Summa','','','','',nf(C.tot,0)],['','Påslag '+nf(C.pal*100,0)+' %','','','','',nf(C.tot2-C.tot,0)],['','Totalt','','','','',nf(C.tot2,0)]);
     const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=((S.name||'projekt')+' kalkyl.csv').replace(/[\\/:*?"<>|]/g,'-');a.click();}));op.append(b);
   const card=document.createElement('div');card.className='anaCard';const t2=document.createElement('h2');t2.textContent='Kalkyl'+(S.name?' – '+S.name:'');card.append(t2);
   const t=document.createElement('table');t.className='inkT kalkT';t.innerHTML='<tr><th>Grupp</th><th>Post</th><th>Mängd</th><th>Enhet</th><th>À-pris kr/enhet</th><th>Tid h/enhet</th><th>Summa kr</th></tr>';
-  for(const r of C.rows){const tr=document.createElement('tr');tr.innerHTML=`<td>${esc(r.grp)}</td><td>${esc(r.t)}</td><td class="num">${nf(r.q,r.u==='st'?0:2)}</td><td>${esc(r.u)}</td>`;
-    for(const k of['ap','h']){const td=document.createElement('td'),i=document.createElement('input');i.type='text';i.className='kin';i.value=r.p[k]||'';i.onchange=()=>{K.rows[r.key]=Object.assign(K.rows[r.key]||{},{[k]:i.value.trim()});persist();kalkRender();};td.append(i);tr.append(td);}
-    const ts=document.createElement('td');ts.className='num';ts.textContent=r.s==null?'':nf(r.s,0);tr.append(ts);t.append(tr);}
-  const foot=(lab,v)=>{const tr=document.createElement('tr');tr.className='sum';tr.innerHTML=`<td></td><td><b>${esc(lab)}</b></td><td></td><td></td><td></td><td></td><td class="num"><b>${v}</b></td>`;t.append(tr);};
-  foot('Summa',nf(C.tot,0));if(C.pal)foot('Påslag '+nf(C.pal*100,0)+' %',nf(C.tot2-C.tot,0));foot('Totalt exkl. moms',nf(C.tot2,0));
-  card.append(t);const n2=document.createElement('div');n2.className='note';n2.textContent=(S.base?'Bara nytt: nya väggdelar, öppningar, el, VS och ventilation enligt Ändringar. Golv, trappor, räcken, takfönster och takkupor: det som är ändrat mot befintligt, eller det du bockat som nytt under Produktion (Vad är nytt?). ':'')+'Väggarea = mittlinje × medelhöjd, utan avdrag för öppningar. Markmängder enligt lagren under Trädgårdsritning (antaganden). Kontrollera mängderna innan priset används.';card.append(n2);box.append(card);
+  for(const r of C.rows){const tr=document.createElement('tr');
+    if(r.eg){const e=r.eg;tr.className='egen';for(const[f,ph,lst]of[['grp','Grupp','kGrp'],['t','Skriv vad posten gäller'],['q','Mängd'],['u','Enhet','kEnh']]){const td=document.createElement('td'),i=document.createElement('input');i.type='text';i.className='kin';i.value=e[f];i.placeholder=ph;i.dataset.f=f;i.setAttribute('aria-label',ph);if(lst)i.setAttribute('list',lst);if(f==='q')td.className='num';
+        i.onchange=()=>{e[f]=i.value.trim();persist();upd();};td.append(i);
+        if(f==='t'){td.className='egT';const x=mkBtn('×',()=>{if((e.t||K.rows[r.key])&&!confirm('Ta bort posten'+(e.t?' "'+e.t+'"':'')+'?'))return;K.egna.splice(K.egna.indexOf(e),1);delete K.rows[r.key];persist();kalkRender();},'egX');x.title='Ta bort posten';td.append(x);}
+        tr.append(td);}}
+    else tr.innerHTML=`<td>${esc(r.grp)}</td><td>${esc(r.t)}</td><td class="num">${nf(r.q,r.u==='st'?0:2)}</td><td>${esc(r.u)}</td>`;
+    for(const k of['ap','h']){const td=document.createElement('td'),i=document.createElement('input');i.type='text';i.className='kin';i.value=r.p[k]||'';i.onchange=()=>{K.rows[r.key]=Object.assign(K.rows[r.key]||{},{[k]:i.value.trim()});persist();upd();};td.append(i);tr.append(td);}
+    const ts=document.createElement('td');ts.className='num';sumC.set(r.key,ts);tr.append(ts);t.append(tr);}
+  const foot=(lab,v)=>{const tr=document.createElement('tr');tr.className='sum';tr.innerHTML=`<td></td><td><b>${esc(lab)}</b></td><td></td><td></td><td></td><td></td><td class="num"><b>${v}</b></td>`;t.append(tr);return[...tr.querySelectorAll('b'),tr];};
+  fS=foot('Summa','');fP=foot('Påslag','');fT=foot('Totalt exkl. moms','');upd();
+  card.append(t);{const d=document.createElement('div');d.innerHTML='<datalist id="kGrp">'+['Bygg','El','VS','Ventilation','Mark','Övrigt'].map(x=>'<option value="'+x+'">').join('')+'</datalist><datalist id="kEnh">'+['st','m','m²','m³','h','kg','klump'].map(x=>'<option value="'+x+'">').join('')+'</datalist>';
+    d.className='btns';d.append(mkBtn('+ Lägg till egen post',()=>{K.egna.push({id:K.egna.reduce((a,e)=>Math.max(a,e.id),0)+1,grp:'Övrigt',t:'',q:'1',u:'st'});persist();kalkRender();const l=[...document.querySelectorAll('.kalkT .egen input[data-f=t]')].pop();if(l)l.focus();}));card.append(d);}
+  const n2=document.createElement('div');n2.className='note';n2.textContent=(S.base?'Bara nytt: nya väggdelar, öppningar, el, VS och ventilation enligt Ändringar. Golv, trappor, räcken, takfönster och takkupor: det som är ändrat mot befintligt, eller det du bockat som nytt under Produktion (Vad är nytt?). ':'')+'Väggarea = mittlinje × medelhöjd, utan avdrag för öppningar. Markmängder enligt lagren under Trädgårdsritning (antaganden). Kontrollera mängderna innan priset används.';card.append(n2);box.append(card);
 }
 function anaPrint(){const box=$('#docSheets');const w=window.open('','_blank');if(!w){alert('Utskriften blockerades. Tillåt popup-fönster.');return;}
   w.document.write('<!doctype html><meta charset="utf-8"><title>'+esc((S.name||'Projekt')+' – '+$('#docTitle').textContent)+'</title><style>body{font:12px Arial,sans-serif;margin:15mm}h2{font-size:16px}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #bbb;padding:3px 5px;text-align:left}.num{text-align:right}.note{color:#444;margin:4px 0}input{border:0;width:70px}details{display:block}details>*{display:block}.anaCard{break-inside:avoid;margin-bottom:10mm}</style>'+box.innerHTML);
+  w.document.querySelectorAll('button,datalist').forEach(x=>x.remove());
   w.document.querySelectorAll('select').forEach(s=>{s.replaceWith(s.options[s.selectedIndex]?s.options[s.selectedIndex].text:'');});
   w.document.querySelectorAll('.kin').forEach((i,k)=>{i.replaceWith(box.querySelectorAll('.kin')[k].value);});w.document.close();setTimeout(()=>w.print(),200);}
 STABS.splice(STABS.findIndex(x=>x[0]==='bl')+1,0,['analys','Analys'],['kalk','Kalkyl']); // Trädgård läggs sedan in direkt efter Bygglov
