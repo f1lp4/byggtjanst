@@ -5841,7 +5841,9 @@ $('#rumCsv').onclick=()=>{const q=v=>{v=String(v==null?'':v);return /[;"\n]/.tes
    Lägsta uteluftsflöde 0,35 l/s per m² golvarea: BBR (BFS 2011:6 med ändringar) avsnitt 6:251.
    Gränserna för RF, temperatur och materialfukt är programmets tumregler (S.vent), inte krav, och kan ändras. */
 let VSH=[];
-function ventOpts(){S.vent=Object.assign({rfHigh:50,rfCrit:70,rfLow:25,tLow:18,mfHigh:18,uteRF:'',uteT:'',nrL:'L-'},S.vent||{});return S.vent;}
+// inställningar i S: fyll på det som saknas i samma objekt. Det får inte bytas mot en kopia, då försvinner det som skrivs i en öppen panel
+function optIn(k,d){const o=S[k]||(S[k]={});for(const f in d)if(!(f in o))o[f]=d[f];return o;}
+function ventOpts(){return optIn('vent',{rfHigh:50,rfCrit:70,rfLow:25,tLow:18,mfHigh:18,uteRF:'',uteT:'',nrL:'L-'});}
 function openVent(){ventOpts();blDef();$('#vent').hidden=false;renderVent();}
 function ventRoom(f){
   const lv=lvOf(f),P=f.pts,inR=e=>{const p=elPos(e);if(!p)return false;const q=p.n?{x:p.x+p.n.x*60,y:p.y+p.n.y*60}:p;return inPoly(q,P);};
@@ -6004,7 +6006,7 @@ function printCur(){
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='p'||e.key==='P')){e.preventDefault();printCur();}},true);
 
 /* ---------- installationsritningar: el och VS ---------- */
-function docOpts(){S.doc=Object.assign({lines:true,tags:true,dims:true,nrE:'E-',nrV:'V-'},S.doc||{});return S.doc;}
+function docOpts(){return optIn('doc',{lines:true,tags:true,dims:true,nrE:'E-',nrV:'V-'});}
 function openDoc(k){DOC.kind=k;blDef();docOpts();$('#doc').hidden=false;docRender();}
 /* kopplingsförslag: varje el-punkt kopplas till närmaste redan anslutna punkt (säkringsgrupp först). e.gsel låser punkten till en viss grupp. */
 function elTree(lvId){
@@ -6672,7 +6674,7 @@ function gardMassor(){
   return{sp,byK,lay,schakt,kant};
 }
 /* ---------- 3. energi: transmission U·A + ventilation ---------- */
-function enOpts(){S.en=Object.assign({ti:21,tak:'tak',vvx:0},S.en||{});return S.en;}
+function enOpts(){return optIn('en',{ti:21,tak:'tak',vvx:0});}
 function isExtWall(w){
   if(w.ext!=null)return!!w.ext;const t=wtypes().find(t=>t.id===w.typ);if(t&&t.slag)return t.slag==='y';if(t&&/ytter/i.test(t.name))return true;if(t&&/inner/i.test(t.name)&&w.typ)return false;
   const lv=lvOf(w),fl=S.slabs.filter(s=>lvOf(s)===lv&&s.kind==='floor'&&s.pts.length>2),hull=gHull(lv),d=wdir(w);if(d.L<1)return false;
@@ -6707,7 +6709,7 @@ function energyData(){
 }
 /* ---------- 4. tillgänglighet: vändyta per rum och dörrbredder ---------- */
 let ACCRES=null;
-function accOpts(){S.acc=Object.assign({d:1500,dw:800,show:false},S.acc||{});return S.acc;}
+function accOpts(){return optIn('acc',{d:1500,dw:800,show:false});}
 function accData(){
   const O=accOpts(),rooms=[];
   for(const f of S.slabs.filter(s=>s.kind==='floor'&&s.name&&s.pts.length>2)){
@@ -6731,7 +6733,7 @@ function drawAcc(g,px){
 }
 {const _ds=drawStairs;drawStairs=function(g,px){_ds(g,px);drawAcc(g,px);};}
 /* ---------- 5. kalkyl: mängder ur modellen × egna à-priser ---------- */
-function kalkOpts(){S.kalk=Object.assign({tim:'',pal:'',rows:{}},S.kalk||{});return S.kalk;}
+function kalkOpts(){return optIn('kalk',{tim:'',pal:'',rows:{}});}
 function kalkRows(){
   const R=[],add=(grp,key,t,u,q)=>{if(q>0.0001)R.push({grp,key,t,u,q});},sum=(m,k,v)=>m.set(k,(m.get(k)||0)+v);
   // bara nytt: det som skiljer mot sparat befintligt (utan sparat befintligt räknas allt). Golv, trappor och räcken: avbockning under Produktion → Vad är nytt? går först, annars jämförs med befintligt.
@@ -6935,7 +6937,7 @@ const PSRC={els:['Elsäkerhetsverket: vad får jag göra själv med el?','https:
  asb:['Arbetsmiljöverket: förebygg riskerna med asbest','https://www.av.se/halsa-och-sakerhet/kemiska-risker/risker-for-vissa-amnen-produkter-och-verksamheter/asbest/forebygg-riskerna-med-asbest/'],
  sv:['Säker Vatten: hitta auktoriserat VVS-företag','https://www.sakervatten.se/'],bkr:['BKR: branschregler och behöriga företag för våtrum','https://www.bkr.se/']};
 const PWHO={sj:['Kan göras själv','#2f7d4f'],el:['Registrerat elinstallationsföretag','#b45309'],vvs:['VVS-företag','#1d5fa8'],vat:['Behörigt våtrumsföretag','#1d5fa8'],kon:['Konstruktör / kommun','#a32135'],bada:['Själv + fackman','#6b4a9b']};
-const prodOpts=()=>S.prod=Object.assign({done:{},note:{},ny:{},ar:'',spel:10,saga:true,dolj:false},S.prod||{});
+const prodOpts=()=>optIn('prod',{done:{},note:{},ny:{},ar:'',spel:10,saga:true,dolj:false});
 const prodNy=id=>{const v=prodOpts().ny[id];return v==null?!S.base:v;}; // golv, trappor, tak och inredning finns inte i det sparade befintliga: väljs för hand
 // takfönster och takkupor: bocken under Vad är nytt? går först, annars jämförs med sparat befintligt
 const relNy=x=>{const v=prodOpts().ny['r'+x.id];if(v!=null)return v;if(!S.base)return true;const o=(S.base.rel||[]).find(y=>y.id===x.id);return S.base.rel?!o||JSON.stringify(o)!==JSON.stringify(x):false;};
