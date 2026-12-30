@@ -781,9 +781,89 @@ const ikLabel=a=>{const d=a.b+'×'+a.d+'×'+a.h;
   for(const [sk,sn,fl] of IKEA_GRP.garderob.subs)IKEA.garderob.stommar.forEach((a,i)=>{if(fl(a))add('garderob',sk,sn,a,i);});
   IKEA.garderob.skjut.forEach((a,i)=>add('garderob','skjut','Skjutdörrspar (HASVIK)',a,i));
 })();
+/* ===VITVAROR-START=== */
+/* ---------- Vitvaror till köket ----------
+   Källa: IKEA Sverige, ikea.com/se/sv (produktsök och produktsidor), hämtat 2026-12-30. Namn, artikelnummer, pris, bredd, och för fristående även djup och höjd.
+   ANTAGANDEN (inte från IKEA): fläktens underkant 1500 mm över golv, mikrons höjd 910 mm (på bänkskivan), utseendet i 3D. */
+const VVD={hamtat:'2026-12-30',
+ugn:`LAGAN ugn, rostfri~59.4~2495~lagan-ugn-rostfritt-stalfaerg-60600056|LAGAN ugn, vit~59.4~2495~lagan-ugn-vit-10600054|STENABY ugn med fläkt, vit~59.4~3995~stenaby-ugn-med-flaekt-grillfunktion-vit-ikea-300-00600059|STENABY ugn med fläkt, svart~59.4~3995~stenaby-ugn-med-flaekt-grillfunktion-svart-ikea-300-40600062|FRILLESBO ugn med fläkt, rostfri~59.4~3995~frillesbo-ugn-med-flaekt-grillfunktion-rostfritt-stalfaerg-ikea-300-60600221|SPJUTBO ugn med fläkt, svart~59.4~3995~spjutbo-ugn-med-flaekt-grillfunktion-svart-ikea-300-80600244|SPJUTBO ugn med fläkt, pyrolys, svart~59.4~4495~spjutbo-ugn-med-flaekt-pyrolytisk-grillfunktion-svart-ikea-300-50600250|SPJUTBO varmluftsugn, svart~59.4~5495~spjutbo-varmluftsugn-grillfunktion-svart-ikea-500-00600276|FRILLESBO varmluftsugn med ånga, rostfri~59.4~5495~frillesbo-varmluftsugn-tillsatt-angfunktion-bakfunktion-rostfritt-stalfaerg-ikea-500-10600247|STENABY varmluftsugn med ånga, svart~59.4~5995~stenaby-varmluftsugn-tillsatt-angfunktion-bakfunktion-svart-ikea-500-70600206|FRILLESBO varmluftsugn, pyrolys, rostfri~59.4~7995~frillesbo-varmluftsugn-varmluftsfritoes-pyrolytisk-rostfritt-stalfaerg-ikea-700-90600286`,
+mikro:`LAGAN inbyggd mikro, svart~59.5~1995~lagan-inbyggd-mikrovagsugn-svart-40600057|FRILLESBO inbyggd mikro, rostfri~59.5~2995~frillesbo-inbyggd-mikrovagsugn-ikea-300-rostfritt-stalfaerg-90600248|SPJUTBO inbyggd mikro, svart~59.5~2995~spjutbo-inbyggd-mikrovagsugn-ikea-300-svart-60606826|STENABY inbyggd mikro, vit~59.5~2995~stenaby-inbyggd-mikrovagsugn-ikea-300-vit-40606827|SPJUTBO inbyggd mikro med grill, svart~59.5~3995~spjutbo-inbyggd-mikrovagsugn-grillfunktion-ikea-500-svart-60600278|FRILLESBO ugn med mikro, rostfri~59.4~7495~frillesbo-varmluftsugn-m-mikrofunk-varmluftsfritoes-grillfunktion-rostfritt-stalfaerg-ikea-700-70600249|SPJUTBO ugn med mikro, svart~59.4~7495~spjutbo-varmluftsugn-m-mikrofunk-varmluftsfritoes-grillfunktion-svart-ikea-700-40600279`,
+hall:`LAGAN induktionshäll 59 cm~59~1295~lagan-induktionshaell-plug-and-play-40637579|MATMÄSSIG induktionshäll 59 cm~59~2495~matmaessig-induktionshaell-individuell-ikea-300-30637594|VILSTA induktionshäll 59 cm~59~2995~vilsta-induktionshaell-ikea-300-svart-90557725|MATMÄSSIG induktionshäll 59 cm, booster~59~3495~matmaessig-induktionshaell-boosterfunktion-kluster-touch-och-slide-ikea-300-10637566|KOLSTAN induktionshäll 58 cm, vit~58~3495~kolstan-induktionshaell-ikea-500-vit-10559460|SMAKLIG induktionshäll 59 cm~59~4995~smaklig-induktionshaell-ikea-500-svart-50467883|HÖGKLASSIG induktionshäll 59 cm~59~6995~hoegklassig-induktionshaell-ikea-700-svart-40467826|MATMÄSSIG induktionshäll 78 cm~78~5495~matmaessig-induktionshaell-boosterfunktion-individuell-touch-och-slide-ikea-500-30637551|ROGESTAD induktionshäll 78 cm~78~5995~rogestad-induktionshaell-ikea-500-svart-70559513|BLIXTSNABB induktionshäll 78 cm~78~7995~blixtsnabb-induktionshaell-ikea-700-svart-60467830`,
+hallf:`TÄCKNAN häll med fläkt 60 cm (300)~60~7995~taecknan-induktionshaell-integrerad-koeksflaekt-ikea-300-svart-10598635|TÄCKNAN häll med fläkt 60 cm (500)~60~12995~taecknan-induktionshaell-integrerad-koeksflaekt-ikea-500-svart-90598636|TÄCKNAN häll med fläkt 80 cm (300)~80~8995~taecknan-induktionshaell-integrerad-koeksflaekt-ikea-300-svart-00607287|TÄCKNAN häll med fläkt 83 cm (500)~83~14995~taecknan-induktionshaell-integrerad-koeksflaekt-ikea-500-svart-80607288`,
+disk:`LAGAN diskmaskin 60 cm~60~3995~lagan-integrerad-diskmaskin-30627364|RENGÖRA diskmaskin 60 cm~60~4995~rengoera-integrerad-diskmaskin-ikea-300-40475572|RÅGLANDA diskmaskin 60 cm~60~5995~raglanda-integrerad-diskmaskin-ikea-500-00568035|ÖSTVEDA diskmaskin 60 cm~60~6995~oestveda-integrerad-diskmaskin-ikea-500-00568144|TORSBODA diskmaskin 60 cm~60~8995~torsboda-integrerad-diskmaskin-ikea-700-40548088|KALLBODA diskmaskin 60 cm~60~9995~kallboda-integrerad-diskmaskin-ikea-700-70548063|LAGAN diskmaskin 45 cm~45~3995~lagan-integrerad-diskmaskin-20568162|FRÖSLUNDA diskmaskin 45 cm~45~4995~froeslunda-integrerad-diskmaskin-ikea-500-10568167|FINPUTSAD diskmaskin 45 cm~45~5995~finputsad-integrerad-diskmaskin-ikea-700-70475622`,
+kyl:`RÅKALL kyl/frys 153/79 l, 158 cm hög~54~4795~rakall-kyl-frysskap-ikea-500-integrerad-80572868|TINAD kyl/frys 210/79 l, 185 cm hög~54~5995~tinad-kyl-frysskap-ikea-500-integrerad-00572872|RISNÄS kyl/frys 192/79 l~54~7495~risnaes-kyl-frysskap-vit-ikea-500-integrerad-10573060|BYGELBULT kyl/frys 208/76 l~54~7995~bygelbult-kyl-frysskap-ikea-500-integrerad-70635772|ÖVERNÄS kyl/frys 193/74 l~54~8995~oevernaes-kyl-frysskap-ikea-700-integrerad-00573046|SKOGSNÄS kyl/frys 213/87 l~54~9995~skogsnaes-kyl-frysskap-ikea-700-integrerad-10572876|FORSNÄS kyl 310 l, 178,5 cm hög~54~7995~forsnaes-kylskap-ikea-700-integrerad-30572984|FORSNÄS frys 212 l, 178,5 cm hög~54~8495~forsnaes-frysskap-ikea-700-integrerad-00572990`,
+ho:`FYNDIG diskho, 1 ho, 46 cm~46~599~fyndig-inbyggnadsdiskho-1-ho-rostfritt-stal-s59158003|BOHOLMEN diskho, 1 ho, 45 cm~45~699~boholmen-inbyggnadsdiskho-1-ho-rostfritt-stal-s79157494|LÅNGUDDEN diskho, 1 ho, 56 cm~56~999~langudden-inbyggnadsdiskho-1-ho-rostfritt-stal-s29157477|HILLESJÖN diskho, 1 ho, 56 cm~56~1295~hillesjoen-inbyggnadsdiskho-1-ho-rostfritt-stal-s79401735|KILSVIKEN diskho, 1 ho, 56 cm, svart~56~2235~kilsviken-inbyggnadsdiskho-1-ho-svart-kvartskomposit-s59337024|VATTUDALEN diskho med avrinning, 69 cm~69~799~vattudalen-inbyggnadsdiskho-1-ho-m-avrinning-rostfritt-stal-s69158168|LÅNGUDDEN diskho, 2 hoar, 75 cm~75~1495~langudden-inbyggnadsdiskho-2-hoar-rostfritt-stal-s19157487|VRESJÖN diskho, 1 ho, 73 cm~73~3535~vresjoen-inbyggnadsdiskho-1-ho-rostfritt-stal-s29425729`,
+kran:`LAGAN köksblandare~0~299~lagan-koeksblandare-1-grepp-foerkromad-00479609|YTTRAN köksblandare, diskmaskinsavstängning~0~699~yttran-koeksblandare-m-diskmaskinsavstaengn-foerkromad-40305952|DELSJÖN köksblandare, svart metall~0~799~delsjoen-koeksblandare-borstad-svart-metall-40488796|ÄLMAREN köksblandare, rostfri~0~899~aelmaren-koeksblandare-rostfritt-stalfaerg-00455161|SALLSJÖN köksblandare, svart~0~899~sallsjoen-koeksblandare-enkel-sidospak-svart-10604556|ÄLMAREN köksblandare, diskmaskinsavstängning~0~1495~aelmaren-koeksblandare-m-diskmaskinsavstaengn-rostfritt-stalfaerg-30341644`,
+flakt:`UTDRAG inbyggd fläkt 60 cm~60~1995~utdrag-inbyggd-koeksflaekt-rostfritt-stal-10389142|UNDERVERK inbyggd fläkt 60 cm~60~3495~underverk-inbyggd-koeksflaekt-rostfritt-stal-70389139|MÅNGSBO inbyggd fläkt 60 cm~60~5495~mangsbo-inbyggd-koeksflaekt-ikea-700-90609116|UNDERVERK inbyggd fläkt 80 cm~80~4495~underverk-inbyggd-koeksflaekt-rostfritt-stal-10393974`};
+const VV=Object.fromEntries(Object.entries(VVD).filter(([k])=>k!=='hamtat').map(([k,v])=>[k,v.split('|').map(r=>{const[n,b,p,s]=r.split('~'),a=s.match(/(\d{8})$/)[1];return{n,b:+b,pris:+p,art:a.replace(/(\d{3})(\d{3})(\d{2})/,'$1.$2.$3'),url:IKURL+s+'/'};})]));
+const VV_NAMN={ugn:'Ugn',mikro:'Mikro',hall:'Häll',hallf:'Häll med fläkt',disk:'Diskmaskin',kyl:'Kyl/frys',ho:'Diskho',kran:'Blandare',flakt:'Fläkt'};
+const VV_APP={ugn:['ugn'],hallugn:['hall','ugn'],hall:['hall'],hallf:['hallf'],disk:['disk'],diskho:['ho','kran'],flakt:['flakt'],ugnmikro:['ugn','mikro'],kyl:['kyl']};
+const vvKinds=f=>f.ik&&f.ik.typ!=='fri'?(VV_APP[ikDef(f).app]||[]):[];
+const vvPass=(k,f)=>VV[k].filter(m=>k==='disk'?m.b*10===f.w:m.b*10<=f.w+30);
+const vvOf=(f,k)=>{const a=f.vv&&f.vv[k];return a?VV[k].find(m=>m.art===a)||null:null;};
+/* fristående: bredd, djup, höjd ur produktsidan. Fläkt: höjd = lägsta höjd med skorsten (utsug) */
+const VVFRI=`kyl~LAGAN kyl/frys 197/65 l, vit~547~568~1773~4995~#f3f3f0~lagan-kyl-frysskap-fristaende-vit-00571293|kyl~VINDÅS kyl/frys 223/120 l, rostfri~595~685~1857~6995~#c4c7ca~vindas-kyl-frysskap-ikea-300-fristaende-rostfritt-stalfaerg-10568068|kyl~ALINGSÅS kyl/frys 210/106 l, rostfri~595~663~1865~7995~#c4c7ca~alingsas-kyl-frysskap-ikea-500-fristaende-rostfritt-stal-20567959|kyl2~RIBBENÅS kyl/frys med dubbeldörr, rostfri~833~653~1898~12995~#c4c7ca~ribbenas-kyl-frysskap-med-dubbeldoerr-ikea-700-fristaende-rostfritt-stal-90580759|kyl1~TYNNERÅS kylskåp 365 l, rostfri~600~710~1865~7995~#c4c7ca~tynneras-kylskap-ikea-500-fristaende-rostfritt-stal-10567950|kyl1~TYNNERÅS frysskåp 286 l, rostfri~600~710~1865~8995~#c4c7ca~tynneras-frysskap-ikea-500-fristaende-rostfritt-stal-00568078|kyl1~LAGAN kylskåp med frysfack, vit~550~570~832~2995~#f3f3f0~lagan-kylskap-med-frysfack-fristaende-vit-30578801|flakt0~LAGAN väggfläkt 60 cm, vit~600~510~130~599~#f3f3f0~lagan-vaeggmonterad-koeksflaekt-vit-50401383|flakt~RYTMISK väggfläkt 60 cm, rostfri~598~471~630~1495~#c4c7ca~rytmisk-vaeggmonterad-koeksflaekt-rostfritt-stal-80388969|flakt~NILSBYN väggfläkt 60 cm, svart~598~450~800~2995~#232426~nilsbyn-vaeggmonterad-koeksflaekt-ikea-300-svart-10602369|flaktb~FIVELSBO väggfläkt 56 cm, vit~560~360~800~2495~#f3f3f0~fivelsbo-vaeggmonterad-koeksflaekt-ikea-300-vit-50609222|flakt~RÄFSEBO väggfläkt 80 cm, rostfri~798~455~660~3995~#c4c7ca~raefsebo-vaeggmonterad-koeksflaekt-ikea-500-rostfritt-stalfaerg-30609223|flakt~FÖLJANDE väggfläkt 80 cm, rostfri~799~480~780~6995~#c4c7ca~foeljande-vaeggmonterad-koeksflaekt-rostfritt-stal-20521706|mikro~TILLREDA mikrovågsugn, svart~439~340~258~799~#232426~tillreda-mikrovagsugn-svart-10546482`;
+/* knapparna i gruppen Vitvaror. Inbyggda läggs in tillsammans med sitt METOD-skåp, modellen väljs under Egenskaper. */
+(function(){
+  const B=(sk,b,d,h,re)=>IKEA.kok[sk].find(a=>a.b===b&&a.d===d&&a.h===h&&(!re||re.test(a.namn)));
+  const b6=B('bankskap',60,60,80),b8=B('bankskap',80,60,80),bu=B('vitvaror',60,60,80),b8d=B('vitvaror',80,60,80),hv=B('vitvaror',60,60,200),h2=B('hogskap',60,60,200);
+  let i=0;const add=(lbl,n,a,app,x)=>{CAT['ik_kok_vv_'+i++]={n,w:a.b*10,d:a.d*10,h:a.h*10,z:IKEA.benhojd*10,c:'#f2f1ec',p:[[0,0,-.015,1,1,.97],[0,0,.485,.995,.995,.03,'F']],lbl,
+    ik:{g:'kok',grp:IKEA_GRP.kok.n,sub:'Vitvaror',typ:a.typ,art:a.art,url:a.url,pris:a.pris,namn:a.namn+', '+a.b+'x'+a.d+'x'+a.h+' cm',app0:app,...(x||{})}};};
+  add('Häll + ugn 60','Häll och ugn',bu,'hallugn');add('Häll 60','Häll',b6,'hall');add('Häll 80','Häll',b8,'hall');
+  add('Häll med fläkt 60','Häll med fläkt',b6,'hallf');add('Häll med fläkt 80','Häll med fläkt',b8,'hallf');
+  add('Ugn under bänk','Ugn',bu,'ugn');add('Ugn i högskåp','Ugn i högskåp',hv,'ugn');add('Ugn + mikro i högskåp','Ugn och mikro i högskåp',hv,'ugnmikro');
+  for(const b of [60,45])add('Diskmaskin '+b,'Diskmaskin '+b,{b,d:60,h:80,typ:'bank',art:'–',url:'https://www.ikea.com/se/sv/search/?q=integrerad%20diskmaskin',pris:null,namn:'Integrerad diskmaskin'},'disk',{dm:1,namn:'Integrerad diskmaskin '+b+' cm (inget skåp)'});
+  add('Diskho 60','Diskho',bu,'diskho');add('Diskho 80','Diskho',b8d,'diskho');add('Kyl/frys inbyggd','Kyl/frys, inbyggd',h2,'kyl');
+  for(const r of VVFRI.split('|')){const[vk,n,w,d,h,p,c,s]=r.split('~'),a=s.match(/(\d{8})$/)[1],fl=/^flakt/.test(vk);
+    CAT['ik_kok_vv_'+i++]={n:fl?'Fläkt':vk==='mikro'?'Mikro':/kylskåp/.test(n)?'Kyl':/frysskåp/.test(n)?'Frys':'Kyl/frys',w:+w,d:+d,h:+h,z:fl?1500:vk==='mikro'?910:0,c,p:[[0,0,0,1,1,1]],lbl:n,ik:{g:'kok',grp:IKEA_GRP.kok.n,sub:'Vitvaror',typ:'fri',vk,art:a.replace(/(\d{3})(\d{3})(\d{2})/,'$1.$2.$3'),url:IKURL+s+'/',pris:+p,namn:n+', '+w/10+'x'+d/10+'x'+h/10+' cm'}};}
+  IKEA_GRP.kok.subs.unshift(['vv','Vitvaror']);
+})();
+/* 3D: fristående kyl, fläkt och mikro */
+function vvFri3(f,B,C,MS){
+  const w=f.w,d=f.d,h=f.h,vk=f.ik.vk,m=MS(f.color,.4,.15),hd=MS('#6d7075',.35,.6),bk=MS('#141416',.12,.3);
+  if(/^kyl/.test(vk)){const fh=vk==='kyl'?h*.36:vk==='kyl2'?h*.38:0;B(0,h/2,-15,w,h,d-30,m);
+    const dr=(x,y0,y1,b,s)=>{B(x,(y0+y1)/2,d/2-14,b-6,y1-y0-8,28,m);B(x+s*(b/2-45),y0<h*.3&&fh?y1-(y1-y0)*.3:y0+(y1-y0)*.3,d/2+14,14,(y1-y0)*.4,14,hd);};
+    if(vk==='kyl2'){for(const s of[-1,1]){dr(s*w/4,20,fh,w/2,-s);dr(s*w/4,fh,h,w/2,-s);}}else{if(fh)dr(0,20,fh,w,1);dr(0,fh||20,h,w,1);}}
+  else if(vk==='mikro'){B(0,h/2,-8,w,h,d-16,m);B(-w*.11,h/2,d/2-8,w*.72,h-24,14,bk);B(w*.37,h/2,d/2-8,w*.2,h-24,14,MS('#3a3c40',.5));}
+  else if(vk==='flakt0'){B(0,h/2,0,w,h,d,m);B(0,-2,0,w*.8,4,d*.7,bk);}
+  else if(vk==='flaktb'){B(0,h/2,0,w,h,d,m);B(0,30,d/2+2,w*.5,14,4,bk);}
+  else{const s=Math.min(w*.34,290);B(0,30,0,w,60,d,m);B(0,-2,0,w*.8,4,d*.7,bk);B(0,(h+60)/2,-d/2+s/2,s,h-60,s,m);}
+}
+/* ---------- Luckor och lådfronter HAVSTORP beige ----------
+   Källa: ikea.com/se/sv, hämtat 2026-12-30: typ, bredd x höjd (cm), pris, art.nr. Kulören är avläst ur IKEAs produktbild (skärmfärg). */
+const FRONTF={HAVSTORP:'#cfc9b8'};
+const ikFC=x=>FRONTF[x.namn]||ikCol(x.farg);
+const HAVST=Object.fromEntries('d20x80~279~20475257|d30x60~299~00475258|d30x80~309~80475259|d40x40~279~00475263|d40x60~299~80475264|d40x80~399~50475265|d40x100~519~60475260|d40x140~799~40475261|d60x40~299~30475271|d60x60~459~10475272|d60x80~529~90475273|d60x100~699~30475266|d60x120~839~10475267|d60x140~949~90475268|d60x180~1019~70475269|d60x200~1059~50475270|h25x80~649~70475274|l40x10~219~40475275|l40x20~139~20475276|l40x40~279~00475277|l60x10~279~80475278|l60x20~219~60475279|l60x40~299~40475280|l80x10~299~20475281|l80x20~279~00475282|l80x40~399~80475283|m45x80~589~60475284|m60x80~729~69530097'.split('|').map(r=>{const[k,p,a]=r.split('~');return[k,{pris:+p,art:a.replace(/(\d{3})(\d{3})(\d{2})/,'$1.$2.$3')}];}));
+const HAVST_T={d:'dörr',l:'lådfront',h:'dörr för bänkhörnskåp, 2 delar',m:'front för diskmaskin'};
+/* fronterna ett skåp behöver, som de ritas i 3D: [typ, bredd cm, höjd cm] */
+function ikFrontLista(f){
+  if(!f.ik||f.ik.g!=='kok'||!/^(bank|vagg|hog)$/.test(f.ik.typ))return[];
+  const D=ikDef(f),w=Math.round(f.w/10),h=Math.round(f.h/10),t=f.ik.typ,nm=f.ik.namn||'',o=[];
+  const R=v=>Math.round(v/20)*20,d=(hh,sp)=>{hh=R(hh);if(hh<=0)return;if(hh<=20){o.push(['l',w,hh]);return;}if(sp)o.push(['d',w/2,hh],['d',w/2,hh]);else o.push(['d',w,hh]);},l=(...a)=>a.forEach(x=>o.push(['l',w,x]));
+  if(/hörn/.test(nm)){if(t==='bank')o.push(['h',25,h]);else o.push(['?',w,h]);return o;}
+  if(t==='bank'){if(D.app==='disk')o.push(['m',w,h]);else if(D.app==='ugn'||D.app==='hallugn')l(h-60);else if(D.fl==='ld'){l(20);d(h-20,w>=80);}else if(D.fl==='2l')l(40,40);else if(D.fl==='3l')l(20,20,40);else if(D.fl==='4l')l(20,20,20,20);else d(h,D.fl==='2d');}
+  else if(t==='vagg'){if(D.fl==='lyft'||h<=40)o.push(['d',w,h]);else d(h,D.fl==='2d');}
+  else{const sp=D.fl==='2d'&&w>=60;if(D.app==='ugn')
+    {l(40,40);d(h-140,sp);}else if(D.app==='ugnmikro'){l(40,40);d(h-180,sp);}else{d(Math.min(h,140),sp);d(h-140,sp);}}
+  return o;
+}
+/* rader till inköpslistan: valda vitvaror och HAVSTORP-fronter */
+function vvInk(){
+  const m=new Map(),ej=new Map(),L=(k,r)=>{const q=m.get(k);if(q)q[5]++;else m.set(k,r);},E=t=>ej.set(t,(ej.get(t)||0)+1);
+  for(const f of S.furn){if(!f.ik||f.ik.g!=='kok')continue;
+    for(const k of vvKinds(f)){if(k==='disk'&&f.ik.dm)continue;const v=vvOf(f,k);if(v)L('v'+v.art,['Kök','Vitvaror',v.n,v.art,'–',1,v.pris]);else E(VV_NAMN[k].toLowerCase());}
+    if(f.ik.dm&&f.ik.pris==null)E('diskmaskin');
+    if(f.front==='HAVSTORP')for(const[t,b,h]of ikFrontLista(f)){const x=HAVST[t+b+'x'+h],n='HAVSTORP '+(HAVST_T[t]||'front')+', beige, '+b+'x'+h+' cm';L('f'+t+b+'x'+h,['Kök','Luckor och fronter',n+(x?'':' (storleken finns inte i listan, kontrollera indelningen)'),x?x.art:'–','HAVSTORP',1,x?x.pris:null]);}}
+  return{rader:[...m.values()],ej:[...ej].map(([k,n])=>n+' '+k).join(', ')};
+}
+/* ===VITVAROR-SLUT=== */
+/* byter möbelns typ men behåller plats och yta på golvet; långsidan läggs åt samma håll som i den nya typen */
+function bytTyp(f,k){const c=CAT[k];f.type=k;f.name=c.n;f.color=c.c;f.h=c.h;if(c.z)f.z=c.z;else delete f.z;
+  if((c.w-c.d)*(f.w-f.d)<0){[f.w,f.d]=[f.d,f.w];f.rot=((f.rot||0)+90)%360;}changed({furnOnly:true});renderProps();}
+function gorEldstad(f){bytTyp(f,'eld');}
 function furnColor(col,f){return col==='F'?(f.fcol||'#ebe8e0'):(col||f.color);}
 const ikFronts=f=>(f.ik&&f.ik.g==='garderob')?IKEA.garderob.dorrar:IKEA.kok.fronter;
-const ikRow=t=>t==='vagg'?'v':t==='skiva'?'s':t==='pax'?'p':t==='paxskjut'?'k':'b';
+const ikRow=t=>t==='fri'?'f':t==='vagg'?'v':t==='skiva'?'s':t==='pax'?'p':t==='paxskjut'?'k':'b';
 let ikLast={},ikFirst={};
 function ikPlace(f,t){
   const row=ikRow(t.ik.typ),onLv=id=>S.furn.find(x=>x.id===id&&x.lv===f.lv);
@@ -798,15 +878,15 @@ function ikProps(P,f){
   P.append(mkRow('Höjd över golv (mm)',mkNum('fz',f.z||0,v=>{f.z=Math.max(0,v);changed({furnOnly:true});})));
   if(!f.ik)return;
   const i=document.createElement('div');i.className='note';
-  i.textContent=f.ik.namn+' · art.nr '+f.ik.art+(f.ik.pris!=null?' · '+f.ik.pris+' kr':'')+' (ikea.com '+IKEA.hamtat+')'+(f.ik.typ==='vagg'?'. Höjd över golv 1400 mm är ett antagande, ändra efter ditt kök.':'');P.append(i);
+  i.textContent=f.ik.namn+' · art.nr '+f.ik.art+(f.ik.pris!=null?' · '+f.ik.pris+' kr':'')+' (ikea.com '+(f.ik.typ==='fri'||f.ik.dm?VVD.hamtat:IKEA.hamtat)+')'+(/^flakt/.test(f.ik.vk||'')?'. Höjd över golv 1500 mm är ett antagande, följ fläktens och hällens anvisning.':'')+(f.ik.typ==='vagg'?'. Höjd över golv 1400 mm är ett antagande, ändra efter ditt kök.':'');P.append(i);
   const fr=ikFronts(f);
   if(f.ik.typ==='paxskjut'){const n=document.createElement('div');n.className='note';
     n.textContent='Ställ skjutdörrsparet framför stommarna ('+(f.w>=2000?'2 × 100 cm':'2 × 75 cm')+') och välj Dörrtyp "Inga dörrar" på stommarna. Kräver takhöjd minst 240 cm.';P.append(n);
     const col=document.createElement('input');col.type='color';col.value=f.fcol||'#ebe8e0';col.onchange=()=>{f.fcol=col.value;changed({furnOnly:true});};
     P.append(mkRow('Dörrarnas färg (skiss)',col));
-  }else if(f.ik.typ!=='skiva'){
+  }else if(!/^(skiva|fri)$/.test(f.ik.typ)){
     const s=document.createElement('select');['(ingen vald)',...fr.map(x=>x.namn)].forEach(n=>{const o=document.createElement('option');o.textContent=n;s.append(o);});
-    s.value=f.front||'(ingen vald)';s.onchange=()=>{f.front=s.value==='(ingen vald)'?'':s.value;const x=fr.find(q=>q.namn===f.front);if(x)f.fcol=ikCol(x.farg);changed({furnOnly:true});renderProps();};
+    s.value=f.front||'(ingen vald)';s.onchange=()=>{f.front=s.value==='(ingen vald)'?'':s.value;const x=fr.find(q=>q.namn===f.front);if(x)f.fcol=ikFC(x);changed({furnOnly:true});renderProps();};
     P.append(mkRow(f.ik.g==='garderob'?'Dörrar':'Front',s));
     const col=document.createElement('input');col.type='color';col.value=f.fcol||'#ebe8e0';col.onchange=()=>{f.fcol=col.value;changed({furnOnly:true});};
     P.append(mkRow((f.ik.g==='garderob'?'Dörrarnas':'Frontens')+' färg (skiss)',col));
@@ -831,17 +911,19 @@ function buildIkPanel(g){
   s.value=S.ikFront[g]||'';s.onchange=()=>{S.ikFront[g]=s.value;persist();};
   const r=mkRow(g==='kok'?'Front för nya skåp':'Dörrar för nya stommar',s);box.append(r);
   const all=document.createElement('div');all.className='btns';
-  all.append(mkBtn(g==='kok'?'Sätt fronten på alla skåp i planet':'Sätt dörrarna på alla stommar i planet',()=>{const x=fr.find(q=>q.namn===S.ikFront[g]);let n=0;for(const f of curFurn())if(f.ik&&f.ik.g===g&&f.ik.typ!=='skiva'){f.front=S.ikFront[g]||'';f.fcol=x?ikCol(x.farg):undefined;n++;}changed({furnOnly:true});if(sel)renderProps();alert(n+' st uppdaterade.');}));
+  all.append(mkBtn(g==='kok'?'Sätt fronten på alla skåp i planet':'Sätt dörrarna på alla stommar i planet',()=>{const x=fr.find(q=>q.namn===S.ikFront[g]);let n=0;for(const f of curFurn())if(f.ik&&f.ik.g===g&&!/^(skiva|fri)$/.test(f.ik.typ)){f.front=S.ikFront[g]||'';f.fcol=x?ikFC(x):undefined;n++;}changed({furnOnly:true});if(sel)renderProps();alert(n+' st uppdaterade.');}));
   box.append(all);
+  if(g==='kok'){const hs=document.createElement('select');for(const[k,n]of[['','Stång'],['knopp','Knopp'],['inga','Inga']]){const o=document.createElement('option');o.value=k;o.textContent=n;hs.append(o);}hs.value=S.ikFront.hdl||'';hs.onchange=()=>{S.ikFront.hdl=hs.value;changed({furnOnly:true});};box.append(mkRow('Handtag',hs));
+    const hv=document.createElement('div');hv.className='note';hv.textContent='HAVSTORP beige finns med alla luckor, lådfronter och priser i inköpslistan. Välj den ovan och tryck Sätt fronten på alla skåp i planet.';box.append(hv);}
   if(g==='kok')bankPanel(box);
   const q=document.createElement('input');q.type='search';q.className='catSearch';q.placeholder=g==='kok'?'Sök, t.ex. 60x60, vägg 80, fläkt':'Sök, t.ex. 100x58x236';box.append(q);
   for(const [sk,sn] of G.subs){
     const ks=Object.keys(CAT).filter(k=>k.startsWith('ik_'+g+'_'+sk+'_'));if(!ks.length)continue;
-    const d=document.createElement('details');d.className='catGrp';if(sk==='bankskap'||sk==='s58')d.open=true;
+    const d=document.createElement('details');d.className='catGrp';if(sk==='vv'||sk==='bankskap'||sk==='s58')d.open=true;
     const su=document.createElement('summary');su.textContent=sn+' ('+ks.length+')';d.append(su);
     const gr=document.createElement('div');gr.className='cat';
     for(const k of ks){const c=CAT[k],b=document.createElement('button');b.textContent=c.lbl;
-      b.title=c.ik.namn+'\nArt.nr '+c.ik.art+(c.ik.pris!=null?'\n'+c.ik.pris+' kr (ikea.com '+IKEA.hamtat+')':'')+'\nB × D × H i cm';
+      b.title=c.ik.namn+'\nArt.nr '+c.ik.art+(c.ik.pris!=null?'\n'+(sk==='vv'&&c.ik.typ!=='fri'?'Skåpet: ':'')+c.ik.pris+' kr (ikea.com '+(c.ik.typ==='fri'?VVD.hamtat:IKEA.hamtat)+')':'')+(sk==='vv'&&c.ik.typ!=='fri'?'\nVälj modell under Egenskaper':'\nB × D × H i cm');
       b.dataset.s=(sn+' '+c.n+' '+c.lbl.replace(/×/g,'x')+' '+c.ik.art).toLowerCase();b.onclick=()=>addFurn(k);gr.append(b);}
     d.append(gr);box.append(d);
   }
@@ -888,7 +970,7 @@ function bankTops(force){
       const holes=[],marks=[];
       for(const f of g){if(!f.ik)continue;const D=ikDef(f),p=loc(f);
         if(D.app==='diskho')holes.push({x:p.x,y:p.y,w:Math.min(f.w-180,620),d:Math.min(f.d-220,380)});
-        if(D.app==='hall'||D.app==='hallugn')marks.push({x:p.x,y:p.y,w:Math.min(f.w-20,580),d:Math.min(f.d-60,510)});}
+        if(/^hall/.test(D.app))marks.push({x:p.x,y:p.y,w:hallB(f),d:Math.min(f.d-60,510)});}
       runs.push({lv,o,co,si,W,x0,x1,yb,yf:yf+c.ovF,z:t0,holes,marks,cx0,cx1,cyf,fLo,fHi,g});
     }
     // hörn: den kortare raden kapas mot den längre
@@ -963,7 +1045,7 @@ function ikeaInk(box,sec,note){
   sec('10. Kök och garderob (IKEA)');
   const m=new Map(),inr=new Map();let ben=0;
   for(const f of S.furn){if(!f.ik)continue;const k=f.ik.art+'|'+(f.front||'')+'|'+f.w;const r=m.get(k)||{f,n:0};r.n++;m.set(k,r);
-    if(f.ik.typ==='bank'||f.ik.typ==='hog')ben++;
+    if((f.ik.typ==='bank'&&!f.ik.dm)||f.ik.typ==='hog')ben++;
     if(f.inr)for(const [a,c] of Object.entries(f.inr))if(c>0){const x=IKEA.garderob.inredning.find(q=>q.art===a);if(x){const r2=inr.get(a)||{x,n:0};r2.n+=c;inr.set(a,r2);}}}
   if(!m.size){note('Inga kök- eller garderobsdelar inlagda. Lägg in skåp från panelerna Kök och Garderob till vänster.');return;}
   const rows=[],srt=[...m.values()].sort((a,b)=>(a.f.ik.g+a.f.ik.sub+a.f.ik.namn).localeCompare(b.f.ik.g+b.f.ik.sub+b.f.ik.namn));let sum=0,miss=0,cnt=0;
@@ -973,9 +1055,11 @@ function ikeaInk(box,sec,note){
   BT.forEach((R,i)=>{const L=Math.round(R.x1-R.x0),D=Math.round(R.yf-R.yb),n=Math.ceil(L/(bb.b*10));cnt+=n;if(bb.pris!=null)sum+=bb.pris*n;else miss++;
     rows.push(['Kök','Bänkskiva (automatisk)',bb.namn+', '+bb.b+'x'+bb.d+'x'+bb.h+' cm. Rad '+(i+1)+': '+L+' × '+D+' mm'+(D>bb.d*10?' (djupare än skivan)':'')+(R.holes.length?', urtag diskho':'')+(R.marks.length?', urtag häll':''),bb.art,'–',n,bb.pris!=null?bb.pris:'–',bb.pris!=null?bb.pris*n:'–']);});
   for(const r of inr.values()){cnt+=r.n;sum+=r.x.pris*r.n;rows.push(['Garderob','Inredning',r.x.namn+', '+r.x.b+(r.x.d?'x'+r.x.d:'')+' cm',r.x.art,'–',r.n,r.x.pris,r.x.pris*r.n]);}
-  inkTable(box,'Stommar, bänkskivor och inredning',['Del','Grupp','Artikel','Art.nr','Front/dörrar','Antal','À-pris (kr)','Summa (kr)'],rows,[['Summa','','','','',cnt,'',sum]]);
+  const VX=vvInk();for(const x of VX.rader){cnt+=x[5];if(x[6]!=null)sum+=x[6]*x[5];else miss++;rows.push([...x.slice(0,6),x[6]!=null?x[6]:'–',x[6]!=null?x[6]*x[5]:'–']);}
+  if(VX.ej)note('Modell ej vald, ingår inte i summan: '+VX.ej+'. Välj modell under Egenskaper.');
+  inkTable(box,'Stommar, luckor, vitvaror, bänkskivor och inredning',['Del','Grupp','Artikel','Art.nr','Front/dörrar','Antal','À-pris (kr)','Summa (kr)'],rows,[['Summa','','','','',cnt,'',sum]]);
   const fc=new Map();for(const r of srt)if(r.f.front){fc.set(r.f.front,(fc.get(r.f.front)||0)+r.n);}
-  note('Priser från ikea.com hämtade '+IKEA.hamtat+'. De kan ha ändrats. Summan gäller bara raderna ovan. Fronter, dörrar, gångjärn, handtag, ben, sockel och täcksidor ingår inte, eftersom antalet beror på skåpens inredning. Ta fram dem i IKEAs planerare.'+(ben?' '+ben+' bänk-/högskåp står på ben ('+IKEA.ben.namn+', art.nr '+IKEA.ben.art+', '+IKEA.ben.pris+' kr). Antal ben per skåp enligt IKEAs anvisning.':'')+(fc.size?' Fronter/dörrar valda: '+[...fc].map(([k,v])=>k+' på '+v+' skåp').join(', ')+'.':'')+(miss?' '+miss+' rad(er) saknar pris.':'')+(BT.length?' Automatisk bänkskiva: antal skivor = radens längd / skivans längd, avrundat uppåt per rad. Spill, skarvlist, kantlist och hörnskarv ingår inte. Kontrollera urtagsmåtten mot diskhons och hällens anvisning.':'')+(SL?' Sockel under bänkskåpen: totalt ca '+SL+' mm (framsockel och sidor i fria ändar, beräknat ur ritningen). Sockelns artikel och längder väljs i IKEAs planerare och ingår inte i summan.':''));
+  note('Priser från ikea.com hämtade '+IKEA.hamtat+' (vitvaror och HAVSTORP '+VVD.hamtat+'). De kan ha ändrats. Summan gäller bara raderna ovan. För HAVSTORP beige räknas luckor och lådfronter efter frontindelningen. Övriga fronter samt gångjärn, lådor, handtag, ben, sockel och täcksidor ingår inte, eftersom antalet beror på skåpens inredning. Ta fram dem i IKEAs planerare.'+(ben?' '+ben+' bänk-/högskåp står på ben ('+IKEA.ben.namn+', art.nr '+IKEA.ben.art+', '+IKEA.ben.pris+' kr). Antal ben per skåp enligt IKEAs anvisning.':'')+(fc.size?' Fronter/dörrar valda: '+[...fc].map(([k,v])=>k+' på '+v+' skåp').join(', ')+'.':'')+(miss?' '+miss+' rad(er) saknar pris.':'')+(BT.length?' Automatisk bänkskiva: antal skivor = radens längd / skivans längd, avrundat uppåt per rad. Spill, skarvlist, kantlist och hörnskarv ingår inte. Kontrollera urtagsmåtten mot diskhons och hällens anvisning.':'')+(SL?' Sockel under bänkskåpen: totalt ca '+SL+' mm (framsockel och sidor i fria ändar, beräknat ur ritningen). Sockelns artikel och längder väljs i IKEAs planerare och ingår inte i summan.':''));
 }
 /* ---------- ytskikt: golvmaterial, väggfärg, tapet ----------
    Färgerna är ungefärliga skärmfärger (egna uppskattningar), inte tillverkarens kulörer. Skriv den verkliga koden/artikelnumret i fältet för kod.
@@ -1803,7 +1887,7 @@ function addFurn(type){
   if(S.walls.length){const b=bbox();cx=(b.x0+b.x1)/2;cy=(b.y0+b.y1)/2;}
   const f={id:uid(),lv:curLv().id,type,name:t.n,w:t.w,d:t.d,h:t.h,x:Math.round(cx),y:Math.round(cy),rot:0,color:t.c};
   if(t.z)f.z=t.z;
-  if(t.ik){f.ik={...t.ik};const g=t.ik.g;S.ikFront=S.ikFront||{};if(S.ikFront[g]&&t.ik.typ!=='skiva'){f.front=S.ikFront[g];const x=ikFronts(f).find(q=>q.namn===f.front);if(x)f.fcol=ikCol(x.farg);}ikPlace(f,t);ikLast[ikRow(t.ik.typ)]=f.id;}
+  if(t.ik){f.ik={...t.ik};const g=t.ik.g;S.ikFront=S.ikFront||{};if(S.ikFront[g]&&!/^(skiva|fri)$/.test(t.ik.typ)){f.front=S.ikFront[g];const x=ikFronts(f).find(q=>q.namn===f.front);if(x)f.fcol=ikFC(x);}ikPlace(f,t);ikLast[ikRow(t.ik.typ)]=f.id;}
   visaMobler();S.furn.push(f);changed({furnOnly:true});select({kind:'furn',id:f.id});
   if(t.wall&&S.walls.length)snapToWall(f); // tv: hängs direkt på närmaste vägg
   if(type==='desk')deskChair(f,true); // skrivbord kommer med skrivbordsstol
@@ -2657,8 +2741,8 @@ function renderProps(){
     const nm=document.createElement('input');nm.type='text';nm.value=f.name;nm.onchange=()=>{f.name=nm.value;changed({furnOnly:true});};
     P.append(mkRow('Namn',nm));
     if(!f.ik){const ts=document.createElement('select');for(const k of Object.keys(CAT).filter(k=>!k.startsWith('ik_')).sort((a,b)=>CAT[a].n.localeCompare(CAT[b].n,'sv'))){const o=document.createElement('option');o.value=k;o.textContent=k==='box'?'Låda':CAT[k].n;ts.append(o);}ts.value=f.type;
-      ts.onchange=()=>{const c=CAT[ts.value];f.type=ts.value;f.name=c.n;f.color=c.c;f.h=c.h;if(c.z)f.z=c.z;else delete f.z; // platsen och ytan på golvet behålls, bredden läggs åt samma håll som i den nya typen
-        if((c.w-c.d)*(f.w-f.d)<0){[f.w,f.d]=[f.d,f.w];f.rot=((f.rot||0)+90)%360;}changed({furnOnly:true});renderProps();};P.append(mkRow('Typ',ts));}
+      ts.onchange=()=>bytTyp(f,ts.value);P.append(mkRow('Typ',ts));
+      if(f.type==='box'){const b=document.createElement('div');b.className='btns';b.append(mkBtn('Gör om till eldstad',()=>gorEldstad(f)));P.append(b);}}
     const fo=v=>({furnOnly:true});
     P.append(mkRow('Bredd (mm)',mkNum('fw',f.w,v=>{f.w=v;changed({furnOnly:true});})));
     P.append(mkRow('Djup (mm)',mkNum('fd',f.d,v=>{f.d=v;changed({furnOnly:true});})));
@@ -2907,12 +2991,12 @@ document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>{
 /* Möbelpanelen i grupper: klicka på en grupp så visas dess varianter under, som verktygens inställningar.
    Grupper med en enda möbel läggs till direkt. Möbler som inte finns i någon grupp hamnar under Övrigt. */
 const CAT_GRP=[
+ ['Eldstad',['eld']],
  ['Soffa och fåtölj',['sofa','arm']],
  ['Säng',['bed','bed90','kura','modulo']],
  ['Bord',['table','desk']],
  ['Stol',['chair','officechair']],
  ['Förvaring',['shelf','blast','eket','tvb','trofast1','trofast2','trofast3','string','pocket']],
- ['Eldstad',['eld']],
  ['Tv',['tv32','tv40','tv43','tv50','tv55','tv65','tv75']],
  ['Badrum och tvätt',['wc','sink','tub','shower','wash','bhog','bunder','bspegel']]];
 {const skip=k=>/^(base|fridge|stove|ward)$/.test(k)||k.startsWith('ik_');
@@ -3157,26 +3241,31 @@ function sharedEnd(w,p){return S.walls.some(o=>o!==w&&lvOf(o)===lvOf(w)&&([o.a,o
    Antaganden för utseendet: frontspalt 3 mm, front 18 mm, handtagshöjd dörr 1000 mm, karm 60 mm, båge 55 mm. */
 const IK_FL={bank:[['d','1 dörr'],['2d','2 dörrar'],['ld','Låda + dörr'],['2l','2 lådor'],['3l','3 lådor'],['4l','4 lådor']],
  vagg:[['d','1 dörr'],['2d','2 dörrar'],['lyft','Lucka (lyftdörr)']],hog:[['d','Dörrar'],['2d','Dörrar, delade på bredden']],pax:[['d','Gångjärnsdörrar'],['skjut','Skjutdörrar (förenklad)'],['ingen','Inga dörrar (skjutdörrspar framför)']]};
-const IK_APP={bank:[['','Inget'],['diskho','Diskho'],['hall','Häll'],['ugn','Ugn'],['hallugn','Häll + ugn'],['disk','Diskmaskin']],
+const IK_APP={bank:[['','Inget'],['diskho','Diskho'],['hall','Häll'],['hallf','Häll med fläkt'],['ugn','Ugn'],['hallugn','Häll + ugn'],['disk','Diskmaskin']],
  vagg:[['','Inget'],['flakt','Köksfläkt under']],hog:[['','Inget'],['ugn','Ugn'],['ugnmikro','Ugn + mikro'],['kyl','Kyl/frys (integrerad)']]};
 function ikDef(f){
   const t=f.ik&&f.ik.typ,n=(f.ik&&f.ik.namn)||'';
   return{fl:f.fl||(t==='pax'?(/skjut/i.test(f.front||'')?'skjut':'d'):(t==='bank'||t==='vagg')&&f.w>=800&&!/hörn/.test(n)?'2d':'d'),
-    app:f.app!=null?f.app:/diskho/.test(n)?'diskho':/köksfläkt/.test(n)?'flakt':/inbyggda vitvaror/.test(n)&&t==='hog'?(f.h>=2000?'ugnmikro':'ugn'):''};
+    app:f.app!=null?f.app:f.ik&&f.ik.app0?f.ik.app0:/diskho/.test(n)?'diskho':/köksfläkt/.test(n)?'flakt':/inbyggda vitvaror/.test(n)&&t==='hog'?(f.h>=2000?'ugnmikro':'ugn'):''};
 }
+/* hällens bredd: vald modell, annars 580 mm eller 780 mm i 80-skåp */
+function hallB(f){const m=vvOf(f,ikDef(f).app==='hallf'?'hallf':'hall');return m?Math.min(m.b*10,f.w+30):f.w>=800?780:Math.min(f.w-20,580);}
 function ikMesh(f){
   const G=new THREE.Group(),w=f.w,d=f.d,h=f.h,z=f.z||0,t=f.ik.typ,nm=f.ik.namn||'',D=ikDef(f);
   const MS=(c,r=.6,mt=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt});
   const B=(x,y,zz,sx,sy,sz,mat,par)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,sx)*M,Math.max(1,sy)*M,Math.max(1,sz)*M),mat);m.position.set(x*M,y*M,zz*M);m.castShadow=true;m.receiveShadow=true;(par||G).add(m);return m;};
   const C=(x,y,zz,r,len,mat,rx,rz)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r*M,r*M,len*M,20),mat);m.position.set(x*M,y*M,zz*M);if(rx)m.rotation.x=rx;if(rz)m.rotation.z=rz;m.castShadow=true;G.add(m);return m;};
   const body=MS('#f3f2ee',.8),fr=MS(f.fcol||'#ebe8e0',.45),hdl=MS('#4a4c50',.35,.7),steel=MS('#c9cbce',.35,.35),black=MS('#141416',.12,.3),glassB=MS('#202124',.08,.4);
+  if(t==='fri'){vvFri3(f,B,C,MS);return G;}
   if(t==='skiva'){B(0,h/2,0,w,h,d,MS(f.color,.45));return G;}
   if(t==='paxskjut'){ // skjutdörrspar: två dörrar i var sitt spår, skena uppe och nere (inbyggnadsdjup = d)
     const pw=w/2+25,T=22,o=d/4;B(-w/4+12,h/2,-o,pw,h-50,T,fr);B(w/4-12,h/2,o,pw,h-50,T,fr);
     B(0,h-15,0,w,30,d,steel);B(0,6,0,w,12,d,steel);
     B(-w/4+12+pw/2-40,h/2,-o+T/2+5,10,500,10,hdl);B(w/4-12-pw/2+40,h/2,o+T/2+5,10,500,10,hdl);return G;}
+  const HT=f.ik.g==='kok'?(S.ikFront||{}).hdl||'':'';
   const FT=18,gp=3,zf=d/2-FT/2,HD=12;
-  if(t==='bank'){ // öppen stomme som METOD: sidor, botten, rygg och två reglar upptill, ingen topp (bänkskivan ligger ovanpå)
+  if(f.ik.dm)B(0,h/2,-FT/2-8,w-6,h-10,d-FT-16,MS('#b9bcc0',.45,.3)); // diskmaskin: ingen stomme
+  else if(t==='bank'){ // öppen stomme som METOD: sidor, botten, rygg och två reglar upptill, ingen topp (bänkskivan ligger ovanpå)
     const T=18,cd=d-FT,cz=-FT/2;
     B(-w/2+T/2,h/2,cz,T,h,cd,body);B(w/2-T/2,h/2,cz,T,h,cd,body);B(0,T/2,cz,w-2*T,T,cd,body);B(0,h/2,cz-cd/2+4,w-2*T,h,8,body);
     B(0,h-T/2,cz+cd/2-50,w-2*T,T,100,body);B(0,h-T/2,cz-cd/2+58,w-2*T,T,100,body);
@@ -3184,11 +3273,13 @@ function ikMesh(f){
   if(t==='hog'&&z>0)B(0,-z/2,zf-60,w,z,16,fr); // sockel, indragen (bänkskåpens sockel läggs per rad, se sockel3D)
   // front: rektangel i frontplanet, handtag 'top'|'bot'|'mid'|'v'|'none'
   const front=(x0,x1,y0,y1,hp,mat)=>{const fw=x1-x0-gp,fh=y1-y0-gp,cx=(x0+x1)/2,cy=(y0+y1)/2;B(cx,cy,zf,fw,fh,FT,mat||fr);
-    if(hp==='none')return;const L=Math.min(fw*0.55,hp==='v'?400:320);
+    if(hp==='none'||HT==='inga')return;
+    if(HT==='knopp'){const kx=hp==='v'||fh>=590?(x0<0&&x1<=0?x1-50:x0+50):cx,ky=hp==='v'?1000-z:hp==='top'?(fh>=590?y1-60:cy):hp==='bot'?y0+60:cy;C(kx,ky,d/2+HD,14,24,steel,Math.PI/2);return;}
+    const L=Math.min(fw*0.55,hp==='v'?400:320);
     if(hp==='v'){const hx=x0<0&&x1<=0?x1-60:x0+60;B(hx,Math.min(cy,1000-z),d/2+HD,HD,L,HD,hdl);return;}
     const hy=hp==='top'?y1-45:hp==='bot'?y0+45:cy;B(cx,hy,d/2+HD,L,HD,HD,hdl);};
   const dorrar=(y0,y1,hp,split)=>{if(split){front(-w/2,0,y0,y1,hp);front(0,w/2,y0,y1,hp);}else front(-w/2,w/2,y0,y1,hp);};
-  const lador=(y0,y1,n)=>{for(let i=0;i<n;i++){const a=y0+(y1-y0)*i/n,b=y0+(y1-y0)*(i+1)/n;front(-w/2,w/2,a,b,'top');}};
+  const lador=(y0,y1,n)=>{if(n===3&&y1-y0===800){front(-w/2,w/2,y0,y0+400,'top');front(-w/2,w/2,y0+400,y0+600,'top');front(-w/2,w/2,y0+600,y1,'top');return;}for(let i=0;i<n;i++){const a=y0+(y1-y0)*i/n,b=y0+(y1-y0)*(i+1)/n;front(-w/2,w/2,a,b,'top');}};
   const ugn=(y0,y1)=>{const fh=y1-y0-gp;B(0,(y0+y1)/2,zf,w-gp,fh,FT+2,glassB);B(0,y1-50,d/2+HD+4,w*0.7,HD,HD,steel);B(0,y1-25,zf+FT/2+1,w-gp-20,30,2,steel);};
   if(t==='bank'){
     const top=h;
@@ -3204,9 +3295,9 @@ function ikMesh(f){
       B(0,ys-90,0,Math.min(w-180,620)*.95,180,Math.min(d-220,380),MS('#9da1a6',.3,.8));
       C(0,ys+130,-d/2+110,14,260,steel);C(0,ys+250,-d/2+180,12,160,steel,Math.PI/2);
     }
-    if(D.app==='hall'||D.app==='hallugn'){
-      B(0,ys+3,0,Math.min(w-20,580),6,Math.min(d-60,510),glassB);
-      const r=[[-130,-110,95],[130,-110,75],[-130,110,75],[130,110,95]];for(const [x,zz,rr] of r){const m=new THREE.Mesh(new THREE.RingGeometry((rr-6)*M,rr*M,32),MS('#6b6e73',.5));m.rotation.x=-Math.PI/2;m.position.set(x*M*Math.min(1,w/600),(ys+6.5)*M,zz*M);G.add(m);}
+    if(/^hall/.test(D.app)){const vit=(vvOf(f,'hall')||{n:''}).n.includes('vit');
+      B(0,ys+3,0,hallB(f),6,Math.min(d-60,510),vit?MS('#f1f1ee',.1):glassB);if(D.app==='hallf')B(0,ys+8,0,110,5,400,MS('#3a3c40',.5,.4));
+      const r=[[-130,-110,95],[130,-110,75],[-130,110,75],[130,110,95]];for(const [x,zz,rr] of r){const m=new THREE.Mesh(new THREE.RingGeometry((rr-6)*M,rr*M,32),MS('#6b6e73',.5));m.rotation.x=-Math.PI/2;m.position.set(x*M*(D.app==='hallf'?1.35:1)*hallB(f)/580,(ys+6.5)*M,zz*M);G.add(m);}
     }
   }else if(t==='vagg'){
     if(D.fl==='lyft'||h<=400)front(-w/2,w/2,0,h,'bot');
@@ -3215,7 +3306,7 @@ function ikMesh(f){
     if(D.app==='flakt'){B(0,-12,d/2-120,w-6,24,240,steel);B(0,-26,d/2-20,w*0.6,4,30,black);}
   }else if(t==='hog'){
     const split=D.fl==='2d'&&w>=600;
-    if(D.app==='ugn'||D.app==='ugnmikro'){lador(0,800,2);ugn(800,1400);if(D.app==='ugnmikro'&&h>=1800){ugn(1400,1780);dorrar(1780,h,'bot',split);}else dorrar(1400,h,'bot',split);}
+    if(D.app==='ugn'||D.app==='ugnmikro'){lador(0,800,2);ugn(800,1400);if(D.app==='ugnmikro'&&h>=1800){ugn(1400,1780);dorrar(1780,h,'bot',split);}else if(h>1400)dorrar(1400,h,'bot',split);}
     else{const lo=Math.min(h,1400);dorrar(0,lo,h>lo?'top':'mid',split);if(h>lo)dorrar(lo,h,'bot',split);}
   }else if(t==='pax'){
     if(D.fl==='ingen'){}
@@ -3273,8 +3364,13 @@ function ikProps3d(P,f){
   if(!f.ik||!IK_FL[f.ik.typ])return;const D=ikDef(f),t=f.ik.typ;
   const s=document.createElement('select');for(const [k,n] of IK_FL[t]){const o=document.createElement('option');o.value=k;o.textContent=n;s.append(o);}s.value=D.fl;s.onchange=()=>{f.fl=s.value;changed({furnOnly:true});};
   P.append(mkRow(t==='pax'?'Dörrtyp (3D)':'Frontindelning (3D)',s));
-  if(IK_APP[t]){const a=document.createElement('select');for(const [k,n] of IK_APP[t]){const o=document.createElement('option');o.value=k;o.textContent=n;a.append(o);}a.value=D.app;a.onchange=()=>{f.app=a.value;changed({furnOnly:true});};
-    P.append(mkRow('Inbyggt (3D)',a));}
+  if(IK_APP[t]){const a=document.createElement('select');for(const [k,n] of IK_APP[t]){const o=document.createElement('option');o.value=k;o.textContent=n;a.append(o);}a.value=D.app;a.onchange=()=>{f.app=a.value;changed({furnOnly:true});renderProps();};
+    if(!f.ik.dm)P.append(mkRow('Inbyggt',a));}
+  for(const k of vvKinds(f)){const m=document.createElement('select'),l=vvPass(k,f);for(const v of [null,...l]){const o=document.createElement('option');o.value=v?v.art:'';o.textContent=v?v.n+', '+v.pris+' kr':'(modell ej vald)';m.append(o);}
+    m.value=f.ik.dm?(f.ik.pris==null?'':f.ik.art):(vvOf(f,k)||{art:''}).art;
+    m.onchange=()=>{const v=l.find(q=>q.art===m.value);if(f.ik.dm)f.ik={...f.ik,...(v?{art:v.art,pris:v.pris,url:v.url,namn:v.n}:{art:'–',pris:null,namn:'Integrerad diskmaskin '+f.w/10+' cm (inget skåp)'})};else{f.vv={...(f.vv||{})};if(v)f.vv[k]=v.art;else delete f.vv[k];}changed({furnOnly:true});renderProps();};
+    P.append(mkRow(VV_NAMN[k],m));
+    const v=vvOf(f,k);if(v){const b=document.createElement('div');b.className='btns';b.append(mkBtn(v.n.split(' ')[0]+' på ikea.com',()=>window.open(v.url,'_blank')));P.append(b);}}
 }
 /* ===LISTER-START=== */
 /* ---------- takets höjd i en punkt (absolut höjd, mm), över alla plan. lo = tak lägre än så räknas inte ----------
@@ -7834,7 +7930,9 @@ function bnMeny(L){
   if(!rcDown||Math.hypot(e.clientX-rcDown.x,e.clientY-rcDown.y)>5||tool!=='select')return;
   const p=toWorld(e),he=hitEl(p),h=he||hitItem(p),same=(a,b)=>a&&b&&a.kind===b.kind&&a.id===b.id;
   const t=h&&(['el','pipe','open','rail','rel'].includes(h.kind))?h:sel&&(sel.kind==='wall'||sel.kind==='slab')&&document.getElementById('ctxMenu')&&!same(sel,h)&&(!h||h.kind!=='furn'&&h.kind!=='stair'&&h.kind!=='slab'&&h.kind!=='roof')?sel:h;
-  if(!t||!BN[t.kind])return;const alla=fler.length>1&&fler.some(m=>same(m,t)),it=bnMeny(alla?fler:[t]);if(!it.length)return;
+  if(!t||!BN[t.kind])return;const alla=fler.length>1&&fler.some(m=>same(m,t)),it=bnMeny(alla?fler:[t]);
+  if(!alla&&t.kind==='furn'){const f=bnObj(t);if(f&&f.type==='box')it.unshift({t:'Gör om till eldstad',f:()=>{gorEldstad(f);}});}
+  if(!it.length)return;
   if(alla)setMulti(fler);else select({kind:t.kind,id:t.id});
   const m=document.getElementById('ctxMenu');if(!m){showCtx(e.clientX,e.clientY,it);return;}
   const gamla=[...m.children];showCtx(e.clientX,e.clientY,[...it,'-']);const n=document.getElementById('ctxMenu');n.append(...gamla);
@@ -7894,7 +7992,7 @@ const ghSide=(w,p)=>{const d=wdir(w);return(p.x-w.a.x)*-d.y+(p.y-w.a.y)*d.x>=0?1
 function makeFurn(type,p,free){
   const t=CAT[type],f={id:-1,lv:curLv().id,type,name:t.n,w:t.w,d:t.d,h:t.h,x:Math.round(p.x),y:Math.round(p.y),rot:furnRot,color:t.c};
   if(t.z)f.z=t.z;if(furnMir)f.mir=true;
-  if(t.ik){f.ik={...t.ik};const k=t.ik.g,F=S.ikFront||{};if(F[k]&&t.ik.typ!=='skiva'){f.front=F[k];const x=ikFronts(f).find(q=>q.namn===f.front);if(x)f.fcol=ikCol(x.farg);}}
+  if(t.ik){f.ik={...t.ik};const k=t.ik.g,F=S.ikFront||{};if(F[k]&&!/^(skiva|fri)$/.test(t.ik.typ)){f.front=F[k];const x=ikFronts(f).find(q=>q.namn===f.front);if(x)f.fcol=ikFC(x);}}
   let snap=null;if(!free){if(t.wall)wallSnapF(f);else snap=autoSnap(f);}
   return{f,snap};
 }
