@@ -3973,6 +3973,7 @@ function update3dSel(){
   if(key){
     const box=new THREE.Box3();let any=false;
     for(const grp of [wallGroup,roofGroup])grp.traverse(n=>{if(n.userData[key]===sel.id){const b=new THREE.Box3().setFromObject(n);if(!b.isEmpty()){box.union(b);any=true;}}});
+    if(any&&cut.hOn&&cutPlanes.length){const t=cut.h*M;if(box.min.y>=t-1e-4)any=false;else box.max.y=Math.min(box.max.y,t);} // ramen visar bara det som syns under snittet
     if(any){selHelper=new THREE.Box3Helper(box,0xe0a000);selHelper.material.depthTest=false;selHelper.renderOrder=10;scene.add(selHelper);}
   }
 }
@@ -4851,7 +4852,7 @@ function buildCaps(){
         q.rotation.set(-Math.PI/2,0,-Math.atan2(d.y,d.x));q.position.set((w.a.x+d.x*c)*M,(cut.h-1)*M,(w.a.y+d.y*c)*M);capGroup.add(q);f=null;}}}
 }
 function applyClip(){
-  if(!wallGroup)return;buildCaps();
+  if(!wallGroup)return;buildCaps();update3dSel();
   for(const grp of [wallGroup,roofGroup,furnGroup])grp.traverse(n=>{
     if(!n.material)return;
     for(const m of (Array.isArray(n.material)?n.material:[n.material])){m.clippingPlanes=cutPlanes;m.clipShadows=true;}
