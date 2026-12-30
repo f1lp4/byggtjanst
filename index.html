@@ -799,7 +799,7 @@ const VV=Object.fromEntries(Object.entries(VVD).filter(([k])=>k!=='hamtat').map(
 const VV_NAMN={ugn:'Ugn',mikro:'Mikro',hall:'Häll',hallf:'Häll med fläkt',disk:'Diskmaskin',kyl:'Kyl/frys',ho:'Diskho',kran:'Blandare',flakt:'Fläkt'};
 const VV_APP={ugn:['ugn'],hallugn:['hall','ugn'],hall:['hall'],hallf:['hallf'],disk:['disk'],diskho:['ho','kran'],flakt:['flakt'],ugnmikro:['ugn','mikro'],kyl:['kyl']};
 const vvKinds=f=>f.ik&&f.ik.typ!=='fri'?(VV_APP[ikDef(f).app]||[]):[];
-const vvPass=(k,f)=>VV[k].filter(m=>k==='disk'?m.b*10===f.w:m.b*10<=f.w+30);
+const vvPass=(k,f)=>VV[k].filter(m=>k==='kyl'&&f.ik.kf&&!m.n.includes(f.ik.kf)?false:k==='disk'?m.b*10===f.w:m.b*10<=f.w+30);
 const vvOf=(f,k)=>{const a=f.vv&&f.vv[k];return a?VV[k].find(m=>m.art===a)||null:null;};
 /* fristående: bredd, djup, höjd ur produktsidan. Fläkt: höjd = lägsta höjd med skorsten (utsug) */
 const VVFRI=`kyl~LAGAN kyl/frys 197/65 l, vit~547~568~1773~4995~#f3f3f0~lagan-kyl-frysskap-fristaende-vit-00571293|kyl~VINDÅS kyl/frys 223/120 l, rostfri~595~685~1857~6995~#c4c7ca~vindas-kyl-frysskap-ikea-300-fristaende-rostfritt-stalfaerg-10568068|kyl~ALINGSÅS kyl/frys 210/106 l, rostfri~595~663~1865~7995~#c4c7ca~alingsas-kyl-frysskap-ikea-500-fristaende-rostfritt-stal-20567959|kyl2~RIBBENÅS kyl/frys med dubbeldörr, rostfri~833~653~1898~12995~#c4c7ca~ribbenas-kyl-frysskap-med-dubbeldoerr-ikea-700-fristaende-rostfritt-stal-90580759|kyl1~TYNNERÅS kylskåp 365 l, rostfri~600~710~1865~7995~#c4c7ca~tynneras-kylskap-ikea-500-fristaende-rostfritt-stal-10567950|kyl1~TYNNERÅS frysskåp 286 l, rostfri~600~710~1865~8995~#c4c7ca~tynneras-frysskap-ikea-500-fristaende-rostfritt-stal-00568078|kyl1~LAGAN kylskåp med frysfack, vit~550~570~832~2995~#f3f3f0~lagan-kylskap-med-frysfack-fristaende-vit-30578801|flakt0~LAGAN väggfläkt 60 cm, vit~600~510~130~599~#f3f3f0~lagan-vaeggmonterad-koeksflaekt-vit-50401383|flakt~RYTMISK väggfläkt 60 cm, rostfri~598~471~630~1495~#c4c7ca~rytmisk-vaeggmonterad-koeksflaekt-rostfritt-stal-80388969|flakt~NILSBYN väggfläkt 60 cm, svart~598~450~800~2995~#232426~nilsbyn-vaeggmonterad-koeksflaekt-ikea-300-svart-10602369|flaktb~FIVELSBO väggfläkt 56 cm, vit~560~360~800~2495~#f3f3f0~fivelsbo-vaeggmonterad-koeksflaekt-ikea-300-vit-50609222|flakt~RÄFSEBO väggfläkt 80 cm, rostfri~798~455~660~3995~#c4c7ca~raefsebo-vaeggmonterad-koeksflaekt-ikea-500-rostfritt-stalfaerg-30609223|flakt~FÖLJANDE väggfläkt 80 cm, rostfri~799~480~780~6995~#c4c7ca~foeljande-vaeggmonterad-koeksflaekt-rostfritt-stal-20521706|mikro~TILLREDA mikrovågsugn, svart~439~340~258~799~#232426~tillreda-mikrovagsugn-svart-10546482`;
@@ -807,13 +807,17 @@ const VVFRI=`kyl~LAGAN kyl/frys 197/65 l, vit~547~568~1773~4995~#f3f3f0~lagan-ky
 (function(){
   const B=(sk,b,d,h,re)=>IKEA.kok[sk].find(a=>a.b===b&&a.d===d&&a.h===h&&(!re||re.test(a.namn)));
   const b6=B('bankskap',60,60,80),b8=B('bankskap',80,60,80),bu=B('vitvaror',60,60,80),b8d=B('vitvaror',80,60,80),hv=B('vitvaror',60,60,200),h2=B('hogskap',60,60,200);
+  // utan modell: bara bredden är given. ANTAGANDE: djup 650 och höjd 1850 mm, ändra under Egenskaper
+  for(const [vk,n] of [['kylk','Kyl'],['kylf','Frys'],['kyl','Kyl/frys']])for(const b of [60,80])
+    CAT['ik_kok_vv_g_'+vk+b]={n:n+' '+b,w:b*10,d:650,h:1850,z:0,c:'#e9eaeb',p:[[0,0,0,1,1,1]],lbl:n+' '+b,ik:{g:'kok',grp:IKEA_GRP.kok.n,sub:'Vitvaror',typ:'fri',vk:b===80&&vk==='kyl'?'kyl2':vk,gen:1,art:'–',url:'',pris:null,namn:n+' '+b+' cm, fristående (modell ej vald)'}};
   let i=0;const add=(lbl,n,a,app,x)=>{CAT['ik_kok_vv_'+i++]={n,w:a.b*10,d:a.d*10,h:a.h*10,z:IKEA.benhojd*10,c:'#f2f1ec',p:[[0,0,-.015,1,1,.97],[0,0,.485,.995,.995,.03,'F']],lbl,
     ik:{g:'kok',grp:IKEA_GRP.kok.n,sub:'Vitvaror',typ:a.typ,art:a.art,url:a.url,pris:a.pris,namn:a.namn+', '+a.b+'x'+a.d+'x'+a.h+' cm',app0:app,...(x||{})}};};
   add('Häll + ugn 60','Häll och ugn',bu,'hallugn');add('Häll 60','Häll',b6,'hall');add('Häll 80','Häll',b8,'hall');
   add('Häll med fläkt 60','Häll med fläkt',b6,'hallf');add('Häll med fläkt 80','Häll med fläkt',b8,'hallf');
   add('Ugn under bänk','Ugn',bu,'ugn');add('Ugn i högskåp','Ugn i högskåp',hv,'ugn');add('Ugn + mikro i högskåp','Ugn och mikro i högskåp',hv,'ugnmikro');
   for(const b of [60,45])add('Diskmaskin '+b,'Diskmaskin '+b,{b,d:60,h:80,typ:'bank',art:'–',url:'https://www.ikea.com/se/sv/search/?q=integrerad%20diskmaskin',pris:null,namn:'Integrerad diskmaskin'},'disk',{dm:1,namn:'Integrerad diskmaskin '+b+' cm (inget skåp)'});
-  add('Diskho 60','Diskho',bu,'diskho');add('Diskho 80','Diskho',b8d,'diskho');add('Kyl/frys inbyggd','Kyl/frys, inbyggd',h2,'kyl');
+  add('Diskho 60','Diskho',bu,'diskho');add('Diskho 80','Diskho',b8d,'diskho');add('Kyl/frys inbyggd','Kyl/frys, inbyggd',h2,'kyl',{kf:'kyl/frys '});
+  for(const[k,n]of[['kyl','Kyl'],['frys','Frys']]){const c=CAT['ik_kok_vv_'+(i-1)];CAT['ik_kok_vv_g_in'+k]={...c,n:n+', inbyggd',lbl:n+' inbyggd',ik:{...c.ik,kf:' '+k+' '}};}
   for(const r of VVFRI.split('|')){const[vk,n,w,d,h,p,c,s]=r.split('~'),a=s.match(/(\d{8})$/)[1],fl=/^flakt/.test(vk);
     CAT['ik_kok_vv_'+i++]={n:fl?'Fläkt':vk==='mikro'?'Mikro':/kylskåp/.test(n)?'Kyl':/frysskåp/.test(n)?'Frys':'Kyl/frys',w:+w,d:+d,h:+h,z:fl?1500:vk==='mikro'?910:0,c,p:[[0,0,0,1,1,1]],lbl:n,ik:{g:'kok',grp:IKEA_GRP.kok.n,sub:'Vitvaror',typ:'fri',vk,art:a.replace(/(\d{3})(\d{3})(\d{2})/,'$1.$2.$3'),url:IKURL+s+'/',pris:+p,namn:n+', '+w/10+'x'+d/10+'x'+h/10+' cm'}};}
   IKEA_GRP.kok.subs.unshift(['vv','Vitvaror']);
@@ -878,7 +882,7 @@ function ikProps(P,f){
   P.append(mkRow('Höjd över golv (mm)',mkNum('fz',f.z||0,v=>{f.z=Math.max(0,v);changed({furnOnly:true});})));
   if(!f.ik)return;
   const i=document.createElement('div');i.className='note';
-  i.textContent=f.ik.namn+' · art.nr '+f.ik.art+(f.ik.pris!=null?' · '+f.ik.pris+' kr':'')+' (ikea.com '+(f.ik.typ==='fri'||f.ik.dm?VVD.hamtat:IKEA.hamtat)+')'+(/^flakt/.test(f.ik.vk||'')?'. Höjd över golv 1500 mm är ett antagande, följ fläktens och hällens anvisning.':'')+(f.ik.typ==='vagg'?'. Höjd över golv 1400 mm är ett antagande, ändra efter ditt kök.':'');P.append(i);
+  if(f.ik.gen)i.textContent=f.ik.namn+'. Djup 650 och höjd 1850 mm är antagna, ändra efter din modell.';else i.textContent=f.ik.namn+' · art.nr '+f.ik.art+(f.ik.pris!=null?' · '+f.ik.pris+' kr':'')+' (ikea.com '+(f.ik.typ==='fri'||f.ik.dm?VVD.hamtat:IKEA.hamtat)+')'+(/^flakt/.test(f.ik.vk||'')?'. Höjd över golv 1500 mm är ett antagande, följ fläktens och hällens anvisning.':'')+(f.ik.typ==='vagg'?'. Höjd över golv 1400 mm är ett antagande, ändra efter ditt kök.':'');P.append(i);
   const fr=ikFronts(f);
   if(f.ik.typ==='paxskjut'){const n=document.createElement('div');n.className='note';
     n.textContent='Ställ skjutdörrsparet framför stommarna ('+(f.w>=2000?'2 × 100 cm':'2 × 75 cm')+') och välj Dörrtyp "Inga dörrar" på stommarna. Kräver takhöjd minst 240 cm.';P.append(n);
@@ -897,7 +901,7 @@ function ikProps(P,f){
     for(const x of L)P.append(mkRow(x.namn.replace('KOMPLEMENT ','').replace(/^./,c=>c.toUpperCase())+' '+x.b+(x.d?'×'+x.d:'')+' · '+x.pris+' kr',mkNum('in'+x.art,(f.inr||{})[x.art]||0,v=>{f.inr={...(f.inr||{}),[x.art]:Math.max(0,Math.round(v))};changed({furnOnly:true});})));
   }
   const b=document.createElement('div');b.className='btns';
-  b.append(mkBtn('Artikeln på ikea.com',()=>window.open(f.ik.url,'_blank')));
+  if(f.ik.url)b.append(mkBtn('Artikeln på ikea.com',()=>window.open(f.ik.url,'_blank')));
   const fu=(fr.find(x=>x.namn===f.front)||{}).url;if(fu)b.append(mkBtn((f.ik.g==='garderob'?'Dörren':'Fronten')+' på ikea.com',()=>window.open(fu,'_blank')));
   P.append(b);
 }
@@ -923,7 +927,7 @@ function buildIkPanel(g){
     const su=document.createElement('summary');su.textContent=sn+' ('+ks.length+')';d.append(su);
     const gr=document.createElement('div');gr.className='cat';
     for(const k of ks){const c=CAT[k],b=document.createElement('button');b.textContent=c.lbl;
-      b.title=c.ik.namn+'\nArt.nr '+c.ik.art+(c.ik.pris!=null?'\n'+(sk==='vv'&&c.ik.typ!=='fri'?'Skåpet: ':'')+c.ik.pris+' kr (ikea.com '+(c.ik.typ==='fri'?VVD.hamtat:IKEA.hamtat)+')':'')+(sk==='vv'&&c.ik.typ!=='fri'?'\nVälj modell under Egenskaper':'\nB × D × H i cm');
+      b.title=c.ik.gen?c.ik.namn+'\nDjup och höjd är antagna, ändra under Egenskaper':c.ik.namn+'\nArt.nr '+c.ik.art+(c.ik.pris!=null?'\n'+(sk==='vv'&&c.ik.typ!=='fri'?'Skåpet: ':'')+c.ik.pris+' kr (ikea.com '+(c.ik.typ==='fri'?VVD.hamtat:IKEA.hamtat)+')':'')+(sk==='vv'&&c.ik.typ!=='fri'?'\nVälj modell under Egenskaper':'\nB × D × H i cm');
       b.dataset.s=(sn+' '+c.n+' '+c.lbl.replace(/×/g,'x')+' '+c.ik.art).toLowerCase();b.onclick=()=>addFurn(k);gr.append(b);}
     d.append(gr);box.append(d);
   }
@@ -1044,7 +1048,7 @@ function bankPanel(box){
 function ikeaInk(box,sec,note){
   sec('10. Kök och garderob (IKEA)');
   const m=new Map(),inr=new Map();let ben=0;
-  for(const f of S.furn){if(!f.ik)continue;const k=f.ik.art+'|'+(f.front||'')+'|'+f.w;const r=m.get(k)||{f,n:0};r.n++;m.set(k,r);
+  for(const f of S.furn){if(!f.ik)continue;const k=f.ik.art+'|'+(f.ik.art==='–'?f.ik.namn:'')+'|'+(f.front||'')+'|'+f.w;const r=m.get(k)||{f,n:0};r.n++;m.set(k,r);
     if((f.ik.typ==='bank'&&!f.ik.dm)||f.ik.typ==='hog')ben++;
     if(f.inr)for(const [a,c] of Object.entries(f.inr))if(c>0){const x=IKEA.garderob.inredning.find(q=>q.art===a);if(x){const r2=inr.get(a)||{x,n:0};r2.n+=c;inr.set(a,r2);}}}
   if(!m.size){note('Inga kök- eller garderobsdelar inlagda. Lägg in skåp från panelerna Kök och Garderob till vänster.');return;}
@@ -2991,6 +2995,7 @@ document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>{
 /* Möbelpanelen i grupper: klicka på en grupp så visas dess varianter under, som verktygens inställningar.
    Grupper med en enda möbel läggs till direkt. Möbler som inte finns i någon grupp hamnar under Övrigt. */
 const CAT_GRP=[
+ ['Vitvaror',['ik_kok_vv_g_kylk60','ik_kok_vv_g_kylk80','ik_kok_vv_g_kylf60','ik_kok_vv_g_kylf80','ik_kok_vv_g_kyl60','ik_kok_vv_g_kyl80',...Object.keys(CAT).filter(k=>k.startsWith('ik_kok_vv_')&&CAT[k].ik.dm)]],
  ['Eldstad',['eld']],
  ['Soffa och fåtölj',['sofa','arm']],
  ['Säng',['bed','bed90','kura','modulo']],
