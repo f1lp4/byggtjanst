@@ -703,6 +703,8 @@ const CAT={
  wash:{n:'Tvättmaskin',w:600,d:600,h:850,c:'#f0f0f0',p:[[0,0,0,1,1,1]]},
  wc:{n:'Toalett',w:380,d:700,h:800,c:'#f5f5f5',p:[[0,0,.15,1,.5,.7],[0,0,-.4,1,.95,.2]]},
  sink:{n:'Handfat',w:600,d:450,h:850,c:'#f5f5f5',p:[[0,0,0,.25,.8,.3],[0,.8,0,1,.2,1]]},
+ // Eldstad: enkel form (murad eller fristående kamin). Måtten är ett antagande, ändra under Egenskaper.
+ eld:{n:'Eldstad',w:800,d:400,h:1200,c:'#b9b4aa',p:[[0,0,0,1,.12,1,'#77736c'],[0,.12,-.05,1,.84,.9],[0,.96,0,1,.04,1,'#77736c'],[0,.3,.41,.66,.5,.02,'#151515'],[-.12,.32,.43,.2,.2,.02,'#e8742c'],[.1,.32,.43,.24,.27,.02,'#f2a13c']]},
  tub:{n:'Badkar',w:1700,d:700,h:560,c:'#f2f2f2',p:[[0,0,0,1,1,1]]},
  shower:{n:'Dusch',w:900,d:900,h:2000,c:'#e8e8e8',p:[[0,0,0,1,.02,1],[0,0,0,1,1,1,'#99ccdd',.2]]},
  // IKEA TROFAST. Mått och art.nr från ikea.com 2026-12-17: kombination med lådor 99x44x56 cm (395.749.45), 46x30x94 cm (295.333.09, tyska sidan, kontrollera mot svenska sortimentet),
@@ -1145,7 +1147,7 @@ function norm(){
 }
 function renderLvBar(){
   const B=$('#lvBar');if(!B)return;B.innerHTML='';
-  for(const l of S.levels){const b=document.createElement('button');b.textContent=l.name;if(l.id===S.cur)b.className='on';b.onclick=()=>setLevel(l.id);B.append(b);}
+  for(const l of S.levels){const b=document.createElement('button');b.textContent=l.name;if(l.id===S.cur)b.className='on';b.onclick=()=>{setLevel(l.id);cutPlan(l.id);};B.append(b);}
   B.append(mkBtn('+ Plan',addLevel));
   const lab=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=S.showOther!==false;cb.onchange=()=>{S.showOther=cb.checked;persist();draw();};
   lab.append(cb,' Visa andra plan');B.append(lab);
@@ -1340,6 +1342,11 @@ const c2=$('#c2'), g=c2.getContext('2d');
 let W=0,H=0,dpr=1;
 function resize2(){const p=$('#p2');if(!p.offsetWidth)return;dpr=window.devicePixelRatio||1;W=p.clientWidth;H=p.clientHeight;c2.width=W*dpr;c2.height=H*dpr;draw();}
 const toWorld=e=>{const r=c2.getBoundingClientRect();return{x:(e.clientX-r.left)/view.z+view.x,y:(e.clientY-r.top)/view.z+view.y};};
+/* Ctrl nedtryckt = ingen snäppning och 1 mm steg i stället för 10 */
+let ctrlDown=false;const utanSnap=()=>ctrlDown||!!(window.__ev&&(window.__ev.ctrlKey||window.__ev.metaKey)),R10=v=>utanSnap()?Math.round(v):Math.round(v/10)*10,friE=e=>!!(e&&(e.altKey||e.ctrlKey||e.metaKey))||ctrlDown;
+document.addEventListener('keydown',e=>{if((e.key==='Control'||e.key==='Meta')&&!ctrlDown){ctrlDown=true;draw();}});
+document.addEventListener('keyup',e=>{if(e.key==='Control'||e.key==='Meta'){ctrlDown=false;draw();}});
+window.addEventListener('blur',()=>{ctrlDown=false;});
 const orthoOn=e=>$('#ortho').checked||shiftDown||!!(e&&e.shiftKey);
 function inSel(k,id){return !!(sel&&sel.kind===k&&sel.id===id)||multi.some(m=>m.kind===k&&m.id===id);}
 
@@ -1347,6 +1354,7 @@ function inSel(k,id){return !!(sel&&sel.kind===k&&sel.id===id)||multi.some(m=>m.
    Med ortho (Shift) låses riktningen till vågrätt/lodrätt från föregående punkt. Hjälplinjer läggs i snapInfo. */
 function snapPt(p,from,ortho){
   const tol=12/view.z,info={g:[],kind:null,pt:null};snapInfo=info;
+  if(utanSnap()){const x=Math.round(p.x),y=Math.round(p.y);return from&&ortho?(Math.abs(p.x-from.x)>=Math.abs(p.y-from.y)?{x,y:from.y}:{x:from.x,y}):{x,y};}
   const verts=[];
   for(const w of S.walls)for(const v of [w.a,w.b]){if(snapEx&&Math.hypot(v.x-snapEx.x,v.y-snapEx.y)<1)continue;verts.push(v);}
   for(const v of verts)if(Math.hypot(v.x-p.x,v.y-p.y)<tol){info.kind='end';info.pt={x:v.x,y:v.y};return{x:v.x,y:v.y};}
@@ -1823,7 +1831,7 @@ function fitView(){
 
 /* ---------- musinmatning 2D ---------- */
 const HINTS={
- select:'Markera: klicka på vägg, öppning eller möbel. Ctrl+klick markerar flera. Dra en ruta från tom yta: åt höger = det som ligger helt inom rutan, åt vänster = allt rutan rör. Dra för att flytta (väggar flyttas i sidled, anslutna väggar följer med). Dra väggens ändpunkter för att ändra. Dubbelklicka på ett mått och skriv ny längd + Enter. Entf/Delete tar bort, R roterar möbel 90°. Ctrl+C / Ctrl+V duplicerar det markerade. Möbler snäpper mot väggar, hörn och varandra när du drar dem (håll Alt för att dra fritt).',
+ select:'Markera: klicka på vägg, öppning eller möbel. Ctrl+klick markerar flera. Håll Ctrl när du drar för att slippa snäppningen. Dra en ruta från tom yta: åt höger = det som ligger helt inom rutan, åt vänster = allt rutan rör. Dra för att flytta (väggar flyttas i sidled, anslutna väggar följer med). Dra väggens ändpunkter för att ändra. Dubbelklicka på ett mått och skriv ny längd + Enter. Entf/Delete tar bort, R roterar möbel 90°. Ctrl+C / Ctrl+V duplicerar det markerade. Möbler snäpper mot väggar, hörn och varandra när du drar dem (håll Alt för att dra fritt).',
  calib:'Skala: klicka på två punkter i skissen med känt mått (t.ex. ett måttsatt streck) och ange måttet i mm.',
  wall:'Vägg: klicka för startpunkt och sedan nästa punkt. Håll Shift för exakt 90°. Röd markering visar snappning mot väggar, streckad linje visar att du är i linje med en annan punkt. Skriv en siffra för exakt längd i mm (Enter). Dubbelklick, högerklick eller Esc avslutar.',
  door:'Dörr: klicka på en vägg där dörren ska sitta. Justera mått i Egenskaper.',
@@ -1973,15 +1981,7 @@ c2.addEventListener('pointerdown',e=>{
   }
   // markera
   if(e.ctrlKey||e.metaKey){ // Ctrl+klick: lägg till/ta bort i markeringen
-    const h=hitItem(p);
-    if(h){
-      if(!multi.length&&sel)multi=[sel];
-      const i=multi.findIndex(m=>m.kind===h.kind&&m.id===h.id);
-      if(i>=0)multi.splice(i,1);else multi.push(h);
-      if(multi.length<=1){const one=multi[0]||null;multi=[];select(one);}
-      else{sel=null;renderProps();draw();update3dSel();}
-    }
-    return;
+    const h=hitItem(p);if(h)drag={t:'ctrl',h,sx:e.clientX,sy:e.clientY};return;
   }
   if(multi.length>1){ // dra i en markerad del flyttar hela markeringen
     const h=hitItem(p);
@@ -2033,6 +2033,9 @@ c2.addEventListener('pointerdown',e=>{
 });
 c2.addEventListener('pointermove',e=>{
   window.__ev=e;mouse=toWorld(e);
+  if(drag&&drag.t==='ctrl'){ // Ctrl + dra i en del: flytta den utan snäppning. Ctrl + klick utan att dra markerar flera
+    if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<=5)return;const q=drag;drag=null;
+    c2.dispatchEvent(new PointerEvent('pointerdown',{clientX:q.sx,clientY:q.sy,button:0,buttons:1,pointerId:e.pointerId,pointerType:e.pointerType,shiftKey:e.shiftKey,bubbles:true,cancelable:true}));window.__ev=e;mouse=toWorld(e);}
   if(tool==='stair'&&rpts.length===1){mouse=snapPt(mouse,null,false);draw();}
   if(tool==='pipe'&&ppts.length){mouse=snapPt(mouse,ppts[ppts.length-1],orthoOn(e));draw();}
   {const s=document.getElementById('stXY');if(s)s.textContent='x '+Math.round(mouse.x)+'  y '+Math.round(mouse.y)+' mm';}
@@ -2046,18 +2049,18 @@ c2.addEventListener('pointermove',e=>{
       const nw=snapPt(mouse,w[k==='a'?'b':'a'],orthoOn(e));w[k]={x:Math.round(nw.x),y:Math.round(nw.y)};fixOpenings();changed();renderPropsValues();}
     else if(drag.t==='vert'){snapEx=drag.cur;const nw=snapPt(mouse,null,false);snapEx=null;moveVertex(drag.cur,nw);drag.cur=nw;changed();renderPropsValues();}
     else if(drag.t==='wmove'){ // flytta väggen vinkelrätt; anslutna väggar följer med i ändpunkterna
-      const off=Math.round(((mouse.x-drag.sx)*drag.n.x+(mouse.y-drag.sy)*drag.n.y)/10)*10;
+      const off=R10(((mouse.x-drag.sx)*drag.n.x+(mouse.y-drag.sy)*drag.n.y));
       const na={x:drag.a0.x+drag.n.x*off,y:drag.a0.y+drag.n.y*off},nb={x:drag.b0.x+drag.n.x*off,y:drag.b0.y+drag.n.y*off};
       if(Math.hypot(na.x-drag.ca.x,na.y-drag.ca.y)>0.5){moveVertex(drag.ca,na);moveVertex(drag.cb,nb);drag.ca=na;drag.cb=nb;changed();renderPropsValues();}
     }
-    else if(drag.t==='furn'){drag.f.x=Math.round((mouse.x+drag.ox)/10)*10;drag.f.y=Math.round((mouse.y+drag.oy)/10)*10;
+    else if(drag.t==='furn'){drag.f.x=R10((mouse.x+drag.ox));drag.f.y=R10((mouse.y+drag.oy));
       if(drag.rot0===undefined)drag.rot0=drag.f.rot||0;
-      drag.snap=null;if(snapAble(drag.f)&&!e.altKey){drag.f.rot=drag.rot0;drag.snap=autoSnap(drag.f);}
+      drag.snap=null;if(snapAble(drag.f)&&!friE(e)){drag.f.rot=drag.rot0;drag.snap=autoSnap(drag.f);}
       changed({furnOnly:true});renderPropsValues();}
     else if(drag.t==='el'){drag.moved=Math.max(drag.moved,Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy));
       if(drag.moved>=3&&elMove(drag.e,{x:mouse.x+drag.ox,y:mouse.y+drag.oy})){changed();renderPropsValues();}}
     else if(drag.t==='mmove'){
-      const dx=Math.round((mouse.x-drag.sx)/10)*10,dy=Math.round((mouse.y-drag.sy)/10)*10;
+      const dx=R10((mouse.x-drag.sx)),dy=R10((mouse.y-drag.sy));
       for(const it of drag.items){
         if(it.k==='wall'||it.k==='roof'){it.o.a={x:it.a.x+dx,y:it.a.y+dy};it.o.b={x:it.b.x+dx,y:it.b.y+dy};}
         else if(it.k==='furn'){it.o.x=it.x+dx;it.o.y=it.y+dy;}
@@ -2065,10 +2068,10 @@ c2.addEventListener('pointermove',e=>{
       }
       fixRel();changed();
     }
-    else if(drag.t==='rrun'){const r=drag.r,G=roofGeom(r),v=(mouse.x-r.a.x)*G.n.x+(mouse.y-r.a.y)*G.n.y;r.run=Math.max(200,Math.round(v/10)*10);fixRel();changed();renderPropsValues();}
+    else if(drag.t==='rrun'){const r=drag.r,G=roofGeom(r),v=(mouse.x-r.a.x)*G.n.x+(mouse.y-r.a.y)*G.n.y;r.run=Math.max(200,R10(v));fixRel();changed();renderPropsValues();}
     else if(drag.t==='svert'){drag.s.pts[drag.i]=snapPt(mouse,null,false);changed();}
     else if(drag.t==='amove'){
-      const dx=Math.round((mouse.x-drag.sx)/10)*10,dy=Math.round((mouse.y-drag.sy)/10)*10;
+      const dx=R10((mouse.x-drag.sx)),dy=R10((mouse.y-drag.sy));
       if(drag.k==='roof'){drag.o.a={x:drag.a0.x+dx,y:drag.a0.y+dy};drag.o.b={x:drag.b0.x+dx,y:drag.b0.y+dy};fixRel();}
       else drag.o.pts=drag.pts0.map(q=>({x:q.x+dx,y:q.y+dy}));
       changed();
@@ -2077,11 +2080,19 @@ c2.addEventListener('pointermove',e=>{
     else if(drag.t==='rel'){
       relMoveTo(drag.e,{x:mouse.x+(drag.ox||0),y:mouse.y+(drag.oy||0)});changed();renderPropsValues();
     }
-    else if(drag.t==='open'){const w=wallById(drag.o.wall),d=wdir(w);const al=(mouse.x-w.a.x)*d.x+(mouse.y-w.a.y)*d.y;drag.o.c=Math.round(Math.max(drag.o.w/2,Math.min(d.L-drag.o.w/2,al))/10)*10;changed();renderPropsValues();}
+    else if(drag.t==='open'){const w=wallById(drag.o.wall),d=wdir(w);const al=(mouse.x-w.a.x)*d.x+(mouse.y-w.a.y)*d.y;drag.o.c=R10(Math.max(drag.o.w/2,Math.min(d.L-drag.o.w/2,al)));changed();renderPropsValues();}
   }
   draw();
 });
+function ctrlVal(h){
+  if(!multi.length&&sel)multi=[sel];
+  const i=multi.findIndex(m=>m.kind===h.kind&&m.id===h.id);
+  if(i>=0)multi.splice(i,1);else multi.push(h);
+  if(multi.length<=1){const one=multi[0]||null;multi=[];select(one);}
+  else{sel=null;renderProps();draw();update3dSel();}
+}
 c2.addEventListener('pointerup',e=>{
+  if(drag&&drag.t==='ctrl'){const h=drag.h;drag=null;ctrlVal(h);return;}
   if(drag&&drag.t==='pan'&&drag.btn===2&&drag.moved<4&&tool==='wall'){last=null;$('#lenWrap').style.display='none';}
   if(drag&&drag.t==='box'){const d=drag;drag=null;
     if(d.moved<4){if(d.area)select({kind:d.area.kind,id:d.area.o.id});else select(null);}
@@ -2645,6 +2656,9 @@ function renderProps(){
     const f=S.furn.find(x=>x.id===sel.id);if(!f)return;
     const nm=document.createElement('input');nm.type='text';nm.value=f.name;nm.onchange=()=>{f.name=nm.value;changed({furnOnly:true});};
     P.append(mkRow('Namn',nm));
+    if(!f.ik){const ts=document.createElement('select');for(const k of Object.keys(CAT).filter(k=>!k.startsWith('ik_')).sort((a,b)=>CAT[a].n.localeCompare(CAT[b].n,'sv'))){const o=document.createElement('option');o.value=k;o.textContent=k==='box'?'Låda':CAT[k].n;ts.append(o);}ts.value=f.type;
+      ts.onchange=()=>{const c=CAT[ts.value];f.type=ts.value;f.name=c.n;f.color=c.c;f.h=c.h;if(c.z)f.z=c.z;else delete f.z; // platsen och ytan på golvet behålls, bredden läggs åt samma håll som i den nya typen
+        if((c.w-c.d)*(f.w-f.d)<0){[f.w,f.d]=[f.d,f.w];f.rot=((f.rot||0)+90)%360;}changed({furnOnly:true});renderProps();};P.append(mkRow('Typ',ts));}
     const fo=v=>({furnOnly:true});
     P.append(mkRow('Bredd (mm)',mkNum('fw',f.w,v=>{f.w=v;changed({furnOnly:true});})));
     P.append(mkRow('Djup (mm)',mkNum('fd',f.d,v=>{f.d=v;changed({furnOnly:true});})));
@@ -2898,6 +2912,7 @@ const CAT_GRP=[
  ['Bord',['table','desk']],
  ['Stol',['chair','officechair']],
  ['Förvaring',['shelf','blast','eket','tvb','trofast1','trofast2','trofast3','string','pocket']],
+ ['Eldstad',['eld']],
  ['Tv',['tv32','tv40','tv43','tv50','tv55','tv65','tv75']],
  ['Badrum och tvätt',['wc','sink','tub','shower','wash','bhog','bunder','bspegel']]];
 {const skip=k=>/^(base|fridge|stove|ward)$/.test(k)||k.startsWith('ik_');
@@ -2926,7 +2941,8 @@ var POV={on:false},OMGOK=false;let renderer,scene,camera,controls,wallGroup,furn
 const c3=$('#c3');
 function init3(){
   if(typeof THREE==='undefined'){$('#p3').insertAdjacentHTML('beforeend','<div class="empty" style="padding:50px 20px">3D-biblioteket kunde inte laddas. Lägg mappen lib bredvid programfilen, eller starta en gång med internet.</div>');return false;}
-  ray=new THREE.Raycaster();ndc=new THREE.Vector2();dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  ray=new THREE.Raycaster();{const _io=ray.intersectObjects.bind(ray);ray.intersectObjects=(...a)=>_io(...a).filter(h=>cutPlanes.every(c=>c.distanceToPoint(h.point)>=-1e-4));} // det som är bortklippt går inte att klicka på
+  ndc=new THREE.Vector2();dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   renderer=new THREE.WebGLRenderer({canvas:c3,antialias:true});
   renderer.shadowMap.enabled=true;renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
   scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe6ee);
@@ -3946,10 +3962,10 @@ function pick3(e){
   const hp=floorHit();drag3={f,ox:hp?f.x-hp.x/M:0,oy:hp?f.y-hp.z/M:0};
 }
 function move3(e){
-  if(!drag3)return;pointer3(e);
+  if(!drag3)return;window.__ev=e;pointer3(e);
   if(drag3.rel){const p=relRayPt(drag3.rel);if(!p)return;relMoveTo(drag3.rel,{x:p.x+drag3.ox,y:p.y+drag3.oy});changed();renderPropsValues();return;}
   if(drag3.el){const el=drag3.el;
-    if(drag3.pl){const v=new THREE.Vector3();if(!ray.ray.intersectPlane(drag3.pl,v))return;el.x=Math.round((v.x/M+drag3.ox)/10)*10;el.y=Math.round((v.z/M+drag3.oy)/10)*10;}
+    if(drag3.pl){const v=new THREE.Vector3();if(!ray.ray.intersectPlane(drag3.pl,v))return;el.x=R10(v.x/M+drag3.ox);el.y=R10(v.z/M+drag3.oy);}
     else{let ok=false;
       for(const h of ray.intersectObjects(wallGroup.children,true)){let q=h.object,wid=null;
         while(q){if(q.userData.el!==undefined||q.userData.open!==undefined)break;if(q.userData.wall!==undefined){wid=q.userData.wall;break;}q=q.parent;}
@@ -3958,9 +3974,9 @@ function move3(e){
       if(!ok)return;}
     changed();renderPropsValues();return;}
   const hp=floorHit();if(!hp)return;
-  drag3.f.x=Math.round((hp.x/M+drag3.ox)/10)*10;drag3.f.y=Math.round((hp.z/M+drag3.oy)/10)*10;
+  drag3.f.x=R10(hp.x/M+drag3.ox);drag3.f.y=R10(hp.z/M+drag3.oy);
   if(drag3.rot0===undefined)drag3.rot0=drag3.f.rot||0;
-  if(snapAble(drag3.f)&&!e.altKey){drag3.f.rot=drag3.rot0;autoSnap(drag3.f);}
+  if(snapAble(drag3.f)&&!friE(e)){drag3.f.rot=drag3.rot0;autoSnap(drag3.f);}
   changed({furnOnly:true});renderPropsValues();
 }
 let pend3=null;
@@ -3976,7 +3992,7 @@ function loop(){
   if(dirty.furn)buildFurn();
   if(sunDirty)applySun();
   if(POV.on)povStep();else controls.update();
-  if(OMGOK)omgStep();
+  if(OMGOK)omgStep();if(capGroup)capGroup.visible=!POV.on;
   renderer.render(scene,camera);
 }
 
@@ -4715,16 +4731,34 @@ function updateCut(){
   }
   applyClip();
 }
+/* Väljer man ett plan som har ett plan ovanför läggs snittet strax under bjälklaget. Översta planet tar bort det igen. */
+function cutPlan(id){
+  const i=S.levels.findIndex(l=>l.id===id),up=S.levels[i+1];
+  if(up){cut.h=Math.round(lvBase(up.id)-(up.slab||0)-10);cut.hOn=cut.plan=true;}else if(cut.plan)cut.hOn=cut.plan=false;else return;
+  renderCutUI();updateCut();
+}
+/* Väggarnas snittytor: fyllda, så att man inte ser in i väggen där den är kapad */
+let capGroup=null;
+function buildCaps(){
+  if(!capGroup){capGroup=new THREE.Group();scene.add(capGroup);}disposeGroup(capGroup);if(!cut.hOn||!cutPlanes.length)return;
+  const mat=new THREE.MeshBasicMaterial({color:0x4a5160,side:THREE.DoubleSide,clippingPlanes:cutPlanes});
+  for(const w of S.walls){const b=lvBase(lvOf(w)),z=cut.h-b;if(z<=1)continue;const P=wallProfile(w),L=wdir(w).L,d=wdir(w),e0=wEnd3(w,w.a),e1=wEnd3(w,w.b);
+    const ops=S.open.filter(o=>o.wall===w.id&&(o.sill||0)<z&&(o.sill||0)+o.h>z).map(o=>[o.c-o.w/2,o.c+o.w/2]),n=Math.max(1,P.every(q=>q[1]>z)?1:Math.ceil(L/50));
+    const xs=[...new Set([-e0,L+e1,...ops.flat(),...Array.from({length:n-1},(_,i)=>L*(i+1)/n)])].filter(x=>x>=-e0&&x<=L+e1).sort((a,b)=>a-b);let f=null;
+    for(let i=0;i<xs.length-1;i++){const m=(xs[i]+xs[i+1])/2,ok=profAt(P,Math.max(0,Math.min(L,m)))>z&&!ops.some(o=>m>o[0]&&m<o[1]);if(ok&&f===null)f=xs[i];
+      if(f!==null&&(!ok||i===xs.length-2)){const t=ok?xs[i+1]:xs[i],q=new THREE.Mesh(new THREE.PlaneGeometry((t-f)*M,w.t*M),mat),c=(f+t)/2;
+        q.rotation.set(-Math.PI/2,0,-Math.atan2(d.y,d.x));q.position.set((w.a.x+d.x*c)*M,(cut.h-1)*M,(w.a.y+d.y*c)*M);capGroup.add(q);f=null;}}}
+}
 function applyClip(){
-  if(!wallGroup)return;
+  if(!wallGroup)return;buildCaps();
   for(const grp of [wallGroup,roofGroup,furnGroup])grp.traverse(n=>{
     if(!n.material)return;
     for(const m of (Array.isArray(n.material)?n.material:[n.material])){m.clippingPlanes=cutPlanes;m.clipShadows=true;}
   });
 }
-$('#cutHOn').onchange=e=>{cut.hOn=e.target.checked;updateCut();};
-$('#cutH').oninput=e=>{cut.h=parseFloat(e.target.value);cut.hOn=true;$('#cutHOn').checked=true;updateCut();};
-$('#cutLv').onchange=e=>{const l=S.levels.find(x=>String(x.id)===e.target.value);if(l){cut.h=lvBase(l.id)+l.h;cut.hOn=true;renderCutUI();updateCut();}else e.target.value='';};
+$('#cutHOn').onchange=e=>{cut.hOn=e.target.checked;cut.plan=false;updateCut();};
+$('#cutH').oninput=e=>{cut.plan=false;cut.h=parseFloat(e.target.value);cut.hOn=true;$('#cutHOn').checked=true;updateCut();};
+$('#cutLv').onchange=e=>{const l=S.levels.find(x=>String(x.id)===e.target.value);if(l){cut.h=lvBase(l.id)+l.h;cut.hOn=true;cut.plan=false;renderCutUI();updateCut();}else e.target.value='';};
 $('#cutV').onchange=e=>{cut.vMode=e.target.value;updateCut();};
 $('#cutVP').oninput=e=>{cut.vPos=parseFloat(e.target.value)/100;updateCut();};
 
@@ -7865,7 +7899,7 @@ function makeFurn(type,p,free){
   return{f,snap};
 }
 function placeFurn(p,e){
-  const type=furnT,t=CAT[type],{f}=makeFurn(type,p,e&&e.altKey);f.id=uid();
+  const type=furnT,t=CAT[type],{f}=makeFurn(type,p,friE(e));f.id=uid();
   if(t.ik){const row=ikRow(t.ik.typ);if(!S.furn.some(x=>x.id===ikLast[row]&&x.lv===f.lv))ikFirst[row]=f.id;ikLast[row]=f.id;}
   visaMobler();S.furn.push(f);const fler=e&&e.shiftKey;if(!fler)setTool('select');changed({furnOnly:true});
   if(type==='desk')deskChair(f,true); // skrivbord kommer med skrivbordsstol
@@ -7892,7 +7926,7 @@ function drawGhost(){
   const txt=(t,x,y)=>{g.font=(11*px)+'px system-ui,sans-serif';const w=g.measureText(t).width+8*px;g.globalAlpha=.8;g.fillStyle='#fff';g.fillRect(x-w/2,y-9*px,w,18*px);g.globalAlpha=1;g.fillStyle='#1f2430';g.fillText(t,x,y);};
   // utan vägg eller tak i närheten: en svag symbol på markören
   const los=(b,d,t)=>{g.globalAlpha=.35;g.fillStyle='#fff';g.setLineDash([6*px,4*px]);g.beginPath();g.rect(p.x-b/2,p.y-d/2,b,d);g.fill();g.stroke();g.setLineDash([]);txt(t,p.x,p.y+d/2+16*px);};
-  if(tool==='furn'&&CAT[furnT]){const{f,snap}=makeFurn(furnT,p,ev&&ev.altKey);
+  if(tool==='furn'&&CAT[furnT]){const{f,snap}=makeFurn(furnT,p,friE(ev));
     g.save();g.translate(f.x,f.y);g.rotate(rad(f.rot||0));g.fillStyle=f.color;g.globalAlpha=.5;g.fillRect(-f.w/2,-f.d/2,f.w,f.d);g.globalAlpha=.8;g.strokeRect(-f.w/2,-f.d/2,f.w,f.d);g.lineWidth=px;g.beginPath();g.moveTo(-f.w/2,-f.d/2+f.d*.12);g.lineTo(f.w/2,-f.d/2+f.d*.12);g.stroke();g.restore();
     if(snap){g.strokeStyle='#e07b00';g.lineWidth=3*px;g.globalAlpha=1;for(const k of['wall','nb']){const h=snap[k];if(h){g.beginPath();g.moveTo(h.a.x,h.a.y);g.lineTo(h.b.x,h.b.y);g.stroke();}}}
     txt(f.name+(f.mir?' ⇄':''),f.x,f.y);
@@ -7916,7 +7950,7 @@ document.addEventListener('keydown',e=>{if(tool!=='furn'||e.ctrlKey||e.metaKey||
   if(k==='r'||k==='tab')furnRot=(furnRot+(e.shiftKey?270:90))%360;else if(k==='s')furnMir=!furnMir;else return;e.preventDefault();e.stopImmediatePropagation();draw();},true);
 HINTS.furn='';
 function startFurn(type){const t=CAT[type];setTool('furn');furnT=type;furnRot=0;furnMir=false;if(sel)select(null);
-  $('#hint').textContent=t.n+': klicka där den ska stå. '+(t.wall?'Den söker sig till närmaste vägg.':'Den söker sig till väggar och andra möbler, håll Alt för fri placering. R vrider, S speglar.')+' Skift+klick placerar flera. Esc avbryter.';draw();}
+  $('#hint').textContent=t.n+': klicka där den ska stå. '+(t.wall?'Den söker sig till närmaste vägg.':'Den söker sig till väggar och andra möbler, håll Ctrl för fri placering. R vrider, S speglar.')+' Skift+klick placerar flera. Esc avbryter.';draw();}
 /* pekskärm: lägg in möbeln direkt som förut */
 const ghDirekt=()=>false;
 /* ---------- samma förhandsvisning i 3D ----------
@@ -7952,7 +7986,7 @@ function ghPoint3(e){
 }
 function ghMesh3(p){
   const T=new THREE.Group();
-  if(tool==='furn'&&CAT[furnT]){const ev=window.__ev;T.add(furnMesh3(makeFurn(furnT,p,ev&&ev.altKey).f));}
+  if(tool==='furn'&&CAT[furnT]){const ev=window.__ev;T.add(furnMesh3(makeFurn(furnT,p,friE(ev)).f));}
   else if(tool==='el'&&EL[elKind]){const e=makeEl(elKind,p);if(!e)return null;buildEls([e],T);}
   else if(tool==='door'||tool==='window'){const o=makeOpen(tool,p);if(!o)return null;const w=wallById(o.wall),d=wdir(w),g=new THREE.Group();
     g.position.set(w.a.x*M,lvBase(lvOf(w))*M,w.a.y*M);g.rotation.y=-Math.atan2(d.y,d.x);g.scale.z=(w.t/2+12)/Math.max(20,w.t/2-12); // lite utanför väggytan så att den syns
