@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+// Webbappen ligger i repots rot och packas in härifrån, så att det bara finns en källa.
+def webRoot = rootProject.file('..')
+def stamp = (new File(webRoot, 'sw.js').text =~ /byggtjanst-(\d{4})(\d\d)(\d\d)(\d{4})/)[0]
+def keyFile = rootProject.file('signing/byggtjanst.jks')
+
+android {
+    namespace 'io.github.f1lp4.byggtjanst'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.f1lp4.byggtjanst'
+        minSdk 26
+        targetSdk 35
+        versionCode((System.currentTimeMillis().intdiv(60000L)) as int) // måste öka för varje bygge
+        versionName "${stamp[1]}.${stamp[2]}.${stamp[3]}.${stamp[4]}"   // samma stämpel som i sw.js
+    }
+    signingConfigs {
+        app {
+            // Nyckelfilen checkas aldrig in. Utan samma fil går en installerad app inte att uppdatera.
+            if (keyFile.exists()) {
+                storeFile keyFile
+                storePassword 'android'
+                keyAlias 'byggtjanst'
+                keyPassword 'android'
+            }
+        }
+    }
+    buildTypes {
+        release { signingConfig keyFile.exists() ? signingConfigs.app : signingConfigs.debug }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+abstract class WebAssets extends DefaultTask {
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) abstract ConfigurableFileTree getSrc()
+    @InputFile abstract RegularFileProperty getShim()
+    @OutputDirectory abstract DirectoryProperty getOut()
+    @Inject abstract FileSystemOperations getFs()
+    @TaskAction void run() {
+        fs.sync { from(src) { into 'web' }; from(shim); into(out) }
+    }
+}
+def webAssets = tasks.register('webAssets', WebAssets) {
+    src.setDir(webRoot)
+    src.include('index.html', 'manifest.webmanifest', '*.png', 'lib/**')
+    shim = file('src/main/shim/android.js')
+}
+androidComponents.onVariants(androidComponents.selector().all()) { v ->
+    v.sources.assets.addGeneratedSourceDirectory(webAssets, { it.out })
+}
