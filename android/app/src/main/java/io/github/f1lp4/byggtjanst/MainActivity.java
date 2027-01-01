@@ -82,6 +82,9 @@ public class MainActivity extends Activity {
         createWeb();
     }
 
+    private long crash0;
+    private int crashes;
+
     private void createWeb() {
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.bg));
@@ -180,6 +183,20 @@ public class MainActivity extends Activity {
                 root.removeView(v);
                 v.destroy();
                 fileCb = null;
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (now - crash0 > 60_000) {
+                    crash0 = now;
+                    crashes = 0;
+                }
+                if (++crashes > 3) { // annars startar vyn om i all oändlighet
+                    web = null;
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setMessage("Ritvyn kraschar upprepade gånger. Uppdatera Android System WebView i Google Play och starta appen igen. Dina projekt ligger kvar.")
+                            .setCancelable(false)
+                            .setPositiveButton("Stäng", (x, y) -> finish())
+                            .show();
+                    return true;
+                }
                 createWeb();
                 toast("Programmet startades om. Senast sparade läget är öppnat.");
             }

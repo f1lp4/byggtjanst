@@ -918,7 +918,7 @@ function buildIkPanel(g){
   all.append(mkBtn(g==='kok'?'Sätt fronten på alla skåp i planet':'Sätt dörrarna på alla stommar i planet',()=>{const x=fr.find(q=>q.namn===S.ikFront[g]);let n=0;for(const f of curFurn())if(f.ik&&f.ik.g===g&&!/^(skiva|fri)$/.test(f.ik.typ)){f.front=S.ikFront[g]||'';f.fcol=x?ikFC(x):undefined;n++;}changed({furnOnly:true});if(sel)renderProps();alert(n+' st uppdaterade.');}));
   box.append(all);
   if(g==='kok'){const hs=document.createElement('select');for(const[k,n]of[['','Stång'],['knopp','Knopp'],['inga','Inga']]){const o=document.createElement('option');o.value=k;o.textContent=n;hs.append(o);}hs.value=S.ikFront.hdl||'';hs.onchange=()=>{S.ikFront.hdl=hs.value;changed({furnOnly:true});};box.append(mkRow('Handtag',hs));
-    const hv=document.createElement('div');hv.className='note';hv.textContent='HAVSTORP beige finns med alla luckor, lådfronter och priser i inköpslistan. Välj den ovan och tryck Sätt fronten på alla skåp i planet.';box.append(hv);}
+    const hv=document.createElement('div');hv.className='note';hv.textContent='Alla fronter har priser i inköpslistan. Välj front ovan och tryck Sätt fronten på alla skåp i planet.';box.append(hv);}
   if(g==='kok')bankPanel(box);
   const q=document.createElement('input');q.type='search';q.className='catSearch';q.placeholder=g==='kok'?'Sök, t.ex. 60x60, vägg 80, fläkt':'Sök, t.ex. 100x58x236';box.append(q);
   for(const [sk,sn] of G.subs){
@@ -945,11 +945,14 @@ function buildIkPanel(g){
 function bankCfg(){const L=IKEA.kok.bankskiva;if(!S.bank)S.bank={auto:true,ovF:35,ovS:0,art:(L.find(a=>a.b===246)||L[0]).art};return S.bank;}
 function bankBoard(){const c=bankCfg(),L=IKEA.kok.bankskiva;return L.find(a=>a.art===c.art)||L[0];}
 function bankTh(){return S.bank&&S.bank.auto===false?30:Math.round(bankBoard().h*10);}
-const isBankCab=f=>(f.ik&&f.ik.g==='kok'&&f.ik.typ==='bank')||f.type==='base';
+const isBankCab=f=>(f.ik&&f.ik.g==='kok'&&(f.ik.typ==='bank'||f.ik.rad==='bank'))||f.type==='base';
 function bankTops(force){
   const c=bankCfg();if(c.auto===false&&!force)return[];
   const out=[],byLv=new Map(),top=f=>(f.z||0)+f.h;
   for(const f of S.furn)if(isBankCab(f)){if(!byLv.has(f.lv))byLv.set(f.lv,[]);byLv.get(f.lv).push(f);}
+  // bänkhörnskåp 88x88: andra benet ligger längs grannväggen och räknas som ett eget skåp i den raden
+  for(const cs of byLv.values())for(const f of cs.slice())if(f.ik&&f.w===880&&/bänkhörn/.test(f.ik.namn)){const r=rad(f.rot||0),c=Math.cos(r),s=Math.sin(r),x=(f.mir?1:-1)*(f.w-f.d)/2,y=(f.w-f.d)/2;
+    cs.push({id:f.id,lv:f.lv,type:'_horn',w:f.w,d:f.d,h:f.h,z:f.z,x:f.x+c*x-s*y,y:f.y+s*x+c*y,rot:((f.rot||0)+(f.mir?90:270))%360,fcol:f.fcol,front:f.front});}
   for(const [lv,cs] of byLv){
     // skåp som hör ihop: samma vridning, samma överkant, ryggar i linje, sida mot sida
     const par=cs.map((_,i)=>i),fd=i=>par[i]===i?i:(par[i]=fd(par[i]));
@@ -969,11 +972,12 @@ function bankTops(force){
       const t0=top(o),free=lx=>{const p=W(lx,(yb+yf)/2);
         if(others.some(q=>inFurn(q,p)&&(q.z||0)<t0+50&&(q.z||0)+q.h>t0-50))return false;
         return !walls.some(w=>ptSeg(p,w.a,w.b).d<w.t/2+10);};
-      const cx0=x0,cx1=x1,cyf=yf,fLo=free(x0-5),fHi=free(x1+5);
+      const cx0=x0,cx1=x1,cyf=yf,fLo=free(x0-16),fHi=free(x1+16);
       if(c.ovS>0){if(fLo)x0-=c.ovS;if(fHi)x1+=c.ovS;}
       const holes=[],marks=[];
       for(const f of g){if(!f.ik)continue;const D=ikDef(f),p=loc(f);
-        if(D.app==='diskho')holes.push({x:p.x,y:p.y,w:Math.min(f.w-180,620),d:Math.min(f.d-220,380)});
+        if(D.app==='diskho'&&typeof hoMatt==='function'){const H=hoMatt(f);holes.push({x:p.x,y:p.y+H.y,w:H.w-14,d:H.d-14});}
+        else if(D.app==='diskho')holes.push({x:p.x,y:p.y,w:Math.min(f.w-180,620),d:Math.min(f.d-220,380)});
         if(/^hall/.test(D.app))marks.push({x:p.x,y:p.y,w:hallB(f),d:Math.min(f.d-60,510)});}
       runs.push({lv,o,co,si,W,x0,x1,yb,yf:yf+c.ovF,z:t0,holes,marks,cx0,cx1,cyf,fLo,fHi,g});
     }
@@ -1063,7 +1067,7 @@ function ikeaInk(box,sec,note){
   if(VX.ej)note('Modell ej vald, ingår inte i summan: '+VX.ej+'. Välj modell under Egenskaper.');
   inkTable(box,'Stommar, luckor, vitvaror, bänkskivor och inredning',['Del','Grupp','Artikel','Art.nr','Front/dörrar','Antal','À-pris (kr)','Summa (kr)'],rows,[['Summa','','','','',cnt,'',sum]]);
   const fc=new Map();for(const r of srt)if(r.f.front){fc.set(r.f.front,(fc.get(r.f.front)||0)+r.n);}
-  note('Priser från ikea.com hämtade '+IKEA.hamtat+' (vitvaror och HAVSTORP '+VVD.hamtat+'). De kan ha ändrats. Summan gäller bara raderna ovan. För HAVSTORP beige räknas luckor och lådfronter efter frontindelningen. Övriga fronter samt gångjärn, lådor, handtag, ben, sockel och täcksidor ingår inte, eftersom antalet beror på skåpens inredning. Ta fram dem i IKEAs planerare.'+(ben?' '+ben+' bänk-/högskåp står på ben ('+IKEA.ben.namn+', art.nr '+IKEA.ben.art+', '+IKEA.ben.pris+' kr). Antal ben per skåp enligt IKEAs anvisning.':'')+(fc.size?' Fronter/dörrar valda: '+[...fc].map(([k,v])=>k+' på '+v+' skåp').join(', ')+'.':'')+(miss?' '+miss+' rad(er) saknar pris.':'')+(BT.length?' Automatisk bänkskiva: antal skivor = radens längd / skivans längd, avrundat uppåt per rad. Spill, skarvlist, kantlist och hörnskarv ingår inte. Kontrollera urtagsmåtten mot diskhons och hällens anvisning.':'')+(SL?' Sockel under bänkskåpen: totalt ca '+SL+' mm (framsockel och sidor i fria ändar, beräknat ur ritningen). Sockelns artikel och längder väljs i IKEAs planerare och ingår inte i summan.':''));
+  note('Priser från ikea.com hämtade '+IKEA.hamtat+' (vitvaror och HAVSTORP '+VVD.hamtat+'). De kan ha ändrats. Summan gäller bara raderna ovan. Luckor och lådfronter räknas efter frontindelningen. Gångjärn, lådor, handtag, ben, sockel och täcksidor ingår inte. Öppna köket i Köksplaneraren så räknas de med.'+(ben?' '+ben+' bänk-/högskåp står på ben ('+IKEA.ben.namn+', art.nr '+IKEA.ben.art+', '+IKEA.ben.pris+' kr). Antal ben per skåp enligt IKEAs anvisning.':'')+(fc.size?' Fronter/dörrar valda: '+[...fc].map(([k,v])=>k+' på '+v+' skåp').join(', ')+'.':'')+(miss?' '+miss+' rad(er) saknar pris.':'')+(BT.length?' Automatisk bänkskiva: antal skivor = radens längd / skivans längd, avrundat uppåt per rad. Spill, skarvlist, kantlist och hörnskarv ingår inte. Kontrollera urtagsmåtten mot diskhons och hällens anvisning.':'')+(SL?' Sockel under bänkskåpen: totalt ca '+SL+' mm (framsockel och sidor i fria ändar, beräknat ur ritningen). Sockelns artikel och längder väljs i IKEAs planerare och ingår inte i summan.':''));
 }
 /* ---------- ytskikt: golvmaterial, väggfärg, tapet ----------
    Färgerna är ungefärliga skärmfärger (egna uppskattningar), inte tillverkarens kulörer. Skriv den verkliga koden/artikelnumret i fältet för kod.
@@ -1631,7 +1635,10 @@ function draw(){
     g.beginPath();g.moveTo(-f.w/2,-f.d/2+f.d*.12);g.lineTo(f.w/2,-f.d/2+f.d*.12);g.lineWidth=px;g.stroke(); // rygg
     if(f.mir){g.fillStyle='#555';g.font=(10*px)+'px system-ui,sans-serif';g.textAlign='right';g.fillText('⇄',f.w/2-4*px,-f.d/2+f.d*.12+12*px);} // speglad (g.restore återställer textAlign)
     g.restore();
-    g.fillStyle='#111';g.font=(11*px)+'px system-ui,sans-serif';txt2(g,f.name,f.x,f.y);
+    g.fillStyle='#111';g.font=(11*px)+'px system-ui,sans-serif';
+    // köksskåp: kort text som får plats; väggskåp och passbitar utan text (bänkskåpen står under)
+    if(f.ik&&f.ik.g==='kok'&&f.ik.typ!=='fri'){const t=f.ik.typ==='vagg'||f.ik.typ==='pass'?'':g.measureText(f.name).width<f.w-6*px?f.name:String(Math.round(f.w/10));if(t&&g.measureText(t).width<Math.max(f.w,f.d))txt2(g,t,f.x,f.y);}
+    else txt2(g,f.name,f.x,f.y);
   }
   if(!topsDone)drawBankTops(g,px);
   // handtag för vald vägg
@@ -8278,5 +8285,8 @@ async function openHashLink(){const m=location.hash.match(/^#p=([\w-]+)/);if(!m)
 updStateSeg();
 openHashLink();addEventListener('hashchange',openHashLink);
 </script>
+<script src="lib/kok-data.js"></script>
+<script src="lib/kok.js"></script>
+<script src="lib/detalj3d.js"></script>
 </body>
 </html>
